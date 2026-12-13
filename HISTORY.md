@@ -33,3 +33,5 @@
 - 2026-12-13: Steam key created; advised rotation after screenshot exposure and private local read-only diagnostic. No credentials recorded, no application changes.
 
 - 2026-12-13: Initial private Steam API test failed without diagnostic status. Requested separate safe endpoint checks; no app changes.
+
+- 2026-12-13: Real user-side Steam WebAPI history test succeeded (status 1, 100 results, known event match found). Individual discovery proven for a known match. Sequence enrichment and full event coverage still need validation; rotate exposed credential before deploying. No private account IDs, match IDs or secrets committed.
