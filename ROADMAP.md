@@ -26,4 +26,5 @@
 - Steam ID onboarding and batch replay import; private local per-account storage.
 - Dashboard, filters, performance trends, hero/difficulty stats and detailed run history.
 - Validate browser parser against real replays at multiple difficulty levels; test larger histories and backup recovery.
-- Automatic history discovery/download explicitly out of current scope.
+- History discovery by Steam ID is now a priority; verify public WebAPI against known real event match. If incomplete, use an authorized Game Coordinator provider with include_event_games. Deploy only after real validation, with private credentials and rate limiting.
+- Keep replay import as detailed enrichment; automatic replay download is not required.
