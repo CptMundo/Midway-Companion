@@ -14,3 +14,10 @@
 - Separate application logic, styling and data when practical.
 - Add automated integrity tests and a reproducible data-update workflow.
 - Track changes through pull requests and a changelog.
+
+## V19 foundation
+- Automated data and JavaScript syntax checks.
+- Safe backup import/export with existing save compatibility.
+- English/PT localization in stages; original favicon.
+- Optimizer inventory and budget reliability.
+- External game-source and artwork validation; browser smoke tests.
