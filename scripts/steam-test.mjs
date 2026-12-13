@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {accountId,normalizeMatch,syncSteam,EVENT_START} from './steam-core.mjs';
+import {accountId,normalizeMatch,syncSteam,EVENT_START,validateDetailRequests} from './steam-core.mjs';
 assert.equal(accountId('76561197960265851'),'123');
 assert.equal(accountId('https://steamcommunity.com/profiles/76561197960265851/'),'123');
 assert.throws(()=>accountId('https://steamcommunity.com/id/name'));
@@ -42,3 +42,19 @@ try{
 }finally{globalThis.fetch=originalFetch;}
 await assert.rejects(()=>syncSteam({account:'123',apiKey:'fixture-key-not-real',fetchImpl:async()=>{throw new TypeError('private URL must not appear')}}),e=>e.message==='Steam history: fetch-type-error');
 console.log('Worker-compatible request options and secret-safe redirect rejection passed.');
+
+assert.throws(()=>validateDetailRequests([]));
+assert.throws(()=>validateDetailRequests(Array.from({length:5},(_,i)=>({matchId:String(i+1),sequence:String(i+10)}))));
+assert.throws(()=>validateDetailRequests([{matchId:'999',sequence:'1001'},{matchId:'999',sequence:'1002'}]));
+let detailCalls=0;
+const detailFixture=async url=>{
+ detailCalls++;const u=new URL(url);assert.ok(u.pathname.includes('BySequenceNum'));assert.equal(u.searchParams.get('matches_requested'),'1');
+ return {ok:true,json:async()=>({result:{status:1,matches:[match]}})};
+};
+const detailBatch=await syncSteam({account:'123',apiKey:'fixture-key-not-real',details:[{matchId:'999',sequence:'1001'},{matchId:'998',sequence:'1001'}],fetchImpl:detailFixture});
+assert.equal(detailBatch.mode,'details');assert.equal(detailBatch.runs.length,1);assert.deepEqual(detailBatch.attempted,['999','998']);assert.equal(detailCalls,2);
+const foreign=await syncSteam({account:'777',apiKey:'fixture-key-not-real',details:[{matchId:'999',sequence:'1001'}],fetchImpl:detailFixture});
+assert.equal(foreign.runs.length,0);
+const failedDetails=await syncSteam({account:'123',apiKey:'fixture-key-not-real',details:[{matchId:'999',sequence:'1001'},{matchId:'998',sequence:'1002'}],fetchImpl:async()=>({ok:false,status:429})});
+assert.equal(failedDetails.runs.length,0);assert.deepEqual(failedDetails.attempted,['999']);assert.equal(failedDetails.calls,1);
+console.log('Bounded detail backfill, exact identity, foreign account rejection and failure handling passed.');
