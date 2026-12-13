@@ -35,3 +35,5 @@
 - 2026-12-13: Initial private Steam API test failed without diagnostic status. Requested separate safe endpoint checks; no app changes.
 
 - 2026-12-13: Real user-side Steam WebAPI history test succeeded (status 1, 100 results, known event match found). Individual discovery proven for a known match. Sequence enrichment and full event coverage still need validation; rotate exposed credential before deploying. No private account IDs, match IDs or secrets committed.
+
+- 2026-12-13: User confirmed Steam history pagination metadata (201 total, 101 remaining) and known event record with sequence ID and lobby 12. Detail retrieval and older-page requests still pending. No personal identifiers or credentials committed.
