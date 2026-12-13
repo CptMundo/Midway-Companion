@@ -267,4 +267,4 @@ window.addEventListener('popstate',e=>restoreView(e.state?.midwayView||parseView
 const navigationIds=new Set(['navPlanner','navEndgame','runTab','allTab','compactToggle','startRun','catalogStart','catalogToggle','editCatalog','widthToggle','confirmFinish','resetRun']);
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(b&&(navigationIds.has(b.id)||b.dataset.egTeam!==undefined||b.dataset.egLoad||b.dataset.hero))recordView();});
 
-</script><script src="quality.js"></script><script src="language.js"></script><script src="tracker.js"></script></html>
+</script><script src="quality.js"></script><script src="language.js"></script><script src="replay-parser.js"></script><script src="tracker.js"></script></html>
