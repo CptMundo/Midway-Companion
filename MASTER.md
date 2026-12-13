@@ -74,3 +74,6 @@ Owner live POST after PR #5 deploy returned SYNC FAILED, stage history, reason n
 
 ## PR #6 validation checkpoint
 GitHub CI 49176846771 completed successfully for PR #6 head 502df420574d0f363eb1cbf741f4904d7044b4aa. PR is mergeable into main; not merged. Next owner-authorized merge, check Cloudflare deployment, then repeat live POST. Frontend remains disabled until successful live verification.
+
+## PR #6 merged — latest checkpoint
+Owner authorized merge; PR #6 merged into main at 4ecc8c1083301258eaa238fd76b04ad98920aa99, pre-merge CI 49176846771 audit and browser both passed. Main verified manual redirect handling and explicit redirect blocking. Open PRs: 0. Cloudflare redeployment and real Steam POST still require verification. Public history endpoint remains blank until successful live validation; no credentials recorded. Next: confirm new deployment Ready, repeat previous PowerShell POST with fresh variable and ErrorAction Stop.
