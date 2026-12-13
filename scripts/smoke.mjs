@@ -114,6 +114,36 @@ try{
  await page.reload({waitUntil:'domcontentloaded'});
  await page.locator('#ptDetailCount').waitFor();
  assert.equal(await page.locator('#ptDetailCount').textContent(),'4/4');
+ // Auto enrichment is opt-in; use fake time and intercepted requests, not Steam.
+ const basicRows=Array.from({length:5},(_,i)=>({matchId:String(200+i),sequence:String(1200+i),hero:'Axe',result:'unknown',date:'2026-12-08T12:00:00Z',itemIds:[],source:'steam-history',classification:'event-history-lobby-12-four-player'}));
+ await page.locator('#steamFile').setInputFiles({name:'basic.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({schema:'midway-steam-runs-v1',accountId:'12345',runs:basicRows}))});
+ await page.waitForFunction(()=>document.querySelector('#ptDetailCount')?.textContent==='4/9');
+ assert.equal(await page.locator('#ptMetric').inputValue(),'runs');
+ assert.equal(await page.locator('.pt-chart circle').count(),9);
+ assert.ok((await page.locator('.pt-kpi').nth(3).textContent()).includes('4/9 runs measured'));
+ await page.unroute(configuredEndpoint);
+ let batches=[];
+ await page.route(configuredEndpoint,async route=>{
+  const data=route.request().postDataJSON();assert.equal(data.account,'12345');assert.ok(data.details.length<=4);batches.push(data.details);
+  const runs=data.details.map(d=>({...basicRows.find(r=>r.matchId===d.matchId),result:'win',duration:1000,deaths:2,source:'steam-sequence',classification:'event-19-lobby-12-four-player'}));
+  await route.fulfill({status:200,contentType:'application/json',headers:{'Access-Control-Allow-Origin':'*'},body:JSON.stringify({schema:'midway-steam-runs-v1',mode:'details',accountId:'12345',runs,attempted:data.details.map(d=>d.matchId),warnings:[]})});
+ });
+ await page.clock.install();
+ page.once('dialog',d=>d.accept());
+ await page.locator('#ptAutoDetails').click();
+ await page.waitForFunction(()=>document.querySelector('#ptDetailCount')?.textContent==='8/9');
+ assert.equal(batches.length,1);assert.equal(batches[0].length,4);
+ assert.equal(await page.locator('#ptSync').isEnabled(),false);
+ await page.locator('#ptAutoDetails').click();
+ await page.clock.fastForward(65000);
+ assert.equal(batches.length,1);
+ assert.equal(await page.locator('#ptSync').isEnabled(),true);
+ page.once('dialog',d=>d.accept());
+ await page.locator('#ptAutoDetails').click();
+ await page.waitForFunction(()=>document.querySelector('#ptDetailCount')?.textContent==='9/9');
+ assert.equal(batches.length,2);assert.equal(batches[1].length,1);
+ assert.equal(await page.locator('#ptAutoDetails').isEnabled(),false);
+ assert.equal(await page.locator('.pt-kpi').nth(0).locator('b').textContent(),'9');
  assert.deepEqual(errors,[]);
  const mobile=await browser.newPage({viewport:{width:390,height:844},isMobile:true,userAgent:'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148'});
  await mobile.route('**/*',route=>route.request().url().startsWith(url)||route.request().url().startsWith('data:')?route.continue():route.abort());
