@@ -20,42 +20,59 @@ export function normalizeMatch(m,account){
  const team=integer(p.player_slot),win=typeof m.radiant_win==='boolean'&&team!==null&&team<=255?(m.radiant_win===(team<128)?'win':'loss'):'unknown';
  return {matchId:matchId(m.match_id),sequence:matchId(m.match_seq_num),date:new Date(m.start_time*1000).toISOString(),hero:HEROES[p.hero_id],heroId:p.hero_id,result:win,duration:integer(m.duration),deaths:integer(p.deaths),itemIds:Array.from({length:6},(_,i)=>integer(p['item_'+i])).filter(x=>x!==null&&x>0),difficulty:null,souvenirs:null,augments:null,source:'steam-sequence',classification:'event-19-lobby-12-four-player',resultBasis:win==='unknown'?null:'team win flag'};
 }
+// GetMatchHistory is already sufficient for a provisional event record.
+// Its game_mode filter is supplied by the caller, not necessarily echoed in each row.
+export function normalizeHistory(m,account){
+ if(m.lobby_type!==12||!Number.isFinite(m.start_time)||m.start_time<EVENT_START||!Array.isArray(m.players)||m.players.length!==4)return null;
+ if(m.game_mode!==undefined&&m.game_mode!==19)return null;
+ const p=m.players.find(x=>id(x.account_id)===account);
+ if(!p||!matchId(m.match_id)||!HEROES[p.hero_id])return null;
+ return {matchId:matchId(m.match_id),sequence:matchId(m.match_seq_num),date:new Date(m.start_time*1000).toISOString(),hero:HEROES[p.hero_id],heroId:p.hero_id,result:'unknown',duration:null,deaths:null,itemIds:[],difficulty:null,souvenirs:null,augments:null,source:'steam-history',classification:'event-history-lobby-12-four-player',resultBasis:null};
+}
+class SteamRequestError extends Error{
+ constructor(stage,reason){super('Steam '+stage+': '+reason);this.name='SteamRequestError';this.stage=stage;this.reason=reason;}
+}
+export function safeSteamError(e){return e instanceof SteamRequestError?{stage:e.stage,reason:e.reason}:null;}
 export async function syncSteam({account,apiKey,cursor=null,known=[],fetchImpl=fetch,maxLookups=12}){
- account=accountId(account);if(!apiKey)throw Error('STEAM_API_KEY is not configured on the server.');
+ account=accountId(account);if(!/^[a-fA-F0-9]{32}$/.test(String(apiKey??''))&&fetchImpl===fetch)throw new SteamRequestError('history','invalid-key-format');
  if(cursor!==null&&!matchId(cursor))throw Error('Invalid history cursor.');
  const seen=new Set(known.map(String));const warnings=[];let calls=0;
  async function api(method,params){
+  const stage=method==='GetMatchHistory'?'history':'sequence';
   const url=new URL('https://api.steampowered.com/IDOTA2Match_570/'+method+'/v1/');
   url.searchParams.set('key',apiKey);for(const [k,v] of Object.entries(params))url.searchParams.set(k,String(v));
-  let r;try{r=await fetchImpl(url,{signal:AbortSignal.timeout(15000),redirect:'error'});}catch{throw Error('Steam API request failed or timed out.');}
-  if(!r.ok)throw Error('Steam API HTTP '+r.status+'. Check server key and rate limits.');
-  const payload=await r.json();const result=payload?.result;
-  if(!result||typeof result!=='object')throw Error('Unexpected Steam API response.');
-  if(result.status===15)throw Error('Match history is private. Enable Expose Public Match Data in Dota 2.');
-  if(result.status!==undefined&&result.status!==1)throw Error('Steam API status '+String(result.status));
-  calls++;return result;
+  let r;calls++;try{r=await fetchImpl(url,{signal:AbortSignal.timeout(10000),redirect:'error'});}catch{throw new SteamRequestError(stage,'network-or-timeout');}
+  if(!r.ok)throw new SteamRequestError(stage,'http-'+r.status);
+  let result;try{result=(await r.json())?.result;}catch{throw new SteamRequestError(stage,'invalid-json');}
+  if(!result||typeof result!=='object')throw new SteamRequestError(stage,'invalid-response');
+  if(result.status!==undefined&&result.status!==1)throw new SteamRequestError(stage,'api-status-'+(Number.isInteger(result.status)?result.status:'unknown'));
+  return result;
  }
- const history=await api('GetMatchHistory',{account_id:account,game_mode:19,matches_requested:25,...(cursor?{start_at_match_id:cursor}:{})});
- const candidates=Array.isArray(history.matches)?history.matches:[];
+ const history=await api('GetMatchHistory',{account_id:account,game_mode:19,matches_requested:100,...(cursor?{start_at_match_id:cursor}:{})});
+ if(!Array.isArray(history.matches))throw new SteamRequestError('history','missing-matches');
+ const candidates=history.matches;
  if(!candidates.length)warnings.push('No event candidates returned. This does not prove you have no Midway runs; the history endpoint may omit event matches.');
- const runs=[];let inspected=0,last=null,stopped=false;
+ const runs=[];let inspected=0,last=null,cutoff=false,detailUnavailable=false,eligible=0,enriched=0;
  for(const m of candidates){
   const mid=matchId(m.match_id);if(!mid)continue;
-  if(inspected>=maxLookups){stopped=true;break;}
   last=mid;
+  if(Number.isFinite(m.start_time)&&m.start_time<EVENT_START){cutoff=true;break;}
+  const basic=normalizeHistory(m,account);if(!basic)continue;
+  eligible++;
   if(seen.has(mid))continue;
-  if(m.start_time&&m.start_time<EVENT_START){last=null;break;}
-  if(m.lobby_type!==undefined&&m.lobby_type!==12)continue;
-  const sequence=matchId(m.match_seq_num);if(!sequence){warnings.push('Missing sequence for '+mid);continue;}
-  inspected++;
-  const detailed=await api('GetMatchHistoryBySequenceNum',{start_at_match_seq_num:sequence,matches_requested:1});
-  const exact=(detailed.matches||[]).find(x=>id(x.match_id)===mid&&id(x.match_seq_num)===sequence);
-  if(!exact){warnings.push('Exact sequence record unavailable for '+mid);continue;}
-  const run=normalizeMatch(exact,account);if(run){runs.push(run);seen.add(mid);}
-  else warnings.push('Record '+mid+' did not satisfy the Midway candidate checks.');
-  await new Promise(resolve=>setTimeout(resolve,200));
+  let run=basic;
+  if(basic.sequence&&inspected<maxLookups&&!detailUnavailable){
+   inspected++;
+   try{
+    const detailed=await api('GetMatchHistoryBySequenceNum',{start_at_match_seq_num:basic.sequence,matches_requested:1});
+    const exact=(Array.isArray(detailed.matches)?detailed.matches:[]).find(x=>id(x.match_id)===mid&&id(x.match_seq_num)===basic.sequence);
+    const normalized=exact&&normalizeMatch(exact,account);
+    if(normalized){run=normalized;enriched++;}
+    else warnings.push('Sequence detail unavailable for '+mid+'; basic record retained.');
+   }catch(e){detailUnavailable=true;warnings.push('Sequence lookup failed ('+(safeSteamError(e)?.reason||'unexpected-error')+'); basic history retained.');}
+  }
+  runs.push(run);seen.add(mid);
  }
- const more=last&&(stopped||Number(history.results_remaining)>0);
- const nextCursor=more&&BigInt(last)>1n?(BigInt(last)-1n).toString():null;
- return {schema:'midway-steam-runs-v1',accountId:account,checkedAt:new Date().toISOString(),runs,nextCursor,discovered:candidates.length,inspected,calls,warnings,coverage:'partial; event history discovery and classification are not guaranteed complete'};
+ const nextCursor=!cutoff&&last&&Number(history.results_remaining)>0&&BigInt(last)>1n?(BigInt(last)-1n).toString():null;
+ return {schema:'midway-steam-runs-v1',accountId:account,checkedAt:new Date().toISOString(),runs,nextCursor,discovered:candidates.length,eligible,enriched,inspected,calls,warnings,coverage:'partial; event candidates filtered by date, lobby, four players and account; basic records may lack details'};
 }
