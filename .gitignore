@@ -2,3 +2,7 @@
 Thumbs.db
 *.local.json
 *_Victor.html
+
+.env
+.env.*
+midway-steam-runs*.json
