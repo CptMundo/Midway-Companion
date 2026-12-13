@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
 import http from 'node:http';
 import { chromium } from 'playwright';
 
@@ -144,6 +146,29 @@ try{
  assert.equal(batches.length,2);assert.equal(batches[1].length,1);
  assert.equal(await page.locator('#ptAutoDetails').isEnabled(),false);
  assert.equal(await page.locator('.pt-kpi').nth(0).locator('b').textContent(),'9');
+ // A selected local folder upgrades only known, unverified IDs. Stub parser, not a real replay.
+ const folder=await fs.mkdtemp(path.join(os.tmpdir(),'midway-replay-fixture-'));
+ try{
+  for(const name of ['200.dem','201.dem','100.dem','999.dem','202.dem.bz2','readme.txt'])await fs.writeFile(path.join(folder,name),name);
+  await page.evaluate(()=>{window.__parsedFolder=[];window.MidwayReplay.parse=async(bytes,account)=>{
+   const name=new TextDecoder().decode(bytes);window.__parsedFolder.push(name);
+   const id=name==='201.dem'?'999':name.split('.')[0];
+   return {schema:'midway-steam-runs-v1',accountId:account,runs:[{matchId:id,hero:'Axe',result:'loss',difficulty:3,date:'2026-12-08T12:00:00Z',duration:1000,itemIds:[],source:'midway-replay',classification:'dark-carnival-metadata',stats:{damage:1000,deaths:2},souvenirs:[],items:[],rounds:[]}]};
+  }});
+  await page.locator('#ptFolderFile').setInputFiles(folder);
+  await page.waitForFunction(()=>document.querySelector('#ptStatus')?.textContent.includes('1 matches upgraded'));
+  assert.deepEqual((await page.evaluate(()=>window.__parsedFolder)).sort(),['200.dem','201.dem']);
+  assert.ok((await page.locator('#ptStatus').textContent()).includes('Replay identity mismatch'));
+  assert.ok((await page.locator('#ptStatus').textContent()).includes('1 compressed files need extraction'));
+  assert.equal(await page.locator('.pt-kpi').nth(0).locator('b').textContent(),'9');
+  assert.ok((await page.locator('#ptReplayCoverage').textContent()).includes('3/9 event replays verified'));
+  assert.ok((await page.locator('#ptReplayCoverage').textContent()).includes('1 disagreements'));
+  const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('midway-steam-tracker-v1')).profiles['12345'].runs);
+  assert.equal(saved.find(r=>r.matchId==='200').result,'loss');
+  assert.equal(saved.find(r=>r.matchId==='200').steamComparison.result,'win');
+  assert.equal(saved.find(r=>r.matchId==='201').source,'steam-sequence');
+  assert.ok(!saved.some(r=>r.matchId==='999'));
+ }finally{await fs.rm(folder,{recursive:true,force:true});}
  assert.deepEqual(errors,[]);
  const mobile=await browser.newPage({viewport:{width:390,height:844},isMobile:true,userAgent:'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148'});
  await mobile.route('**/*',route=>route.request().url().startsWith(url)||route.request().url().startsWith('data:')?route.continue():route.abort());
