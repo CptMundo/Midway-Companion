@@ -62,3 +62,6 @@ Owner POST reached Worker but returned generic Steam history failure (502 respon
 
 ## PR #5 checks follow-up
 GitHub CI 49175623360 completed successfully, PR #5 head 65211952c0c4b362b1bbb15b4aa990681e3fa9bb is mergeable into main. Next merge upon owner instruction, verify Cloudflare new deployment (repair build token only if necessary), then retest live POST with a fresh variable; frontend endpoint stays disabled until proven. No merge or app changes this turn.
+
+## PR #5 merged — latest checkpoint
+Owner authorized merge. PR #5 merged into main at 230c5083e414560ca31e9211180c1bbf09da7d5e; pre-merge CI 49175623360 audit and browser succeeded. Main verified to contain history fallback and 100-record page; public frontend endpoint still blank. Open PR count 0. Cloudflare redeployment is not yet confirmed; check Deployments for this commit, repair unavailable build token only if necessary. Then retest Worker POST using a fresh variable and ErrorAction Stop to avoid stale output. Keep endpoint disabled until live result validated. No secrets or personal identifiers committed.
