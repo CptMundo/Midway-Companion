@@ -10,12 +10,12 @@ const profile=()=>store.profiles[store.account]||{runs:[],nextCursor:null};
 const syncEndpoint=()=>{if(location.hostname==='127.0.0.1'&&location.port==='8787')return '/api/steam-sync';try{const u=new URL(window.MidwayHistoryEndpoint);if(u.protocol==='https:'&&u.pathname==='/api/steam-sync'&&!u.username&&!u.password&&!u.search&&!u.hash)return u.href}catch{}return ''};
 function save(){localStorage.setItem(key,JSON.stringify(store))}
 function validRun(r){return r&&/^\d{1,20}$/.test(r.matchId)&&((r.source==='steam-sequence'&&r.classification==='event-19-lobby-12-four-player')||(r.source==='midway-replay'&&r.classification==='dark-carnival-metadata'))&&typeof r.hero==='string'&&['win','loss','unknown'].includes(r.result)&&Number.isFinite(Date.parse(r.date))&&Array.isArray(r.itemIds)&&r.itemIds.every(Number.isSafeInteger)}
-function ingest(x){
+function ingest(x,fromSync=false,older=false){
  if(x?.schema!=='midway-steam-runs-v1'||!Array.isArray(x.runs)||x.runs.length>10000||!x.runs.every(validRun))throw Error(t('Invalid tracker file.','Ficheiro do tracker inválido.'));
  const account=accountId(x.accountId);if(store.account&&store.account!==account&&!confirm(t('Switch tracker to this Steam account?','Mudar tracker para esta conta Steam?')))return;
  const oldStore=store;const p=store.profiles[account]||{runs:[]};const map=new Map(p.runs.map(r=>[r.matchId,r]));let count=0;
  for(const r of x.runs){if(!map.has(r.matchId))count++;if(map.get(r.matchId)?.source!=='midway-replay'||r.source==='midway-replay')map.set(r.matchId,r);}
- store={...store,account,profiles:{...store.profiles}};store.profiles[account]={runs:[...map.values()].sort((a,b)=>Date.parse(b.date)-Date.parse(a.date)),nextCursor:x.coverage?.startsWith('confirmed single replay')?p.nextCursor??null:typeof x.nextCursor==='string'?x.nextCursor:null,checkedAt:x.checkedAt,lastSync:x.coverage?.startsWith('confirmed single replay')?p.lastSync??null:x.checkedAt??p.lastSync??null,syncEnabled:!!p.syncEnabled,warnings:Array.isArray(x.warnings)?x.warnings.map(String).slice(0,30):[],coverage:x.coverage||'partial'};
+ store={...store,account,profiles:{...store.profiles}};store.profiles[account]={runs:[...map.values()].sort((a,b)=>Date.parse(b.date)-Date.parse(a.date)),nextCursor:fromSync?(older||!p.lastSync?(typeof x.nextCursor==='string'?x.nextCursor:null):p.nextCursor??null):p.nextCursor??null,checkedAt:x.checkedAt,lastSync:fromSync?x.checkedAt??p.lastSync??null:p.lastSync??null,syncEnabled:!!p.syncEnabled,warnings:Array.isArray(x.warnings)?x.warnings.map(String).slice(0,30):[],coverage:x.coverage||'partial'};
  try{save()}catch(e){store=oldStore;throw Error(t('Browser storage is full or unavailable. Export a backup before importing more.','Armazenamento do navegador cheio ou indisponível. Exporta um backup antes de importar mais.'))}status=t('New imported runs: ','Novas runs importadas: ')+count;
 }
 function replayDetails(r){
@@ -103,7 +103,7 @@ async function startSync(older){
   const response=await fetch(syncEndpoint(),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({account,cursor:older?p.nextCursor:null,known:[...before].slice(0,2000)}),signal:AbortSignal.timeout(90000)});
   const data=await response.json();if(!response.ok)throw Error(data.error||'History sync failed');
   if(accountId(data.accountId)!==account||store.account!==account)throw Error('History account mismatch');
-  ingest(data);const newCount=data.runs.filter(r=>!before.has(r.matchId)).length;
+  ingest(data,true,older);const newCount=data.runs.filter(r=>!before.has(r.matchId)).length;
   status=newCount+' '+t('new Steam matches · partial coverage','novas partidas Steam · cobertura parcial')+(data.warnings?.length?' · '+data.warnings.join(' | '):'');
  }catch(e){status=t('Sync failed: ','Falha de sincronização: ')+e.message}
  finally{busy=false;render()}
