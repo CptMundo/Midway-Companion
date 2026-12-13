@@ -63,3 +63,5 @@
 - 2026-12-14: Merged PR #7 after audit/browser CI passed; public Worker URL configured on main. Created PR #8 for progressive details of existing history records, bounded request validation, coverage, retry rotation, preservation and tests. CI queued; PR #8 unmerged. Hosted UI and backfill not yet verified.
 
 - Owner screenshot showed old frontend; verified main config and successful push CI, Pages publication still in progress at lookup. PR #8 audit/browser passed; remains unmerged.
+
+- 2026-12-14: Owner confirmed hosted browser synchronization with 71 Steam candidates and four detailed matches. Partial stats are visible; PR #8 next. No app changes.
