@@ -46,5 +46,5 @@
 - Remote replay download is not implemented; validate an authorized public provider against real Midway matches and replay availability first. No guessed salts, private metadata access or player credentials.
 
 ## One-click player experience — priority
-- PR #11 pending: one Steam ID, one consent, automatic history pagination and available Steam detail enrichment; future-visit refresh. Verify live after CI/merge.
+- PR #11 merged: one Steam ID, one consent, automatic history pagination and available Steam detail enrichment; future-visit refresh. Verify live after CI/merge.
 - Actual public OpenDota lookup for a known event match had no GC data or replay locator. Investigate a permitted dedicated service connected to the Dota Game Coordinator; validate at least one real event locator and replay before public automatic download. Keep advanced metrics unknown until exact event data is available.
