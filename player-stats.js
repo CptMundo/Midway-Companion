@@ -10,6 +10,6 @@ function summarize(rows){
  return {runs,wins,losses,unknown:runs-known,winRate:known?wins/known*100:null,metrics};
 }
 function group(rows,key){const m=new Map();for(const r of rows){const k=r[key]??null;if(!m.has(k))m.set(k,[]);m.get(k).push(r)}return [...m].map(([key,rs])=>({key,...summarize(rs)})).sort((a,b)=>b.runs-a.runs||String(a.key).localeCompare(String(b.key)))}
-function trend(rows,key){return [...rows].sort((a,b)=>Date.parse(a.date)-Date.parse(b.date)||String(a.matchId).localeCompare(String(b.matchId))).map((r,i)=>({index:i+1,matchId:r.matchId,date:r.date,hero:r.hero,result:r.result,value:key==='winRate'?null:n(r,key)})).map((p,i,all)=>{if(key!=='winRate')return {...p,value:finite(p.value)?p.value:null};const known=all.slice(0,i+1).filter(x=>x.result==='win'||x.result==='loss');return {...p,value:known.length?known.filter(x=>x.result==='win').length/known.length*100:null}})}
+function trend(rows,key){return [...rows].sort((a,b)=>Date.parse(a.date)-Date.parse(b.date)||String(a.matchId).localeCompare(String(b.matchId))).map((r,i)=>({index:i+1,matchId:r.matchId,date:r.date,hero:r.hero,result:r.result,value:key==='winRate'?null:n(r,key)})).map((p,i,all)=>{if(key==='runs')return {...p,value:i+1};if(key!=='winRate')return {...p,value:finite(p.value)?p.value:null};const known=all.slice(0,i+1).filter(x=>x.result==='win'||x.result==='loss');return {...p,value:known.length?known.filter(x=>x.result==='win').length/known.length*100:null}})}
 root.MidwayStats={summarize,group,trend,keys};
 })(globalThis);
