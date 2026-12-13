@@ -13,3 +13,5 @@
 - Tracker follow-up: valid-format owner ID supplied privately; public profile/API access unavailable. Need known event match ID and private API environment. No personal IDs added to repository.
 
 - Tracker follow-up: received a fresh in-game results screen as private ground truth. Confirmed Game Coordinator history protocol includes explicit event-games flag; live match access and replay extraction remain untested. No personal match identifiers committed.
+
+- 2026-12-13: Real private replay decoded. Found authoritative VBKV event results in message 557 and account/slot in message 558; exact screenshot statistics matched. Added client-side replay parser, tracker import/enrichment, synthetic test fixtures and documentation to PR #2. Personal replay/results excluded from GitHub; live full history discovery remains pending.
