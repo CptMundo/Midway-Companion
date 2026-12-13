@@ -1,0 +1,44 @@
+name: External data quality
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '23 4 * * 1'
+  push:
+    branches: [v19-foundation]
+    paths: ['scripts/external-audit.mjs','.github/workflows/external-quality.yml']
+permissions:
+  contents: read
+jobs:
+  external:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node scripts/external-audit.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: quality-report
+          path: quality-report.json
+  publish:
+    if: github.ref == 'refs/heads/main'
+    needs: external
+    permissions:
+      contents: write
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: quality-data
+      - uses: actions/download-artifact@v4
+        with:
+          name: quality-report
+          path: .
+      - run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add quality-report.json
+          git diff --cached --quiet || git commit -m 'Update read-only data quality report'
+          git push origin HEAD:quality-data
