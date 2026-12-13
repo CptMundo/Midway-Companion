@@ -59,3 +59,5 @@
 - Owner screenshot confirms PR #6 Worker deployment Ready, active bba2e097. Requested live POST retest; no frontend activation or app changes.
 
 - 2026-12-14: Owner confirmed live Worker sync success: 100 discovered, 71 imported, four enriched, known match found, no warnings. Opened PR #7 to enable frontend public endpoint and prioritize sync; updated mocked browser tests and docs. No merge yet; live browser verification and enrichment backlog remain.
+
+- 2026-12-14: Merged PR #7 after audit/browser CI passed; public Worker URL configured on main. Created PR #8 for progressive details of existing history records, bounded request validation, coverage, retry rotation, preservation and tests. CI queued; PR #8 unmerged. Hosted UI and backfill not yet verified.
