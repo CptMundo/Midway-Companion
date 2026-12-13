@@ -34,3 +34,8 @@
 - PR #8 pending: detail backfill in batches of four, retry rotation and coverage; validate actual detail results after deployment.
 - Compare Steam outcome flags with real event replay outcomes before treating win rate as confirmed; distinguish missing advanced metrics from zero.
 - Evaluate efficient automatic enrichment within quotas only after manual backfill is validated; no promise of complete history or detailed statistics.
+
+## Automatic detail coverage
+- PR #8 merged; verify production detail requests.
+- PR #9 pending: opt-in automatic bounded pass, 65s between requests, coverage labels and cumulative runs chart. Validate CI and live browser behavior before broader automation.
+- Advanced event fields: third-party sequence API notes support keeping difficulty/souvenirs/augments and combat metrics unknown until replay or authorized source validation. Investigate replay retrieval without collecting player credentials.
