@@ -33,15 +33,23 @@ class SteamRequestError extends Error{
  constructor(stage,reason){super('Steam '+stage+': '+reason);this.name='SteamRequestError';this.stage=stage;this.reason=reason;}
 }
 export function safeSteamError(e){return e instanceof SteamRequestError?{stage:e.stage,reason:e.reason}:null;}
-export async function syncSteam({account,apiKey,cursor=null,known=[],fetchImpl=fetch,maxLookups=12}){
- account=accountId(account);if(!/^[a-fA-F0-9]{32}$/.test(String(apiKey??''))&&fetchImpl===fetch)throw new SteamRequestError('history','invalid-key-format');
+export async function syncSteam({account,apiKey,cursor=null,known=[],fetchImpl=null,maxLookups=12}){
+ account=accountId(account);if(!/^[a-fA-F0-9]{32}$/.test(String(apiKey??''))&&fetchImpl===null)throw new SteamRequestError('history','invalid-key-format');
  if(cursor!==null&&!matchId(cursor))throw Error('Invalid history cursor.');
+ const request=fetchImpl??((url,options)=>globalThis.fetch(url,options));
  const seen=new Set(known.map(String));const warnings=[];let calls=0;
  async function api(method,params){
   const stage=method==='GetMatchHistory'?'history':'sequence';
   const url=new URL('https://api.steampowered.com/IDOTA2Match_570/'+method+'/v1/');
   url.searchParams.set('key',apiKey);for(const [k,v] of Object.entries(params))url.searchParams.set(k,String(v));
-  let r;calls++;try{r=await fetchImpl(url,{signal:AbortSignal.timeout(10000),redirect:'error'});}catch{throw new SteamRequestError(stage,'network-or-timeout');}
+  let r;calls++;const signal=AbortSignal.timeout(15000);
+  // Workers with older compatibility dates reject redirect:'error' before I/O.
+  // Manual redirects are never followed, including on Node; do not expose the Location.
+  try{r=await request(url.toString(),{signal,redirect:'manual'});}catch(e){
+   const reason=signal.aborted?'timeout':e?.name==='TypeError'?'fetch-type-error':'network-error';
+   throw new SteamRequestError(stage,reason);
+  }
+  if(r.status>=300&&r.status<400)throw new SteamRequestError(stage,'redirect-blocked');
   if(!r.ok)throw new SteamRequestError(stage,'http-'+r.status);
   let result;try{result=(await r.json())?.result;}catch{throw new SteamRequestError(stage,'invalid-json');}
   if(!result||typeof result!=='object')throw new SteamRequestError(stage,'invalid-response');
