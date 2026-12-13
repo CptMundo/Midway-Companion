@@ -65,3 +65,5 @@
 - Owner screenshot showed old frontend; verified main config and successful push CI, Pages publication still in progress at lookup. PR #8 audit/browser passed; remains unmerged.
 
 - 2026-12-14: Owner confirmed hosted browser synchronization with 71 Steam candidates and four detailed matches. Partial stats are visible; PR #8 next. No app changes.
+
+- 2026-12-14: PR #8 merged after passing CI. Opened PR #9 for opt-in automatic detail batches, cancel/resume, measured KPI labels, cumulative graph and tests. Third-party API evidence documented. PR #9 not merged; live backfill and advanced statistics still unverified.
