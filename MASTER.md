@@ -89,3 +89,6 @@ Owner screenshot confirms active Cloudflare version bba2e097, Ready, labeled mer
 
 ## Pages deployment and PR #8 CI checkpoint
 Owner screenshot still shows pre-PR7 interface (Save ID, online service not connected). Main verified history-config.js contains public Worker URL and index loads it before tracker.js. PR #7 push CI 49179388963 passed; Pages deployment 49179387708 was in progress at lookup. Owner should verify Pages success, then Ctrl+F5 (no storage deletion). PR #8 audit/browser CI 49179561981 both passed; not merged this turn. No application changes; live browser sync pending.
+
+## Hosted Player Tracker live validation
+2026-12-14 owner screenshot confirms PR #7 published and actual browser sync succeeded: 71 tracked Steam candidates, 0 replay verified, 4 outcome flags (1 win, 3 losses), 67 unknown results, 2h18m measured duration and 21 deaths measured across four runs. Advanced event performance fields unavailable. UI win rate and play time cover only measured matches, not all 71. PR #8 is the next detail-backfill step; no merge requested in this turn. Improve KPI coverage labels and empty difficulty chart; validate Steam team outcome flags against event replay before claiming accurate wins. No application changes or personal IDs committed.
