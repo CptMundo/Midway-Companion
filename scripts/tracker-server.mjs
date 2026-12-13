@@ -3,7 +3,7 @@ import http from 'node:http';
 import fs from 'node:fs/promises';
 import {syncSteam} from './steam-core.mjs';
 const port=Number(process.env.PORT||8787),host='127.0.0.1';
-const paths={'/':'index.html','/index.html':'index.html','/language.js':'language.js','/quality.js':'quality.js','/tracker.js':'tracker.js','/player-stats.js':'player-stats.js','/replay-parser.js':'replay-parser.js','/favicon.svg':'favicon.svg','/source-baseline.json':'source-baseline.json','/souvenirs.json':'souvenirs.json'};
+const paths={'/':'index.html','/index.html':'index.html','/language.js':'language.js','/quality.js':'quality.js','/tracker.js':'tracker.js','/history-config.js':'history-config.js','/player-stats.js':'player-stats.js','/replay-parser.js':'replay-parser.js','/favicon.svg':'favicon.svg','/source-baseline.json':'source-baseline.json','/souvenirs.json':'souvenirs.json'};
 let busy=false,last=0;
 const server=http.createServer(async(req,res)=>{
  const send=(code,data)=>{res.writeHead(code,{'Content-Type':'application/json','Cache-Control':'no-store'});res.end(JSON.stringify(data));};

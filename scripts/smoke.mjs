@@ -3,7 +3,7 @@ import fs from 'node:fs/promises';
 import http from 'node:http';
 import { chromium } from 'playwright';
 
-const files={'/':'index.html','/index.html':'index.html','/language.js':'language.js','/quality.js':'quality.js','/tracker.js':'tracker.js','/player-stats.js':'player-stats.js','/replay-parser.js':'replay-parser.js','/favicon.svg':'favicon.svg','/souvenirs.json':'souvenirs.json'};
+const files={'/':'index.html','/index.html':'index.html','/language.js':'language.js','/quality.js':'quality.js','/tracker.js':'tracker.js','/history-config.js':'history-config.js','/player-stats.js':'player-stats.js','/replay-parser.js':'replay-parser.js','/favicon.svg':'favicon.svg','/souvenirs.json':'souvenirs.json'};
 const server=http.createServer(async(req,res)=>{
  const path=files[new URL(req.url,'http://localhost').pathname];
  if(!path){res.writeHead(404);res.end();return;}
@@ -80,6 +80,18 @@ try{
  await page.reload({waitUntil:'domcontentloaded'});
  await page.locator('[data-pt-delete]').first().waitFor();
  assert.equal(await page.locator('[data-pt-delete]').count(),2);
+ // Mock a configured history provider; never call Steam or use real account data in CI.
+ await page.route('https://history.example.test/api/steam-sync',async route=>{
+  const data=route.request().postDataJSON();assert.equal(data.account,'12345');
+  await route.fulfill({status:200,contentType:'application/json',headers:{'Access-Control-Allow-Origin':'*'},body:JSON.stringify({schema:'midway-steam-runs-v1',accountId:'12345',checkedAt:new Date().toISOString(),runs:[{matchId:'102',hero:'Axe',result:'win',difficulty:null,date:'2026-12-06T12:00:00Z',duration:1200,deaths:2,itemIds:[],source:'steam-sequence',classification:'event-19-lobby-12-four-player'}],nextCursor:'99',warnings:[]})});
+ });
+ await page.evaluate(()=>{window.MidwayHistoryEndpoint='https://history.example.test/api/steam-sync';window.midwayRenderSteamTracker()});
+ page.once('dialog',d=>d.accept());
+ await page.locator('#ptSync').click();
+ await page.waitForFunction(()=>document.querySelectorAll('[data-pt-delete]').length===3);
+ assert.equal(await page.locator('.pt-kpi').nth(0).locator('b').textContent(),'3');
+ assert.ok((await page.locator('#steamTracker').textContent()).includes('Steam history candidate'));
+ assert.equal(await page.locator('#ptOlder').isEnabled(),true);
  assert.deepEqual(errors,[]);
  const mobile=await browser.newPage({viewport:{width:390,height:844},isMobile:true,userAgent:'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148'});
  await mobile.route('**/*',route=>route.request().url().startsWith(url)||route.request().url().startsWith('data:')?route.continue():route.abort());
