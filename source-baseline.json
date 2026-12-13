@@ -1,0 +1,16 @@
+{
+  "checkedDate": "2026-12-13",
+  "source": "https://github.com/SteamTracking/GameTracking-Dota2",
+  "relicBlob": "846cfc43220c1f89275cc863a5cc915d8ecc5ca0",
+  "affixBlob": "17f404e61fbfc0ea11368d3fdbfbdb8e0e8d10c4",
+  "relicIds": {
+    "matched": 184,
+    "total": 184
+  },
+  "augmentValues": {
+    "matched": 365,
+    "total": 365,
+    "issues": []
+  },
+  "method": "Exact quoted relic key and matching unique stat line within affix block; Warped Saw uses the explicitly identified skill affix key. Does not validate prose descriptions or hero pools."
+}
