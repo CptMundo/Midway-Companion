@@ -44,3 +44,6 @@ User created a Steam Web API key and shared an unredacted screenshot in private 
 
 ## Steam diagnostic follow-up
 User ran the private PowerShell GetMatchHistory test; screenshot shows generic 'Steam API request failed', no HTTP status, so cause unknown. Next diagnostic separates key/profile validation, unfiltered account history, event-mode history, and known match details; prints only safe status/counts and key length, never URL or credentials. No live API success yet. Hosted sync remains disabled.
+
+## Live Steam history breakthrough — latest
+2026-12-13: User's local PowerShell GetMatchHistory(account_id, game_mode=19, matches_requested=100) returned status 1, num_results 100 and Known match found=True for the private known Midway replay. This proves individual WebAPI discovery includes at least one real Midway match; does not prove all 100 are Midway or that full history/pagination or sequence enrichment works. Earlier 403s were with key length 1. Credential visible again in screenshot: recommend rotation before deployment, do not copy/use/commit it. Next: inspect existing $r response locally for match_seq_num/lobby_type and results_remaining without key; validate detailed sequence endpoint, then privately configure Cloudflare Worker secret and endpoint. Hosted sync still disabled. No app changes this turn.
