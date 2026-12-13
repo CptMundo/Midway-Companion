@@ -1,0 +1,28 @@
+import assert from 'node:assert/strict';
+import '../replay-parser.js';
+const enc=new TextEncoder(),cat=(...a)=>Uint8Array.from(a.flatMap(b=>Array.from(b)));
+function vi(x){let n=BigInt(x),r=[];do{let c=Number(n&127n);n>>=7n;r.push(c|(n?128:0))}while(n);return Uint8Array.from(r)}
+const bytes=(f,b)=>cat(vi((f<<3)|2),vi(b.length),b);
+const str=(f,s)=>bytes(f,enc.encode(s));
+const integer=(f,v)=>cat(vi(f<<3),vi(v));
+function fixed(f,n){const b=new Uint8Array(4);new DataView(b.buffer).setUint32(0,n,true);return cat(vi((f<<3)|5),b)}
+function cstr(s){return cat(enc.encode(s),[0])}
+function kv(o){const out=[];for(const [k,v] of Object.entries(o)){if(typeof v==='object')out.push(cat([0],cstr(k),kv(v)));else if(typeof v==='string')out.push(cat([1],cstr(k),cstr(v)));else{const b=new Uint8Array(4);new DataView(b.buffer).setInt32(0,v,true);out.push(cat([2],cstr(k),b))}}return cat(...out,[11])}
+function bitMessages(messages){let out=[],i=0;function put(v,n){for(let j=0;j<n;j++,i++){if(!out[i>>3])out[i>>3]=0;out[i>>3]|=((v>>>j)&1)<<(i&7)}}for(const [type,b] of messages){put((type&15)|32,6);put(type>>>4,8);for(const x of vi(b.length))put(x,8);for(const x of b)put(x,8)}return Uint8Array.from(out)}
+function frame(type,tick,payload){return cat(vi(type),vi(tick),vi(payload.length),payload)}
+function snappyLiteral(b){const n=b.length-1;const tag=n<60?[n<<2]:n<256?[240,n]:[244,n&255,n>>>8];return cat(vi(b.length),tag,b)}
+const matchId=1234567890,steamBase=76561197960265728n,account=12345;
+const header=str(10,'dark_carnival');
+const players=[account,12,13,14].map((id,i)=>cat(integer(1,id),integer(2,i),integer(3,135),integer(15,3),integer(81,i)));
+const details=cat(integer(3,1200),fixed(4,1797000000),...players.map(p=>bytes(5,p)),integer(6,matchId),integer(16,12),integer(31,19));
+const data={event_name:'dark_carnival',won_game:1,first_form_victory:1,reached_aghanim:0,ascension_level:1,rounds_played:14,game_time:1200,player_list:{0:{deaths:3,hero_damage:1234,healing:567,boss_damage:100,damage_taken:789,gold_earned:1000,creep_kills:4,captain_kills:2,elite_kills:1,item_list:{1:{name:'item_dark_carnival_relic_example',level:1,souvenir:1,slot:-1,affix_list:{1:{name:'example_affix',level:2,bonus_pct:25}}}},ability_list:{1:{name:'example_skill',level:4}}}},round_list:{1:{round:1,encounter_name:'example_round',stars_earned:3,max_stars:3,gold_earned:100}}};
+const custom=cat(enc.encode('VBKV'),[0,0,0,0],kv({dark_carnival_event_metadata:data}));
+const metadata=cat(integer(2,matchId),bytes(3,bytes(5,custom)));
+const packet=bytes(3,bitMessages([[557,metadata],[558,details]]));
+const footer=bytes(4,bytes(4,cat(integer(1,matchId),integer(2,19),integer(3,2),bytes(4,integer(4,steamBase+BigInt(account))))));
+const file=cat(enc.encode('PBDEMS2\0'),new Uint8Array(8),frame(1,0,header),frame(71,10,snappyLiteral(packet)),frame(0,11,new Uint8Array()),frame(2,11,footer));
+const result=await globalThis.MidwayReplay.parse(file,String(account));const r=result.runs[0];
+assert.equal(r.matchId,String(matchId));assert.equal(r.hero,'Dawnbreaker');assert.equal(r.difficulty,2);assert.equal(r.duration,1200);assert.equal(r.stats.damage,1234);assert.equal(r.stats.healing,567);assert.equal(r.stats.kills,7);assert.equal(r.stats.deaths,3);assert.equal(r.augments.length,1);assert.equal(r.augments[0].bonusPct,25);assert.equal(r.result,'win');
+await assert.rejects(()=>globalThis.MidwayReplay.parse(file,'777'),/did not play/);
+await assert.rejects(()=>globalThis.MidwayReplay.parse(file.subarray(0,20),String(account)));
+console.log('Replay parser tests passed (synthetic fixtures, no real account data).');

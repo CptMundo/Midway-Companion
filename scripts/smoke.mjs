@@ -3,7 +3,7 @@ import fs from 'node:fs/promises';
 import http from 'node:http';
 import { chromium } from 'playwright';
 
-const files={'/':'index.html','/index.html':'index.html','/language.js':'language.js','/quality.js':'quality.js','/favicon.svg':'favicon.svg','/souvenirs.json':'souvenirs.json'};
+const files={'/':'index.html','/index.html':'index.html','/language.js':'language.js','/quality.js':'quality.js','/tracker.js':'tracker.js','/player-stats.js':'player-stats.js','/replay-parser.js':'replay-parser.js','/favicon.svg':'favicon.svg','/souvenirs.json':'souvenirs.json'};
 const server=http.createServer(async(req,res)=>{
  const path=files[new URL(req.url,'http://localhost').pathname];
  if(!path){res.writeHead(404);res.end();return;}
@@ -47,6 +47,29 @@ try{
  await page.waitForFunction(k=>JSON.parse(localStorage.getItem(k)).done.includes('vambrace'),key);
  assert.deepEqual(await page.evaluate(k=>JSON.parse(localStorage.getItem(k+'-before-import')),key),previous);
  assert.equal(await page.locator('#previousBackup').isVisible(),true);
+ await page.locator('[data-v16-page=history]').click();
+ assert.ok(await page.locator('#steamTracker').getByText('Player Dashboard',{exact:true}).isVisible());
+ assert.equal(await page.locator('#steamSync').count(),0);
+ await page.locator('#steamAccount').fill('12345');
+ await page.locator('#ptSaveAccount').click();
+ const tracked=(matchId,hero,result,damage,difficulty,date)=>({matchId,hero,result,difficulty,date,duration:1200,itemIds:[],source:'midway-replay',classification:'dark-carnival-metadata',stats:{damage,healing:200,deaths:3},souvenirs:[],items:[],rounds:[]});
+ const backup={schema:'midway-steam-runs-v1',accountId:'12345',runs:[tracked('100','Axe','win',500,2,'2026-12-04T12:00:00Z'),tracked('101','Lina','loss',700,3,'2026-12-05T12:00:00Z')]};
+ const importFile=()=>page.locator('#steamFile').setInputFiles({name:'fixture.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(backup))});
+ await importFile();
+ await page.waitForFunction(()=>document.querySelectorAll('[data-pt-delete]').length===2);
+ assert.equal(await page.locator('.pt-kpi').nth(0).locator('b').textContent(),'2');
+ assert.equal(await page.locator('.pt-kpi').nth(3).locator('b').textContent(),'50.0%');
+ await importFile();
+ await page.waitForFunction(()=>document.querySelector('#steamFile').value==='');
+ assert.equal(await page.locator('[data-pt-delete]').count(),2);
+ await page.locator('#ptHero').selectOption('Axe');
+ assert.equal(await page.locator('[data-pt-delete]').count(),1);
+ assert.equal(await page.locator('.pt-kpi').nth(3).locator('b').textContent(),'100.0%');
+ await page.locator('#ptMetric').selectOption('winRate');
+ assert.equal(await page.locator('.pt-chart circle').count(),1);
+ await page.reload({waitUntil:'domcontentloaded'});
+ await page.locator('[data-pt-delete]').first().waitFor();
+ assert.equal(await page.locator('[data-pt-delete]').count(),2);
  assert.deepEqual(errors,[]);
  const mobile=await browser.newPage({viewport:{width:390,height:844},isMobile:true,userAgent:'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148'});
  await mobile.route('**/*',route=>route.request().url().startsWith(url)||route.request().url().startsWith('data:')?route.continue():route.abort());
