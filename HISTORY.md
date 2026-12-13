@@ -5,3 +5,5 @@
 - 2026-12-13: PR #1 opened for V19 foundation. Added scripts/audit.mjs, CI workflow, original favicon, persistent EN/PT UI dictionary, progress import validation and recovery backup, optimizer budget guards. Not merged; full localization, browser tests and source/image validation pending.
 
 - V19 PR #1: initial data/syntax CI passed (run 49160523686). Added desktop/mobile Chromium smoke coverage and wired it into CI; latest-head results pending. No merge performed.
+
+- 2026-12-13: Fixed browser CI by pinning Ubuntu 24.04. Expanded EN/PT dictionary (117 additions), optimizer allocation and ranking, quality dashboard and weekly external report workflow. First external audit: 234/235 reachable image references, one missing. Direct source comparison: 184 relic IDs and 365 numeric augment vectors matched. Browser and data checks passed on preceding head. Remaining translations and game-source validation pending; no merge performed.
