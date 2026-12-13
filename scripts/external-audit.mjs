@@ -33,6 +33,19 @@ for(const [name,link] of Object.entries(db.sources)){
 }
 function hasQuotedId(raw,id){return raw.includes('"'+id+'"')||raw.includes('"item_dark_carnival_relic_'+id+'"')||raw.includes('"dark_carnival_relic_'+id+'"');}
 const relics=db.souvenirs.map(x=>({name:x.name,id:x.id,status:!texts.relics?'unverified':hasQuotedId(texts.relics,x.id)?'id-found':'needs-review'}));
-const report={schema:1,checkedAt:new Date().toISOString(),snapshot:db.snapshot,sourceRevision:revision,sourceError,sources,counts:{antiques:d.items.length,heroes:d.heroes.length,components:Object.keys(d.components).length,souvenirs:db.souvenirs.length},images:{summary:summarize(images),souvenirs:summarize(images.filter(e=>e.category==='souvenir')),entries:images},relics:{idFound:relics.filter(x=>x.status==='id-found').length,needsReview:relics.filter(x=>x.status==='needs-review').length,unverified:relics.filter(x=>x.status==='unverified').length,entries:relics},limitations:['Image reachability is not visual identity verification.','Relic ID matches are not validation of effects, recipes, augment values or hero pools.','Source files are SteamTracking game-file mirrors, not an official API.','No application data is changed by this audit.']};
+const sections=texts.augments?[...texts.augments.matchAll(/^\s*"(item_dark_carnival_affix_[^"]+)"\s*\r?$/gm)]:[];
+const blocks=new Map(sections.map((x,i)=>[x[1],texts.augments.slice(x.index,sections[i+1]?.index??texts.augments.length)]));
+let totalValues=0,matchedValues=0;const augmentIssues=[];
+for(const x of db.souvenirs)for(const a of x.augments){
+ const block=blocks.get('item_dark_carnival_affix_relic_'+x.id+'_'+a.id)||(x.id==='warped_saw'&&a.id==='twisted_chakram_range'?blocks.get('item_dark_carnival_affix_shredder_twisted_chakram_range'):null);
+ for(const v of a.values){
+  totalValues++;const stat=v.stat.split('.').at(-1);
+  const values=block?[...block.matchAll(/^\s*"([^"]+)"\s+"([^"]+)"\s*(?:\/\/[^\r\n]*)?\r?$/gm)].filter(m=>m[1]===stat).map(m=>m[2].trim().split(/\s+/).map(Number)):[];
+  if(values.length===1&&JSON.stringify(values[0])===JSON.stringify(v.tiers))matchedValues++;
+  else augmentIssues.push({name:x.name,augment:a.id,stat:v.stat,local:v.tiers,source:values,status:texts.augments?'needs-review':'unverified'});
+ }
+}
+const augmentValues={matched:matchedValues,total:totalValues,issues:augmentIssues};
+const report={schema:1,augmentValues,checkedAt:new Date().toISOString(),snapshot:db.snapshot,sourceRevision:revision,sourceError,sources,counts:{antiques:d.items.length,heroes:d.heroes.length,components:Object.keys(d.components).length,souvenirs:db.souvenirs.length},images:{summary:summarize(images),souvenirs:summarize(images.filter(e=>e.category==='souvenir')),entries:images},relics:{idFound:relics.filter(x=>x.status==='id-found').length,needsReview:relics.filter(x=>x.status==='needs-review').length,unverified:relics.filter(x=>x.status==='unverified').length,entries:relics},limitations:['Image reachability is not visual identity verification.','Relic ID and numeric augment matches do not validate effect descriptions, antique recipes or hero pools.','Source files are SteamTracking game-file mirrors, not an official API.','No application data is changed by this audit.']};
 await fs.writeFile('quality-report.json',JSON.stringify(report,null,2)+'\n');
 console.log(JSON.stringify({counts:report.counts,images:report.images.summary,relics:{idFound:report.relics.idFound,needsReview:report.relics.needsReview,unverified:report.relics.unverified},sourceRevision:revision},null,2));
