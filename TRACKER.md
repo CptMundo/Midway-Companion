@@ -15,3 +15,6 @@ GitHub Pages is static. A public multi-user service needs a separately hosted ba
 - https://github.com/SteamTracking/SteamTracking/blob/master/API/IDOTA2Match_570.json
 - https://github.com/odota/dotaconstants/blob/master/build/heroes.json
 - https://steamcommunity.com/dev/apiterms
+
+## Replay-backed tracker
+A real private Midway replay was independently inspected. Source 2 DEM packets include message 557 (CDOTAMatchMetadataFile), with metadata field 3 and event_game_custom_table field 5 (VBKV), and message 558 (CMsgDOTAMatch). The event table contains authoritative game result, ascension level, time, rounds, player results, equipment, souvenirs, abilities and item affixes. All checked numerical screenshot fields matched exactly. Import .dem (uncompressed, up to 256 MB) in Run History after entering your own Steam ID; parser runs locally in the browser and validates account and match IDs, mode/lobby, four players and selected player slot. Steam-only records cannot replace replay-backed results. User replays and personal match data are never committed. The JavaScript parser must pass CI and real-file browser verification; synthetic tests are not a substitute for a real-file browser test. Raw ascension level + 1 corresponds to D2 in the checked sample; other difficulty levels need confirmation. Full automatic discovery/downloading remains a separate task.
