@@ -55,3 +55,5 @@
 - PR #6 CI passed (49176846771), mergeable; pending merge and live validation.
 
 - PR #6 merged at 4ecc8c1083301258eaa238fd76b04ad98920aa99 after successful audit and browser CI. Main verified. Pending Cloudflare redeployment and real Steam sync retest; frontend remains disabled.
+
+- Owner screenshot confirms PR #6 Worker deployment Ready, active bba2e097. Requested live POST retest; no frontend activation or app changes.
