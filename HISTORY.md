@@ -29,3 +29,5 @@
 - 2026-12-13: At user request merged PR #3 and #4 in order after both audit and browser CI passed. Main updated; online history remains unconfigured pending live validation. Pages deployment not confirmed.
 
 - 2026-12-13: Screenshot confirms homepage/history UI live, service still disabled. Explained private key and real account-history validation prerequisite before deployment. No app changes.
+
+- 2026-12-13: Steam key created; advised rotation after screenshot exposure and private local read-only diagnostic. No credentials recorded, no application changes.
