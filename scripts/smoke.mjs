@@ -88,7 +88,12 @@ try{
  assert.match(configuredEndpoint,/^https:\/\/midway-history-sync\.[a-z0-9-]+\.workers\.dev\/api\/steam-sync$/);
  await page.route(configuredEndpoint,async route=>{
   const data=route.request().postDataJSON();assert.equal(data.account,'12345');
-  await route.fulfill({status:200,contentType:'application/json',headers:{'Access-Control-Allow-Origin':'*'},body:JSON.stringify({schema:'midway-steam-runs-v1',accountId:'12345',checkedAt:new Date().toISOString(),runs:[{matchId:'102',hero:'Axe',result:'win',difficulty:null,date:'2026-12-06T12:00:00Z',duration:1200,deaths:2,itemIds:[],source:'steam-sequence',classification:'event-19-lobby-12-four-player'},{matchId:'103',hero:'Axe',result:'unknown',difficulty:null,date:'2026-12-07T12:00:00Z',duration:null,deaths:null,itemIds:[],source:'steam-history',classification:'event-history-lobby-12-four-player'},{matchId:'100',hero:'Axe',result:'unknown',date:'2026-12-04T12:00:00Z',itemIds:[],source:'steam-history',classification:'event-history-lobby-12-four-player'}],nextCursor:'99',warnings:[]})});
+  if(data.details){
+   assert.deepEqual(data.details,[{matchId:'103',sequence:'1003'}]);
+   await route.fulfill({status:200,contentType:'application/json',headers:{'Access-Control-Allow-Origin':'*'},body:JSON.stringify({schema:'midway-steam-runs-v1',mode:'details',accountId:'12345',checkedAt:new Date().toISOString(),runs:[{matchId:'103',sequence:'1003',hero:'Axe',result:'loss',date:'2026-12-07T12:00:00Z',duration:1000,deaths:4,itemIds:[30],source:'steam-sequence',classification:'event-19-lobby-12-four-player'}],attempted:['103'],warnings:[]})});return;
+  }
+
+  await route.fulfill({status:200,contentType:'application/json',headers:{'Access-Control-Allow-Origin':'*'},body:JSON.stringify({schema:'midway-steam-runs-v1',accountId:'12345',checkedAt:new Date().toISOString(),runs:[{matchId:'102',hero:'Axe',result:'win',difficulty:null,date:'2026-12-06T12:00:00Z',duration:1200,deaths:2,itemIds:[],source:'steam-sequence',classification:'event-19-lobby-12-four-player'},{matchId:'103',sequence:'1003',hero:'Axe',result:'unknown',difficulty:null,date:'2026-12-07T12:00:00Z',duration:null,deaths:null,itemIds:[],source:'steam-history',classification:'event-history-lobby-12-four-player'},{matchId:'100',hero:'Axe',result:'unknown',date:'2026-12-04T12:00:00Z',itemIds:[],source:'steam-history',classification:'event-history-lobby-12-four-player'}],nextCursor:'99',warnings:[]})});
  });
  page.once('dialog',d=>d.accept());
  await page.locator('#ptSync').click();
@@ -99,6 +104,16 @@ try{
  assert.ok((await page.locator('#steamTracker').textContent()).includes('result and detailed stats unavailable'));
  assert.ok((await page.locator('#steamTracker').textContent()).includes('1 unknown results'));
  assert.equal(await page.locator('.pt-kpi').nth(3).locator('b').textContent(),'66.7%');
+ assert.equal(await page.locator('#ptDetailCount').textContent(),'3/4');
+ await page.locator('#ptEnrich').click();
+ await page.waitForFunction(()=>document.querySelector('#ptDetailCount')?.textContent==='4/4');
+ assert.equal(await page.locator('[data-pt-delete]').count(),4);
+ assert.equal(await page.locator('.pt-kpi').nth(3).locator('b').textContent(),'50.0%');
+ assert.equal(await page.locator('#ptOlder').isEnabled(),true);
+ assert.equal(await page.locator('#ptEnrich').isEnabled(),false);
+ await page.reload({waitUntil:'domcontentloaded'});
+ await page.locator('#ptDetailCount').waitFor();
+ assert.equal(await page.locator('#ptDetailCount').textContent(),'4/4');
  assert.deepEqual(errors,[]);
  const mobile=await browser.newPage({viewport:{width:390,height:844},isMobile:true,userAgent:'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148'});
  await mobile.route('**/*',route=>route.request().url().startsWith(url)||route.request().url().startsWith('data:')?route.continue():route.abort());
