@@ -65,3 +65,6 @@ GitHub CI 49175623360 completed successfully, PR #5 head 65211952c0c4b362b1bbb15
 
 ## PR #5 merged — latest checkpoint
 Owner authorized merge. PR #5 merged into main at 230c5083e414560ca31e9211180c1bbf09da7d5e; pre-merge CI 49175623360 audit and browser succeeded. Main verified to contain history fallback and 100-record page; public frontend endpoint still blank. Open PR count 0. Cloudflare redeployment is not yet confirmed; check Deployments for this commit, repair unavailable build token only if necessary. Then retest Worker POST using a fresh variable and ErrorAction Stop to avoid stale output. Keep endpoint disabled until live result validated. No secrets or personal identifiers committed.
+
+## PR #5 deployment confirmation
+Owner screenshot confirms Cloudflare active version ea63b9b6, Ready, labeled Merge pull request #5 from history-resilience and main. Automatic GitHub deployment succeeded. Live sync remains untested after this fix; request fresh PowerShell POST with ErrorAction Stop and summary only, including safe upstream stage/reason on failure. Previously exposed Steam credential appears in historical deployment labels; ensure revoked and replaced privately if not already done. No application code change or frontend activation this turn.
