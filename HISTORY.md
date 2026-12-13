@@ -57,3 +57,5 @@
 - PR #6 merged at 4ecc8c1083301258eaa238fd76b04ad98920aa99 after successful audit and browser CI. Main verified. Pending Cloudflare redeployment and real Steam sync retest; frontend remains disabled.
 
 - Owner screenshot confirms PR #6 Worker deployment Ready, active bba2e097. Requested live POST retest; no frontend activation or app changes.
+
+- 2026-12-14: Owner confirmed live Worker sync success: 100 discovered, 71 imported, four enriched, known match found, no warnings. Opened PR #7 to enable frontend public endpoint and prioritize sync; updated mocked browser tests and docs. No merge yet; live browser verification and enrichment backlog remain.
