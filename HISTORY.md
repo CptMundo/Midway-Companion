@@ -69,3 +69,5 @@
 - 2026-12-14: PR #8 merged after passing CI. Opened PR #9 for opt-in automatic detail batches, cancel/resume, measured KPI labels, cumulative graph and tests. Third-party API evidence documented. PR #9 not merged; live backfill and advanced statistics still unverified.
 
 - 2026-12-14: PR #9 merged after passing CI. Created PR #10 for local replay folder matching, exact identity checks, outcome comparison and coverage. Remote replay discovery research found GC dependency; live Midway lookup unavailable. PR #10 remains open and live automatic detail completion unverified.
+
+- PR #10 merged at 007c1d9e2a151f30ebe47441375ed1fcd0746d8f after successful audit/browser CI. Main verified. Pages publication and real replay folder test pending.
