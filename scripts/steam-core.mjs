@@ -33,7 +33,15 @@ class SteamRequestError extends Error{
  constructor(stage,reason){super('Steam '+stage+': '+reason);this.name='SteamRequestError';this.stage=stage;this.reason=reason;}
 }
 export function safeSteamError(e){return e instanceof SteamRequestError?{stage:e.stage,reason:e.reason}:null;}
-export async function syncSteam({account,apiKey,cursor=null,known=[],fetchImpl=null,maxLookups=12}){
+export function validateDetailRequests(rows){
+ if(!Array.isArray(rows)||rows.length<1||rows.length>4)throw Error('Invalid detail batch');
+ const seen=new Set();
+ return rows.map(r=>{
+  if(!r||typeof r.matchId!=='string'||typeof r.sequence!=='string'||!matchId(r.matchId)||!matchId(r.sequence)||seen.has(r.matchId))throw Error('Invalid detail record');
+  seen.add(r.matchId);return {matchId:r.matchId,sequence:r.sequence};
+ });
+}
+export async function syncSteam({account,apiKey,cursor=null,known=[],details=null,fetchImpl=null,maxLookups=12}){
  account=accountId(account);if(!/^[a-fA-F0-9]{32}$/.test(String(apiKey??''))&&fetchImpl===null)throw new SteamRequestError('history','invalid-key-format');
  if(cursor!==null&&!matchId(cursor))throw Error('Invalid history cursor.');
  const request=fetchImpl??((url,options)=>globalThis.fetch(url,options));
@@ -55,6 +63,22 @@ export async function syncSteam({account,apiKey,cursor=null,known=[],fetchImpl=n
   if(!result||typeof result!=='object')throw new SteamRequestError(stage,'invalid-response');
   if(result.status!==undefined&&result.status!==1)throw new SteamRequestError(stage,'api-status-'+(Number.isInteger(result.status)?result.status:'unknown'));
   return result;
+ }
+ // Explicit backfill: validate each exact match/sequence and player before returning it.
+ // No global sequence scan or arbitrary upstream URL; at most four lookups per request.
+ if(details!==null){
+  const batch=validateDetailRequests(details),runs=[],attempted=[];let inspected=0;
+  for(const target of batch.slice(0,Math.min(4,maxLookups))){
+   inspected++;attempted.push(target.matchId);
+   try{
+    const result=await api('GetMatchHistoryBySequenceNum',{start_at_match_seq_num:target.sequence,matches_requested:1});
+    const exact=(Array.isArray(result.matches)?result.matches:[]).find(m=>id(m.match_id)===target.matchId&&id(m.match_seq_num)===target.sequence);
+    const normalized=exact&&normalizeMatch(exact,account);
+    if(normalized)runs.push(normalized);
+    else warnings.push('Exact event detail unavailable for '+target.matchId);
+   }catch(e){warnings.push('Detail lookup failed ('+(safeSteamError(e)?.reason||'unexpected-error')+'); existing records retained.');break;}
+  }
+  return {schema:'midway-steam-runs-v1',mode:'details',accountId:account,checkedAt:new Date().toISOString(),runs,attempted,inspected,enriched:runs.length,calls,warnings,coverage:'partial; sequence details only'};
  }
  const history=await api('GetMatchHistory',{account_id:account,game_mode:19,matches_requested:100,...(cursor?{start_at_match_id:cursor}:{})});
  if(!Array.isArray(history.matches))throw new SteamRequestError('history','missing-matches');
