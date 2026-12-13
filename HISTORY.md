@@ -73,3 +73,5 @@
 - PR #10 merged at 007c1d9e2a151f30ebe47441375ed1fcd0746d8f after successful audit/browser CI. Main verified. Pages publication and real replay folder test pending.
 
 - 2026-12-14: Created PR #11 for consent-based one-click history pagination and automatic Steam detail enrichment. Real OpenDota event lookup succeeded but lacked GC data, metadata and replay locator; generic combat stats differed from event scorecard. Remote download still blocked. PR #11 open; CI pending.
+
+- PR #11 merged at f594588255af15fa7f2da480cb1910f2b3de32b0 after passing audit and browser tests. One-click history/pagination/details confirmed in main. Hosted validation pending; remote replay acquisition still unresolved.
