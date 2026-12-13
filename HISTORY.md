@@ -71,3 +71,5 @@
 - 2026-12-14: PR #9 merged after passing CI. Created PR #10 for local replay folder matching, exact identity checks, outcome comparison and coverage. Remote replay discovery research found GC dependency; live Midway lookup unavailable. PR #10 remains open and live automatic detail completion unverified.
 
 - PR #10 merged at 007c1d9e2a151f30ebe47441375ed1fcd0746d8f after successful audit/browser CI. Main verified. Pages publication and real replay folder test pending.
+
+- 2026-12-14: Created PR #11 for consent-based one-click history pagination and automatic Steam detail enrichment. Real OpenDota event lookup succeeded but lacked GC data, metadata and replay locator; generic combat stats differed from event scorecard. Remote download still blocked. PR #11 open; CI pending.
