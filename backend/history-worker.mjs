@@ -1,6 +1,6 @@
 // Public-history proxy: no player authentication or private Steam data access.
 // No persistence, no arbitrary upstream URLs, no API keys in responses.
-import {accountId,syncSteam,safeSteamError} from '../scripts/steam-core.mjs';
+import {accountId,syncSteam,safeSteamError,validateDetailRequests} from '../scripts/steam-core.mjs';
 const origin='https://cptmundo.github.io';
 const maxBody=64000;
 export async function handle(request,env,provider=syncSteam){
@@ -22,13 +22,14 @@ export async function handle(request,env,provider=syncSteam){
   body.account=accountId(body.account);
   if(body.cursor!=null&&!(typeof body.cursor==='string'&&/^\d{1,20}$/.test(body.cursor)))throw Error('Invalid cursor');
   if(body.known!=null&&(!Array.isArray(body.known)||body.known.length>2000||!body.known.every(x=>typeof x==='string'&&/^\d{1,20}$/.test(x))))throw Error('Invalid match IDs');
+  if(body.details!=null){body.details=validateDetailRequests(body.details);if(body.cursor!=null)throw Error('Conflicting request modes');}
  }catch{return send(400,{error:'Invalid player ID or request data'})}
  // Origin is not authentication. Rate limits are approximate and per Cloudflare location.
  const ip=request.headers.get('CF-Connecting-IP');if(!ip)return send(403,{error:'Untrusted connection'});
  try{
   const checks=await Promise.all([env.SYNC_LIMITER.limit({key:'ip:'+ip}),env.SYNC_LIMITER.limit({key:'account:'+body.account}),env.GLOBAL_LIMITER.limit({key:'all'})]);
   if(checks.some(x=>!x.success))return send(429,{error:'Too many sync requests. Try again later.'});
-  const result=await provider({account:body.account,apiKey:env.STEAM_API_KEY,cursor:body.cursor??null,known:body.known??[],maxLookups:4});
+  const result=await provider({account:body.account,apiKey:env.STEAM_API_KEY,cursor:body.cursor??null,known:body.known??[],details:body.details??null,maxLookups:4});
   return send(200,result);
  }catch(e){const detail=safeSteamError(e);return send(502,{error:detail?'Steam '+detail.stage+' request failed ('+detail.reason+').':'History service request failed.',...(detail||{})})}
 }
