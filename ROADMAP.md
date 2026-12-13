@@ -28,3 +28,9 @@
 - Validate browser parser against real replays at multiple difficulty levels; test larger histories and backup recovery.
 - History discovery by Steam ID is now a priority; verify public WebAPI against known real event match. If incomplete, use an authorized Game Coordinator provider with include_event_games. Deploy only after real validation, with private credentials and rate limiting.
 - Keep replay import as detailed enrichment; automatic replay download is not required.
+
+## Player Tracker — live history next steps
+- PR #7 merged: live account history backend validated for one real account; verify hosted browser sync.
+- PR #8 pending: detail backfill in batches of four, retry rotation and coverage; validate actual detail results after deployment.
+- Compare Steam outcome flags with real event replay outcomes before treating win rate as confirmed; distinguish missing advanced metrics from zero.
+- Evaluate efficient automatic enrichment within quotas only after manual backfill is validated; no promise of complete history or detailed statistics.
