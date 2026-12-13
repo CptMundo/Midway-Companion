@@ -42,5 +42,5 @@
 
 ## Replay enrichment and validation
 - PR #9 merged; verify real automatic detail completion and coverage on hosted tracker.
-- PR #10 pending: local replay directory scan for known unverified matches, replay outcome precedence and comparison coverage. Verify tests and real files.
+- PR #10 merged: local replay directory scan for known unverified matches, replay outcome precedence and comparison coverage. Verify tests and real files.
 - Remote replay download is not implemented; validate an authorized public provider against real Midway matches and replay availability first. No guessed salts, private metadata access or player credentials.
