@@ -51,3 +51,5 @@
 - Owner screenshot confirms Cloudflare PR #5 deployment Ready and active (ea63b9b6). Next live POST validation; public frontend endpoint remains disabled.
 
 - Owner retest after PR #5 deployment failed at history/network-or-timeout. Found documented Cloudflare redirect:error compatibility mismatch; opened PR #6 with manual no-follow redirects, global fetch receiver and regression tests. Not merged; live verification pending.
+
+- PR #6 CI passed (49176846771), mergeable; pending merge and live validation.
