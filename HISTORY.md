@@ -27,3 +27,5 @@
 - 2026-12-13: User clarified remote history fetch is required. PR #4 implements consent-based history refresh, provisional/verified merged analytics, private-key Worker scaffold, and mock tests. Endpoint intentionally blank until live validation; PR #3 CI passed, both PRs still open. No private data committed.
 
 - 2026-12-13: At user request merged PR #3 and #4 in order after both audit and browser CI passed. Main updated; online history remains unconfigured pending live validation. Pages deployment not confirmed.
+
+- 2026-12-13: Screenshot confirms homepage/history UI live, service still disabled. Explained private key and real account-history validation prerequisite before deployment. No app changes.
