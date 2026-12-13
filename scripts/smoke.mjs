@@ -57,8 +57,11 @@ try{
  assert.ok(await page.locator('#steamTracker').getByText('Player Dashboard',{exact:true}).isVisible());
  assert.equal(await page.locator('#steamSync').count(),0);
  await page.locator('#steamAccount').fill('12345');
+ assert.ok(await page.locator('#ptSync').isEnabled());
+ assert.equal(await page.locator('#ptSaveAccount').textContent(),'Save & sync history');
+ page.once('dialog',d=>d.dismiss());
  await page.locator('#ptSaveAccount').click();
- assert.ok((await page.locator('#ptStatus').textContent()).includes('Import replays'));
+ assert.ok((await page.locator('#ptStatus').textContent()).includes('sync was not enabled'));
  assert.ok(await page.locator('#ptDrop').isVisible());
  const tracked=(matchId,hero,result,damage,difficulty,date)=>({matchId,hero,result,difficulty,date,duration:1200,itemIds:[],source:'midway-replay',classification:'dark-carnival-metadata',stats:{damage,healing:200,deaths:3},souvenirs:[],items:[],rounds:[]});
  const backup={schema:'midway-steam-runs-v1',accountId:'12345',runs:[tracked('100','Axe','win',500,2,'2026-12-04T12:00:00Z'),tracked('101','Lina','loss',700,3,'2026-12-05T12:00:00Z')]};
@@ -81,11 +84,12 @@ try{
  await page.locator('[data-pt-delete]').first().waitFor();
  assert.equal(await page.locator('[data-pt-delete]').count(),2);
  // Mock a configured history provider; never call Steam or use real account data in CI.
- await page.route('https://history.example.test/api/steam-sync',async route=>{
+ const configuredEndpoint=await page.evaluate(()=>window.MidwayHistoryEndpoint);
+ assert.match(configuredEndpoint,/^https:\/\/midway-history-sync\.[a-z0-9-]+\.workers\.dev\/api\/steam-sync$/);
+ await page.route(configuredEndpoint,async route=>{
   const data=route.request().postDataJSON();assert.equal(data.account,'12345');
   await route.fulfill({status:200,contentType:'application/json',headers:{'Access-Control-Allow-Origin':'*'},body:JSON.stringify({schema:'midway-steam-runs-v1',accountId:'12345',checkedAt:new Date().toISOString(),runs:[{matchId:'102',hero:'Axe',result:'win',difficulty:null,date:'2026-12-06T12:00:00Z',duration:1200,deaths:2,itemIds:[],source:'steam-sequence',classification:'event-19-lobby-12-four-player'},{matchId:'103',hero:'Axe',result:'unknown',difficulty:null,date:'2026-12-07T12:00:00Z',duration:null,deaths:null,itemIds:[],source:'steam-history',classification:'event-history-lobby-12-four-player'},{matchId:'100',hero:'Axe',result:'unknown',date:'2026-12-04T12:00:00Z',itemIds:[],source:'steam-history',classification:'event-history-lobby-12-four-player'}],nextCursor:'99',warnings:[]})});
  });
- await page.evaluate(()=>{window.MidwayHistoryEndpoint='https://history.example.test/api/steam-sync';window.midwayRenderSteamTracker()});
  page.once('dialog',d=>d.accept());
  await page.locator('#ptSync').click();
  await page.waitForFunction(()=>document.querySelectorAll('[data-pt-delete]').length===4);
