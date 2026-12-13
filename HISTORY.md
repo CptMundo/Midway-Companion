@@ -31,3 +31,5 @@
 - 2026-12-13: Screenshot confirms homepage/history UI live, service still disabled. Explained private key and real account-history validation prerequisite before deployment. No app changes.
 
 - 2026-12-13: Steam key created; advised rotation after screenshot exposure and private local read-only diagnostic. No credentials recorded, no application changes.
+
+- 2026-12-13: Initial private Steam API test failed without diagnostic status. Requested separate safe endpoint checks; no app changes.
