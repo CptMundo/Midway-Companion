@@ -2,7 +2,7 @@ name: Midway data checks
 on:
   pull_request:
   push:
-    branches: [main, v19-foundation]
+    branches: [main, v19-foundation, steam-run-tracker]
   workflow_dispatch:
 permissions:
   contents: read
@@ -15,6 +15,9 @@ jobs:
         with:
           node-version: '22'
       - run: node scripts/audit.mjs
+      - run: node --check tracker.js
+      - run: node --check scripts/tracker-server.mjs
+      - run: node scripts/steam-test.mjs
   browser:
     runs-on: ubuntu-24.04
     steps:
