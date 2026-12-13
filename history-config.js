@@ -1,2 +1,2 @@
-// Set to the verified HTTPS Worker origin + /api/steam-sync after live validation. Never put a Steam API key here.
-window.MidwayHistoryEndpoint = '';
+// Public Worker endpoint. The Steam API key is a private runtime secret, never a frontend variable.
+window.MidwayHistoryEndpoint = 'https://midway-history-sync.victor-emmanuel-silva97.workers.dev/api/steam-sync';
