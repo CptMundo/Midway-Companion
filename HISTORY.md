@@ -7,3 +7,5 @@
 - V19 PR #1: initial data/syntax CI passed (run 49160523686). Added desktop/mobile Chromium smoke coverage and wired it into CI; latest-head results pending. No merge performed.
 
 - 2026-12-13: Fixed browser CI by pinning Ubuntu 24.04. Expanded EN/PT dictionary (117 additions), optimizer allocation and ranking, quality dashboard and weekly external report workflow. First external audit: 234/235 reachable image references, one missing. Direct source comparison: 184 relic IDs and 365 numeric augment vectors matched. Browser and data checks passed on preceding head. Remaining translations and game-source validation pending; no merge performed.
+
+- 2026-12-13: User prioritized automatic player match history. Created stacked PR #2 with experimental Steam local sync/CLI, exact sequence checks, separate tracker UI, per-account deduplication, fixture tests and privacy safeguards. No real Steam credentials or live match retrieval yet. Both PRs remain open.
