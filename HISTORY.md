@@ -43,3 +43,5 @@
 - 2026-12-13: Owner confirmed production Worker URL enabled and runtime secret encrypted. Direct test blocked by assistant runtime DNS; requested local POST validation without credentials. No app change.
 
 - 2026-12-13: Live Worker POST failed; attached output contained old direct Steam response (70 recent candidates, 30 old event matches). Opened PR #5 for basic-history fallback, larger pages, event cutoff, source-priority dedupe and sanitized errors. No merge or live fix confirmed.
+
+- PR #5 CI completed successfully (49175623360); mergeable, not merged. Next verify redeployment and live Worker response.
