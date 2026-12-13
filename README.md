@@ -1,0 +1,28 @@
+# Midway Companion
+
+An unofficial browser-based companion for Dota 2's Midway of Madness. Plan antique recipes, track runs and explore souvenirs without installing anything.
+
+## Features
+
+- Antique recipe planner and inventory tracking
+- Boss guides and hero tier list
+- Run history and achievements
+- Smart Run Optimizer
+- Souvenir index with 184 entries, effect summaries, augment data and hero compatibility suggestions
+- Mobile layout and local progress storage
+- JSON progress import/export
+
+## Getting started
+
+Open `index.html` in a browser, or deploy this repository with GitHub Pages (Settings → Pages → Deploy from a branch → `main` → `/ (root)`). Export progress from an older local version and import it on the hosted version; local storage is specific to the browser origin.
+
+The V18 snapshot is dated 2026-12-13. `souvenirs.json` is a reference database; its data is also embedded in the HTML. The app data is available offline when opening the downloaded HTML, but remote icons need an internet connection. Hero compatibility and community strategies are suggestions, not guarantees. Icon availability and gameplay accuracy have not been fully verified.
+
+## Sources and attribution
+
+- [Midway Madness community resources](https://midwaymadness.org/)
+- [Community recipe guide on Steam](https://steamcommunity.com/sharedfiles/filedetails/?id=3853959213)
+- [SteamTracking/GameTracking-Dota2](https://github.com/SteamTracking/GameTracking-Dota2) — game data references, detailed in `souvenirs.json`
+- [Dota 2 image dataset](https://huggingface.co/datasets/Sqls1/dota2-images) — external image references
+
+This is a fan project, not affiliated with Valve. Dota 2 and its assets belong to their respective owners. Third-party assets are not relicensed by this repository. No project-wide license has been selected yet.
