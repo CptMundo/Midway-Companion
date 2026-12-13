@@ -77,3 +77,6 @@ GitHub CI 49176846771 completed successfully for PR #6 head 502df420574d0f363eb1
 
 ## PR #6 merged — latest checkpoint
 Owner authorized merge; PR #6 merged into main at 4ecc8c1083301258eaa238fd76b04ad98920aa99, pre-merge CI 49176846771 audit and browser both passed. Main verified manual redirect handling and explicit redirect blocking. Open PRs: 0. Cloudflare redeployment and real Steam POST still require verification. Public history endpoint remains blank until successful live validation; no credentials recorded. Next: confirm new deployment Ready, repeat previous PowerShell POST with fresh variable and ErrorAction Stop.
+
+## PR #6 deployment confirmation
+Owner screenshot confirms active Cloudflare version bba2e097, Ready, labeled merge pull request #6 from worker-fetch-compatibility. Live Steam sync remains unverified; repeat safe PowerShell POST summary with fresh variable. Frontend endpoint remains disabled. Previously exposed key persists in historical deployment labels; rotation remains unconfirmed. No application code changed.
