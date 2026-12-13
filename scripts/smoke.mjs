@@ -170,6 +170,42 @@ try{
   assert.ok(!saved.some(r=>r.matchId==='999'));
  }finally{await fs.rm(folder,{recursive:true,force:true});}
  assert.deepEqual(errors,[]);
+ // One consent starts refresh, older pages, then enrichment without further clicks.
+ const one=await browser.newPage({viewport:{width:1440,height:900}});
+ await one.route('**/*',route=>route.request().url().startsWith(url)||route.request().url().startsWith('data:')?route.continue():route.abort());
+ await one.goto(url,{waitUntil:'domcontentloaded'});
+ const requests=[];
+ const basic=(matchId,sequence)=>({matchId,sequence,hero:'Axe',result:'unknown',date:'2026-12-08T12:00:00Z',itemIds:[],source:'steam-history',classification:'event-history-lobby-12-four-player'});
+ const b1=basic('301','1301'),b2=basic('300','1300');
+ await one.route(configuredEndpoint,async route=>{
+  const req=route.request().postDataJSON();requests.push(req);assert.equal(req.account,'45678');
+  let response={schema:'midway-steam-runs-v1',accountId:'45678',checkedAt:new Date().toISOString(),warnings:[]};
+  if(req.details){
+   assert.deepEqual(req.details.map(r=>r.matchId).sort(),['300','301']);
+   response={...response,mode:'details',attempted:req.details.map(r=>r.matchId),runs:[b1,b2].map(r=>({...r,result:'win',duration:1200,deaths:3,source:'steam-sequence',classification:'event-19-lobby-12-four-player'}))};
+  }else if(req.cursor){assert.equal(req.cursor,'300');response={...response,runs:[b2],nextCursor:null};}
+  else response={...response,runs:[b1],nextCursor:'300'};
+  await route.fulfill({status:200,contentType:'application/json',headers:{'Access-Control-Allow-Origin':'*'},body:JSON.stringify(response)});
+ });
+ await one.clock.install();
+ await one.locator('#steamAccount').fill('45678');
+ one.once('dialog',d=>d.accept());
+ await one.locator('#ptSaveAccount').click();
+ await one.waitForFunction(()=>document.querySelector('#ptStatus')?.textContent.includes('Finding older event matches'));
+ assert.equal(requests.length,1);
+ assert.equal(await one.locator('.pt-kpi').nth(0).locator('b').textContent(),'1');
+ await one.clock.fastForward(65000);
+ await one.waitForFunction(()=>document.querySelector('#ptStatus')?.textContent.includes('remaining in this pass'));
+ assert.equal(requests.length,2);
+ assert.equal(await one.locator('.pt-kpi').nth(0).locator('b').textContent(),'2');
+ await one.clock.fastForward(65000);
+ await one.waitForFunction(()=>document.querySelector('#ptStatus')?.textContent.includes('Sync pass finished'));
+ assert.equal(requests.length,3);
+ assert.equal(await one.locator('#ptDetailCount').textContent(),'2/2');
+ assert.equal(await one.locator('#ptStopSync').count(),0);
+ const oneProfile=await one.evaluate(()=>JSON.parse(localStorage.getItem('midway-steam-tracker-v1')).profiles['45678']);
+ assert.equal(oneProfile.fullSyncEnabled,true);assert.equal(oneProfile.nextCursor,null);assert.equal(oneProfile.runs.length,2);
+ await one.close();
  const mobile=await browser.newPage({viewport:{width:390,height:844},isMobile:true,userAgent:'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148'});
  await mobile.route('**/*',route=>route.request().url().startsWith(url)||route.request().url().startsWith('data:')?route.continue():route.abort());
  await mobile.goto(url,{waitUntil:'domcontentloaded'});
