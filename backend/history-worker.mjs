@@ -1,6 +1,6 @@
 // Public-history proxy: no player authentication or private Steam data access.
 // No persistence, no arbitrary upstream URLs, no API keys in responses.
-import {accountId,syncSteam} from '../scripts/steam-core.mjs';
+import {accountId,syncSteam,safeSteamError} from '../scripts/steam-core.mjs';
 const origin='https://cptmundo.github.io';
 const maxBody=64000;
 export async function handle(request,env,provider=syncSteam){
@@ -30,6 +30,6 @@ export async function handle(request,env,provider=syncSteam){
   if(checks.some(x=>!x.success))return send(429,{error:'Too many sync requests. Try again later.'});
   const result=await provider({account:body.account,apiKey:env.STEAM_API_KEY,cursor:body.cursor??null,known:body.known??[],maxLookups:4});
   return send(200,result);
- }catch{return send(502,{error:'Steam history request failed. Check public match data settings or try later.'})}
+ }catch(e){const detail=safeSteamError(e);return send(502,{error:detail?'Steam '+detail.stage+' request failed ('+detail.reason+').':'History service request failed.',...(detail||{})})}
 }
 export default {fetch(request,env){return handle(request,env)}};
