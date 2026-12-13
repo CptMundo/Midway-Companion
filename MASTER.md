@@ -38,3 +38,6 @@ PR #3 merged into main at 98f8edc3bec4fb03b365d1adf667385f34fb1731 and PR #4 ret
 
 ## Live deployment follow-up
 User screenshot confirms tracker-first homepage and PR #4 UI deployed; saved ID, zero imported matches, disabled refresh controls and explicit unconfigured service notice. No live history request is being made. Reconfirmed StatsDota documents Event mode/lobby 12 data via GetMatchHistoryBySequenceNum (global samples), not complete account-specific event history; Game Coordinator schema has include_event_games. Next: owner privately provisions Steam Web API key, validate account history against existing known match via local bridge before public Worker deployment; if discovery fails, investigate authorized GC. Do not ask for keys in chat or commit them. No app changes this turn.
+
+## Credential setup follow-up
+User created a Steam Web API key and shared an unredacted screenshot in private chat. Treat key as exposed: advise revocation and regeneration; never transcribe, use, or commit it. Next step: local Windows PowerShell read-only diagnostic with masked key input, compare account event history and known match details, print only counts/status, no key. No actual API call or app change performed in this turn. Hosted sync remains disabled until live validation.
