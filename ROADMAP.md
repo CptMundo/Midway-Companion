@@ -21,3 +21,9 @@
 - English/PT localization in stages; original favicon.
 - Optimizer inventory and budget reliability.
 - External game-source and artwork validation; browser smoke tests.
+
+## Priority — Player Tracker (replay-first)
+- Steam ID onboarding and batch replay import; private local per-account storage.
+- Dashboard, filters, performance trends, hero/difficulty stats and detailed run history.
+- Validate browser parser against real replays at multiple difficulty levels; test larger histories and backup recovery.
+- Automatic history discovery/download explicitly out of current scope.
