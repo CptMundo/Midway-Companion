@@ -15,3 +15,5 @@
 - Tracker follow-up: received a fresh in-game results screen as private ground truth. Confirmed Game Coordinator history protocol includes explicit event-games flag; live match access and replay extraction remain untested. No personal match identifiers committed.
 
 - 2026-12-13: Real private replay decoded. Found authoritative VBKV event results in message 557 and account/slot in message 558; exact screenshot statistics matched. Added client-side replay parser, tracker import/enrichment, synthetic test fixtures and documentation to PR #2. Personal replay/results excluded from GitHub; live full history discovery remains pending.
+
+- 2026-12-13: User dropped automatic discovery. Replaced sync interface with replay-first Player Tracker, explicit Steam ID instructions, multi-file import, local backups, cumulative stats, chronological chart, hero/difficulty groups, filters and match details. Added analytics and browser fixtures. No merge; latest CI status in MASTER.
