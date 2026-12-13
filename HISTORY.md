@@ -19,3 +19,5 @@
 - 2026-12-13: User dropped automatic discovery. Replaced sync interface with replay-first Player Tracker, explicit Steam ID instructions, multi-file import, local backups, cumulative stats, chronological chart, hero/difficulty groups, filters and match details. Added analytics and browser fixtures. No merge; latest CI status in MASTER.
 
 - 2026-12-13: At user request merged PR #1 then retargeted and merged PR #2 into main after successful audit and browser CI. Verified Player Tracker navigation and analytics script in main; no open PRs. Latest Pages deployment not yet confirmed; real replay browser test still pending.
+
+- 2026-12-13: User screenshot still shows V18 after merges; verified main contains V19 Player Tracker and post-merge CI passed. No latest page_build run found; Pages deployment requires investigation/re-run. No app changes.
