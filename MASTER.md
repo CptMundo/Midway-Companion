@@ -41,3 +41,6 @@ User screenshot confirms tracker-first homepage and PR #4 UI deployed; saved ID,
 
 ## Credential setup follow-up
 User created a Steam Web API key and shared an unredacted screenshot in private chat. Treat key as exposed: advise revocation and regeneration; never transcribe, use, or commit it. Next step: local Windows PowerShell read-only diagnostic with masked key input, compare account event history and known match details, print only counts/status, no key. No actual API call or app change performed in this turn. Hosted sync remains disabled until live validation.
+
+## Steam diagnostic follow-up
+User ran the private PowerShell GetMatchHistory test; screenshot shows generic 'Steam API request failed', no HTTP status, so cause unknown. Next diagnostic separates key/profile validation, unfiltered account history, event-mode history, and known match details; prints only safe status/counts and key length, never URL or credentials. No live API success yet. Hosted sync remains disabled.
