@@ -18,6 +18,7 @@ jobs:
       - run: node --check tracker.js
       - run: node --check scripts/tracker-server.mjs
       - run: node scripts/steam-test.mjs
+      - run: node scripts/replay-test.mjs
   browser:
     runs-on: ubuntu-24.04
     steps:
