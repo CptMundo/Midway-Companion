@@ -9,6 +9,7 @@ const prices=extract(/const BASE_PRICES=(\{.*?\});/);
 const embedded=extract(/const V18_DATA=(.*);\nconst V18_BY_NAME/);
 for(const match of html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)) new vm.Script(match[1]);
 new vm.Script(fs.readFileSync(new URL('../language.js',import.meta.url),'utf8'));
+new vm.Script(fs.readFileSync(new URL('../quality.js',import.meta.url),'utf8'));
 assert.deepEqual(embedded,db.souvenirs,'Souvenir database drift');
 function unique(arr,key){assert.equal(new Set(arr.map(x=>x[key])).size,arr.length,'Duplicate '+key);}
 unique(data.items,'id');unique(data.items,'name');unique(db.souvenirs,'id');unique(db.souvenirs,'name');
