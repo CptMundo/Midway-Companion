@@ -25,3 +25,5 @@
 - 2026-12-13: User screenshot confirmed V19 live and Steam ID saved, no replay imports. Created PR #3 to prioritize tracker as default landing page, add onboarding/dropzone, clarify import requirement, collapse empty charts and manual history, and defer hero pool dialog. Tests added; CI not yet confirmed, not merged. Offered private JSON backup for immediate test.
 
 - 2026-12-13: User clarified remote history fetch is required. PR #4 implements consent-based history refresh, provisional/verified merged analytics, private-key Worker scaffold, and mock tests. Endpoint intentionally blank until live validation; PR #3 CI passed, both PRs still open. No private data committed.
+
+- 2026-12-13: At user request merged PR #3 and #4 in order after both audit and browser CI passed. Main updated; online history remains unconfigured pending live validation. Pages deployment not confirmed.
