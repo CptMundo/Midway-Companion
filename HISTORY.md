@@ -21,3 +21,5 @@
 - 2026-12-13: At user request merged PR #1 then retargeted and merged PR #2 into main after successful audit and browser CI. Verified Player Tracker navigation and analytics script in main; no open PRs. Latest Pages deployment not yet confirmed; real replay browser test still pending.
 
 - 2026-12-13: User screenshot still shows V18 after merges; verified main contains V19 Player Tracker and post-merge CI passed. No latest page_build run found; Pages deployment requires investigation/re-run. No app changes.
+
+- 2026-12-13: User screenshot confirmed V19 live and Steam ID saved, no replay imports. Created PR #3 to prioritize tracker as default landing page, add onboarding/dropzone, clarify import requirement, collapse empty charts and manual history, and defer hero pool dialog. Tests added; CI not yet confirmed, not merged. Offered private JSON backup for immediate test.
