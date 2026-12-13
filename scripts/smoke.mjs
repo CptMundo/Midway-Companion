@@ -3,7 +3,7 @@ import fs from 'node:fs/promises';
 import http from 'node:http';
 import { chromium } from 'playwright';
 
-const files={'/':'index.html','/index.html':'index.html','/language.js':'language.js','/favicon.svg':'favicon.svg','/souvenirs.json':'souvenirs.json'};
+const files={'/':'index.html','/index.html':'index.html','/language.js':'language.js','/quality.js':'quality.js','/favicon.svg':'favicon.svg','/souvenirs.json':'souvenirs.json'};
 const server=http.createServer(async(req,res)=>{
  const path=files[new URL(req.url,'http://localhost').pathname];
  if(!path){res.writeHead(404);res.end();return;}
@@ -30,6 +30,9 @@ try{
  await page.locator('#midwayLanguage').selectOption('en');
  // Initialize/confirm the hero pool if the first-run modal opens.
  if(await page.locator('#heroDialog').evaluate(e=>e.open)) await page.locator('#poolSave').click();
+ await page.locator('[data-v16-page=quality]').click();
+ assert.ok((await page.locator('#extraContent').textContent()).includes('Internal data coverage'));
+ await page.locator('#navPlanner').click();
  const key='midway-run-planner-v1';
  const previous=await page.evaluate(k=>JSON.parse(localStorage.getItem(k)),key);
  assert.ok(previous&&Array.isArray(previous.done));
