@@ -49,3 +49,5 @@
 - Owner authorized PR #5 merge; merged at 230c5083e414560ca31e9211180c1bbf09da7d5e after successful audit/browser CI. Main verified. Cloudflare deployment and live Worker retest pending; public sync remains disabled.
 
 - Owner screenshot confirms Cloudflare PR #5 deployment Ready and active (ea63b9b6). Next live POST validation; public frontend endpoint remains disabled.
+
+- Owner retest after PR #5 deployment failed at history/network-or-timeout. Found documented Cloudflare redirect:error compatibility mismatch; opened PR #6 with manual no-follow redirects, global fetch receiver and regression tests. Not merged; live verification pending.
