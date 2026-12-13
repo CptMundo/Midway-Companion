@@ -39,3 +39,5 @@
 - 2026-12-13: User confirmed Steam history pagination metadata (201 total, 101 remaining) and known event record with sequence ID and lobby 12. Detail retrieval and older-page requests still pending. No personal identifiers or credentials committed.
 
 - 2026-12-13: Cloudflare Worker production build 0872a4bd succeeded, both rate-limit bindings present. Runtime secret, live sync test and frontend endpoint configuration remain pending. No app changes.
+
+- 2026-12-13: Owner confirmed production Worker URL enabled and runtime secret encrypted. Direct test blocked by assistant runtime DNS; requested local POST validation without credentials. No app change.
