@@ -41,3 +41,5 @@
 - 2026-12-13: Cloudflare Worker production build 0872a4bd succeeded, both rate-limit bindings present. Runtime secret, live sync test and frontend endpoint configuration remain pending. No app changes.
 
 - 2026-12-13: Owner confirmed production Worker URL enabled and runtime secret encrypted. Direct test blocked by assistant runtime DNS; requested local POST validation without credentials. No app change.
+
+- 2026-12-13: Live Worker POST failed; attached output contained old direct Steam response (70 recent candidates, 30 old event matches). Opened PR #5 for basic-history fallback, larger pages, event cutoff, source-priority dedupe and sanitized errors. No merge or live fix confirmed.
