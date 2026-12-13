@@ -1,0 +1,17 @@
+import assert from 'node:assert/strict';
+import {accountId,normalizeMatch,syncSteam,EVENT_START} from './steam-core.mjs';
+assert.equal(accountId('76561197960265851'),'123');
+assert.equal(accountId('https://steamcommunity.com/profiles/76561197960265851/'),'123');
+assert.throws(()=>accountId('https://steamcommunity.com/id/name'));
+const match={match_id:999,match_seq_num:1001,game_mode:19,lobby_type:12,start_time:EVENT_START+1,duration:2400,radiant_win:true,players:[{account_id:123,hero_id:104,player_slot:0,deaths:2,item_0:30},{account_id:124},{account_id:125},{account_id:126}]};
+assert.equal(normalizeMatch(match,'123').result,'win');
+assert.equal(normalizeMatch(match,'123').difficulty,null);
+assert.equal(normalizeMatch({...match,game_mode:22},'123'),null);
+assert.equal(normalizeMatch(match,'777'),null);
+assert.equal(normalizeMatch({...match,radiant_win:undefined},'123').result,'unknown');
+const fixture=async url=>({ok:true,json:async()=>({result:{status:1,matches:url.pathname.includes('BySequenceNum')?[match]:[{match_id:999,match_seq_num:1001,lobby_type:12,start_time:EVENT_START+1}],results_remaining:0}})});
+const synced=await syncSteam({account:'123',apiKey:'fixture-key-not-real',fetchImpl:fixture});
+assert.equal(synced.runs.length,1);assert.equal(synced.runs[0].matchId,'999');
+assert.equal((await syncSteam({account:'123',apiKey:'fixture-key-not-real',known:['999'],fetchImpl:fixture})).runs.length,0);
+assert.equal((await syncSteam({account:'123',apiKey:'fixture-key-not-real',fetchImpl:async()=>({ok:true,json:async()=>({result:{status:1,matches:[]}})})})).warnings.length,1);
+console.log('Steam tracker fixture tests passed. Live API discovery not tested.');
