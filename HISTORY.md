@@ -11,3 +11,5 @@
 - 2026-12-13: User prioritized automatic player match history. Created stacked PR #2 with experimental Steam local sync/CLI, exact sequence checks, separate tracker UI, per-account deduplication, fixture tests and privacy safeguards. No real Steam credentials or live match retrieval yet. Both PRs remain open.
 
 - Tracker follow-up: valid-format owner ID supplied privately; public profile/API access unavailable. Need known event match ID and private API environment. No personal IDs added to repository.
+
+- Tracker follow-up: received a fresh in-game results screen as private ground truth. Confirmed Game Coordinator history protocol includes explicit event-games flag; live match access and replay extraction remain untested. No personal match identifiers committed.
