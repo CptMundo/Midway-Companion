@@ -23,3 +23,6 @@ User explicitly dropped automatic match discovery. Enter SteamID64 or numeric Do
 
 ## Merge checkpoint — current, overrides earlier PR/production statuses
 2026-12-13: PR #1 merged into main at 9acd2cc9a34b2a45d7892502b5045f03aeda6840; PR #2 retargeted to main and merged at 5ddc252b0fd69c78658a99332722079b03297ee8. Last pre-merge CI 49163976782 passed audit and browser jobs. Main index verified includes Player Tracker nav and player-stats.js; no open PRs. GitHub Pages latest deployment still unconfirmed. Current scope: replay-first, Steam ID + batch .dem import, local private dashboard; automatic discovery out of scope. Real-file browser parsing still needs direct verification; full translations and source/image validation remain incomplete. No personal replay or IDs committed.
+
+## Deployment follow-up
+User screenshot after both merges still shows V18 (Antique Run Planner / Run History, no Player Tracker). Main index verified V19 with Player Tracker; post-merge data CI 49164297779 passed. No page_build run returned for latest merge SHA. Public Pages URL not accessible through web tool, so deployment failure cause is not confirmed. Request owner to inspect Actions → pages build and deployment and re-run all jobs (or trigger a fresh branch build from UI). Do not change player data or publish credentials. Consider dedicated Pages workflow if recurrent.
