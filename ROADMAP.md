@@ -39,3 +39,8 @@
 - PR #8 merged; verify production detail requests.
 - PR #9 pending: opt-in automatic bounded pass, 65s between requests, coverage labels and cumulative runs chart. Validate CI and live browser behavior before broader automation.
 - Advanced event fields: third-party sequence API notes support keeping difficulty/souvenirs/augments and combat metrics unknown until replay or authorized source validation. Investigate replay retrieval without collecting player credentials.
+
+## Replay enrichment and validation
+- PR #9 merged; verify real automatic detail completion and coverage on hosted tracker.
+- PR #10 pending: local replay directory scan for known unverified matches, replay outcome precedence and comparison coverage. Verify tests and real files.
+- Remote replay download is not implemented; validate an authorized public provider against real Midway matches and replay availability first. No guessed salts, private metadata access or player credentials.
