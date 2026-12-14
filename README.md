@@ -58,3 +58,5 @@ Public names and avatars are requested through Steam's official `ISteamUser/GetP
 - One Resync action retrieves history, Steam details and available advanced event data. No separate enable/disable control; first-time sync disclosure includes OpenDota and provisional HTTP metadata. Previously disabled advanced stats are activated on deliberate Resync, not silently on page load. Existing Worker feature gate, rate limits and Stop remain.
 
 - Free Metadata Engine: no paid key; global persistent SQLite cache of public scorecards (24h, bounded) and conservative UTC quotas, circuit breaker on 429, no scraping or IP rotation. Workers Free only; verify plan before deploy. No live coverage guarantee.
+
+- Private beta: same-origin Worker portal, Steam OpenID verified identity, owner allowlist (10 total), server-side daily Resync cap and 5-minute cooldown, expiring/revocable sessions, admin control, atomic rolling 45,000 paid-call cap. Paid calls disabled by default. See TRACKER.md; real login and deployment must be tested before payment. Local GitHub Pages data stays on its original origin; export/import to transfer.

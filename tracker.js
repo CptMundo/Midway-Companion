@@ -7,8 +7,12 @@ const t=(en,p)=>pt()?p:en;
 function accountId(input){let s=String(input??'').trim();const p=s.match(/^https:\/\/steamcommunity\.com\/profiles\/(\d+)\/?$/i);if(p)s=p[1];if(!/^\d{1,20}$/.test(s))throw Error(t('Invalid SteamID64 or account ID.','SteamID64 ou account ID inválido.'));let n=BigInt(s),o=76561197960265728n;if(n>=o)n-=o;if(n<1n||n>=4294967295n)throw Error('Invalid account ID');return n.toString()}
 const profile=()=>store.profiles[store.account]||{runs:[],nextCursor:null};
 
-const syncEndpoint=()=>{if(location.hostname==='127.0.0.1'&&location.port==='8787')return '/api/steam-sync';try{const u=new URL(window.MidwayHistoryEndpoint);if(u.protocol==='https:'&&u.pathname==='/api/steam-sync'&&!u.username&&!u.password&&!u.search&&!u.hash)return u.href}catch{}return ''};
+const privateMode=window.MidwayPrivateMode===true;
+const publicPortal=location.hostname==='cptmundo.github.io'&&!privateMode?window.MidwayPrivatePortal:'';
+if(privateMode){store.account=accountId(window.MidwayPrivateAccount);store.profiles={[store.account]:store.profiles[store.account]||{runs:[]}};}
+const syncEndpoint=()=>{if(publicPortal)return '';if(location.hostname==='127.0.0.1'&&location.port==='8787')return '/api/steam-sync';try{const u=new URL(window.MidwayHistoryEndpoint);if(u.protocol==='https:'&&u.pathname==='/api/steam-sync'&&!u.username&&!u.password&&!u.search&&!u.hash)return u.href}catch{}return ''};
 function save(){localStorage.setItem(key,JSON.stringify(store))}
+function syncFetch(url,opts,session){if(!privateMode)return fetch(url,opts);const make=()=>Array.from(crypto.getRandomValues(new Uint8Array(32)),x=>x.toString(16).padStart(2,'0')).join('');const run=session?(session.privateRun||=make()):make();if(session)checkpoint(session);return fetch(url,{...opts,credentials:'same-origin',headers:{...opts.headers,'X-Midway-Run':run}})}
 const isMetadata=r=>r?.source==='midway-public-metadata';
 const hasScorecard=r=>r?.source==='midway-replay'||isMetadata(r);
 function validRun(r){return r&&/^\d{1,20}$/.test(r.matchId)&&((r.source==='steam-history'&&r.classification==='event-history-lobby-12-four-player')||(r.source==='steam-sequence'&&r.classification==='event-19-lobby-12-four-player')||(hasScorecard(r)&&r.classification==='dark-carnival-metadata'&&(!isMetadata(r)||r.metadataIntegrity==='provisional'&&['http','https'].includes(r.metadataTransport))))&&typeof r.hero==='string'&&['win','loss','unknown'].includes(r.result)&&Number.isFinite(Date.parse(r.date))&&Array.isArray(r.itemIds)&&r.itemIds.every(Number.isSafeInteger)}
@@ -104,7 +108,7 @@ function groupTable(groups,kind){
 let autoDetail=null,lastRequestAt=0,requestStartedAt=0,requestTargetCount=0;
 const AUTO_KEY='midway-active-sync-v1';
 function checkpoint(session){
- try{sessionStorage.setItem(AUTO_KEY,JSON.stringify({account:session.account,full:!!session.full,phase:session.phase||'details',pages:session.pages||0,cursors:[...(session.cursors||[])],remaining:[...session.remaining],total:session.total||session.remaining.size,round:session.round||0,failures:session.failures||0,backoff:session.backoff||0,retrying:!!session.retrying,lastRequestAt}));}catch{}
+ try{sessionStorage.setItem(AUTO_KEY,JSON.stringify({account:session.account,full:!!session.full,phase:session.phase||'details',pages:session.pages||0,cursors:[...(session.cursors||[])],remaining:[...session.remaining],total:session.total||session.remaining.size,round:session.round||0,failures:session.failures||0,backoff:session.backoff||0,retrying:!!session.retrying,privateRun:session.privateRun||null,lastRequestAt}));}catch{}
 }
 function restoreAutomatic(){
  try{
@@ -112,7 +116,7 @@ function restoreAutomatic(){
   if(!x||x.account!==store.account||!syncEndpoint()||!profile().syncEnabled||!Array.isArray(x.remaining)||!Array.isArray(x.cursors)||!['refresh','older','details','metadata'].includes(x.phase))return false;
   const ids=a=>a.filter(v=>typeof v==='string'&&/^\d{1,20}$/.test(v)).slice(0,10000);
   const bounded=(v,max)=>Number.isInteger(v)&&v>=0?Math.min(v,max):0;
-  const session={account:x.account,full:!!x.full,phase:x.phase,pages:bounded(x.pages,20),cursors:new Set(ids(x.cursors)),remaining:new Set(ids(x.remaining)),total:Math.max(ids(x.remaining).length,bounded(x.total,10000)),round:bounded(x.round,1),failures:bounded(x.failures,2),backoff:bounded(x.backoff,130000),retrying:!!x.retrying,timer:null,paused:true};
+  const session={account:x.account,full:!!x.full,phase:x.phase,pages:bounded(x.pages,20),cursors:new Set(ids(x.cursors)),remaining:new Set(ids(x.remaining)),total:Math.max(ids(x.remaining).length,bounded(x.total,10000)),round:bounded(x.round,1),failures:bounded(x.failures,2),backoff:bounded(x.backoff,130000),retrying:!!x.retrying,privateRun:typeof x.privateRun==='string'&&/^[a-f0-9]{64}$/.test(x.privateRun)?x.privateRun:null,timer:null,paused:true};
   lastRequestAt=Math.min(Date.now(),Math.max(0,Number(x.lastRequestAt)||0));autoDetail=session;resumeAutomatic();return true;
  }catch{return false;}
 }
@@ -245,10 +249,11 @@ function scheduleMetadata(session){
   busy=true;requestStartedAt=lastRequestAt=Date.now();requestTargetCount=1;checkpoint(session);render();
   let retry=false;
   try{
-   const response=await fetch(syncEndpoint(),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({account:session.account,metadataMatch:next.matchId}),signal:AbortSignal.timeout(45000)});
-   if(response.status===429){const limit=await response.json().catch(()=>({}));if(limit.reason==='upstream-rate-limit'){profile().metadataPausedUntil=Date.now()+3600000;save();stopAutomatic(t('Advanced stats paused by free API limits. History saved.','Estatísticas avançadas suspensas pelo limite da API gratuita. Histórico guardado.'));return;}retry=true;return;}
+   const response=await syncFetch(syncEndpoint(),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({account:session.account,metadataMatch:next.matchId}),signal:AbortSignal.timeout(45000)},session);
+   if(response.status===429){const limit=await response.json().catch(()=>({}));if(/^Daily Resync|^Wait five minutes/.test(limit.error||'')){stopAutomatic(limit.error);return;}if(limit.reason==='upstream-rate-limit'){profile().metadataPausedUntil=Date.now()+3600000;save();stopAutomatic(t('Advanced stats paused by free API limits. History saved.','Estatísticas avançadas suspensas pelo limite da API gratuita. Histórico guardado.'));return;}retry=true;return;}
    if(response.status>=500){retry=true;return;}
    const x=await response.json();
+   if([401,403,409].includes(response.status)){stopAutomatic(x.error||'Sign in again');return;}
    if(!response.ok||x.accountId!==session.account||x.matchId!==next.matchId||store.account!==session.account)throw Error('Metadata response identity mismatch');
    if(x.status==='metadata-paused'){
     const current=profile();current.metadataPausedUntil=Number.isFinite(x.retryAt)&&x.retryAt>Date.now()?x.retryAt:Date.now()+3600000;save();stopAutomatic(t('Advanced stats paused by free API limits. Resync later; history saved.','Estatísticas avançadas suspensas pelo limite da API gratuita. Sincroniza mais tarde; histórico guardado.'));return;
@@ -322,9 +327,11 @@ function render(){
  '<div class="pt-panel pt-analytics" id="ptMatchHistory"><div class="topline"><div><h3>'+t('Match history','Histórico de partidas')+'</h3><small>'+historyRows.length+' '+t('matches','partidas')+(selectedDay?' · '+esc(selectedDay):'')+'</small></div>'+(selectedDay?'<button id="ptClearDay">'+t('Show all days','Mostrar todos os dias')+'</button>':'')+'</div><div class="pt-run-list">'+historyRows.slice(0,pageSize).map(matchCard).join('')+'</div>'+(!historyRows.length?'<p class="notice">'+t('No matches for this selection.','Sem partidas nesta seleção.')+'</p>':'')+(historyRows.length>pageSize?'<button id="ptMore">'+t('Show more matches','Mostrar mais partidas')+'</button>':'')+'</div></div>'+
  '<div class="pt-panel pt-analytics" id="ptHeroStats"><h3>'+t('Hero statistics','Estatísticas por herói')+'</h3>'+groupTable(MidwayStats.group(rows,'hero'),'hero')+'</div>'+
  '<div class="pt-split pt-analytics"><div class="pt-panel"><h3>'+t('Performance statistics','Estatísticas de desempenho')+'</h3>'+(availableMetrics.length?'<div class="pt-table-wrap"><table class="pt-table"><thead><tr><th>'+t('Metric','Indicador')+'</th><th>'+t('Total','Total')+'</th><th>'+t('Per run','Por run')+'</th><th>'+(availableMetrics.length===1&&availableMetrics[0][0]==='deaths'?t('Most deaths','Mais mortes'):t('Max / run','Máximo / run'))+'</th><th>'+t('Measured','Medidas')+'</th></tr></thead><tbody>'+availableMetrics.map(([k,a])=>'<tr><td>'+esc(label(k))+'</td><td>'+nf(a.total)+'</td><td>'+nf(a.average)+'</td><td>'+nf(a.best)+(k==='deaths'&&availableMetrics.length>1?'<small class="notice"> · '+t('Most deaths','Mais mortes')+'</small>':'')+'</td><td>'+a.count+'/'+rows.length+'</td></tr>').join('')+'</tbody></table></div>':'')+'<p class="notice">'+(availableMetrics.length===metrics.length?'':t('Additional event statistics are not available for all matches yet.','Estatísticas adicionais do evento ainda indisponíveis para todas as partidas.'))+'</p></div><div class="pt-panel"><h3>'+t('Difficulty statistics','Estatísticas por dificuldade')+'</h3>'+(knownDifficulty.length?groupTable(MidwayStats.group(knownDifficulty,'difficulty'),'difficulty'):'<p class="pt-unavailable">'+t('Difficulty data is not available yet.','Dados de dificuldade ainda indisponíveis.')+'</p>')+'<small>'+knownDifficulty.length+'/'+rows.length+' '+t('matches with known difficulty','partidas com dificuldade conhecida')+'</small></div></div>';
- const selectAccount=()=>{const id=accountId(document.getElementById('steamAccount').value);const old=store.account;try{if(store.account!==id){store.account=id;heroFilter=difficultyFilter=filter='all';period='all';pageSize=20;selectedDay=calendarMonth='';openedMatches.clear();}save();accountEditing=false;return id;}catch(e){store.account=old;throw e}};
+ if(privateMode||publicPortal){const bar=document.createElement('div');bar.className='pt-private-bar';if(privateMode){bar.textContent='Private Beta · Steam verified · 15 Resyncs/day maximum';if(window.MidwayPrivateAdmin){const a=document.createElement('a');a.href='/admin';a.textContent='Admin';bar.append(a)}const f=document.createElement('form');f.method='POST';f.action='/auth/logout';const b=document.createElement('button');b.textContent='Sign out';f.append(b);bar.append(f)}else{const a=document.createElement('a');a.href=publicPortal;a.textContent='Sign in through Steam · Private Beta';bar.append(a);bar.append(' · Public planner remains available.')}el.prepend(bar)}
+ const selectAccount=()=>{const id=privateMode?accountId(window.MidwayPrivateAccount):accountId(document.getElementById('steamAccount').value);const old=store.account;try{if(store.account!==id){store.account=id;heroFilter=difficultyFilter=filter='all';period='all';pageSize=20;selectedDay=calendarMonth='';openedMatches.clear();}save();accountEditing=false;return id;}catch(e){store.account=old;throw e}};
  el.appendChild(document.getElementById('ptAdvanced'));
  document.getElementById('ptChangeAccount')?.addEventListener('click',()=>{accountEditing=!accountEditing;render();if(accountEditing)document.getElementById('steamAccount')?.focus({preventScroll:true})});
+ if(privateMode){const input=document.getElementById('steamAccount');if(input){input.readOnly=true;input.value=String(76561197960265728n+BigInt(window.MidwayPrivateAccount));}document.getElementById('ptChangeAccount')?.remove();}
  document.getElementById('ptSaveAccount').onclick=()=>{try{selectAccount();if(syncEndpoint()){beginFullSync();return}status=t('Steam ID saved. Online service unavailable.','Steam ID guardado. Serviço online indisponível.')}catch(e){status=e.message}render()};
  document.getElementById('ptStopSync')?.addEventListener('click',()=>stopAutomatic(t('Sync stopped. Saved progress retained; an in-flight request may finish.','Sincronização parada. Progresso guardado; um pedido em curso pode terminar.')));
  document.getElementById('ptSync').onclick=()=>{try{selectAccount();startSync(false)}catch(e){status=e.message;render()}};
@@ -395,8 +402,8 @@ async function startSync(older,detailMode=false,session=null){
  try{
   const before=new Set((profile().runs||[]).map(r=>r.matchId));
   lastRequestAt=Date.now();if(session)checkpoint(session);
-  const response=await fetch(syncEndpoint(),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(detailMode?{account,details:targets}:{account,cursor:older?p.nextCursor:null,known:[...before].slice(0,2000)}),signal:AbortSignal.timeout(90000)});
-  const data=await response.json();if(!response.ok){const e=Error(data.error||'History sync failed');e.retryable=[429,502,503,504].includes(response.status);throw e;}
+  const response=await syncFetch(syncEndpoint(),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(detailMode?{account,details:targets}:{account,cursor:older?p.nextCursor:null,known:[...before].slice(0,2000)}),signal:AbortSignal.timeout(90000)},session);
+  const data=await response.json();if(!response.ok){const e=Error(data.error||'History sync failed');e.retryable=[429,502,503,504].includes(response.status)&&!/^Daily Resync|^Wait five minutes/.test(data.error||'');throw e;}
   if(accountId(data.accountId)!==account||store.account!==account)throw Error('History account mismatch');
   if(detailMode){
    if(data.mode!=='details'||!Array.isArray(data.attempted)||!Array.isArray(data.runs)||!data.attempted.every(id=>targets.some(t=>t.matchId===id))||!data.runs.every(r=>r.source==='steam-sequence'&&targets.some(t=>t.matchId===r.matchId&&t.sequence===r.sequence)))throw Error(t('Detail service not ready or unexpected response.','Serviço de detalhes indisponível ou resposta inesperada.'));
@@ -411,9 +418,9 @@ async function startSync(older,detailMode=false,session=null){
  }catch(e){status=t('Sync failed: ','Falha de sincronização: ')+e.message;if(e.retryable||['TimeoutError','AbortError','TypeError'].includes(e.name))return {retryable:true,attempted:[]};}
  finally{busy=false;requestStartedAt=0;requestTargetCount=0;render()}
 }
-window.midwayRenderSteamTracker=()=>{render();if(!autoChecked&&document.getElementById('steamTracker')){autoChecked=true;if(restoreAutomatic())return;const p=profile();if(syncEndpoint()&&store.account&&p.syncEnabled&&(!p.lastSync||Date.now()-Date.parse(p.lastSync)>900000)){if(p.fullSyncEnabled)beginFullSync(false);else startSync(false)}}else resumeAutomatic();};
+window.midwayRenderSteamTracker=()=>{render();if(!autoChecked&&document.getElementById('steamTracker')){autoChecked=true;if(restoreAutomatic())return;if(privateMode||publicPortal)return;const p=profile();if(syncEndpoint()&&store.account&&p.syncEnabled&&(!p.lastSync||Date.now()-Date.parse(p.lastSync)>900000)){if(p.fullSyncEnabled)beginFullSync(false);else startSync(false)}}else resumeAutomatic();};
 
-function refreshWhenVisible(){const p=profile();if(!document.hidden&&trackerVisible()&&!busy&&!autoDetail&&syncEndpoint()&&store.account&&p.syncEnabled&&(!p.lastSync||Date.now()-Date.parse(p.lastSync)>900000))startSync(false)}
+function refreshWhenVisible(){if(privateMode||publicPortal)return;const p=profile();if(!document.hidden&&trackerVisible()&&!busy&&!autoDetail&&syncEndpoint()&&store.account&&p.syncEnabled&&(!p.lastSync||Date.now()-Date.parse(p.lastSync)>900000))startSync(false)}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pauseAutomatic();else {resumeAutomatic();refreshWhenVisible()}});
 setInterval(refreshWhenVisible,60000);
 setInterval(()=>{const node=document.getElementById('ptSyncTiming');if(node)node.textContent=syncTiming()},1000);

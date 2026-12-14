@@ -16,6 +16,9 @@ simple = { limit = 20, period = 60 }
 
 [vars]
 METADATA_BETA = "1"
+PRIVATE_BETA = "1"
+PRIVATE_ORIGIN = "https://midway-history-sync.victor-emmanuel-silva97.workers.dev"
+PRIVATE_ADMIN_ID = "66656292"
 
 [[ratelimits]]
 name = "METADATA_LIMITER"
