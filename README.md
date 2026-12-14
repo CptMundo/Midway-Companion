@@ -39,3 +39,5 @@ Public names and avatars are requested through Steam's official `ISteamUser/GetP
 - Party ranking, podium and totals include only teammates with at least three shared runs; best WR requires three known results. Profile lookup errors report a sanitized status without blocking sync.
 
 - Teammate recovery v1: a normal full sync rechecks previously detailed matches with incomplete public teammate IDs once per match, using the same exact sequence and account validation, bounded batches and existing rate limits. Anonymous IDs are never inferred; records and verified replay outcomes are preserved. Party coverage distinguishes complete, partial and missing public teammate IDs. Redeploy Worker to enable recovery.
+
+- Sync progress: live phase, known match/page counts, determinate checked/total for the current detail pass, and actual cooldown/retry countdown or elapsed request time. Discovery totals are unknown until Steam returns them; no estimated percentages. The bar disappears after completion.
