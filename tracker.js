@@ -112,7 +112,7 @@ function groupTable(groups,kind){
 let autoDetail=null,lastRequestAt=0,requestStartedAt=0,requestTargetCount=0;
 const AUTO_KEY='midway-active-sync-v1';
 function checkpoint(session){
- try{sessionStorage.setItem(AUTO_KEY,JSON.stringify({account:session.account,full:!!session.full,phase:session.phase||'details',pages:session.pages||0,cursors:[...(session.cursors||[])],remaining:[...session.remaining],total:session.total||session.remaining.size,round:session.round||0,failures:session.failures||0,backoff:session.backoff||0,retrying:!!session.retrying,minuteRetries:session.minuteRetries||0,privateRun:session.privateRun||null,lastRequestAt}));}catch{}
+ try{sessionStorage.setItem(AUTO_KEY,JSON.stringify({account:session.account,full:!!session.full,phase:session.phase||'details',pages:session.pages||0,cursors:[...(session.cursors||[])],remaining:[...session.remaining],total:session.total||session.remaining.size,round:session.round||0,failures:session.failures||0,backoff:session.backoff||0,retrying:!!session.retrying,minuteRetries:session.minuteRetries||0,turboFallback:!!session.turboFallback,privateRun:session.privateRun||null,lastRequestAt}));}catch{}
 }
 function restoreAutomatic(){
  try{
@@ -120,7 +120,7 @@ function restoreAutomatic(){
   if(!x||x.account!==store.account||!syncEndpoint()||!profile().syncEnabled||!Array.isArray(x.remaining)||!Array.isArray(x.cursors)||!['refresh','older','details','metadata'].includes(x.phase))return false;
   const ids=a=>a.filter(v=>typeof v==='string'&&/^\d{1,20}$/.test(v)).slice(0,10000);
   const bounded=(v,max)=>Number.isInteger(v)&&v>=0?Math.min(v,max):0;
-  const session={account:x.account,full:!!x.full,phase:x.phase,pages:bounded(x.pages,20),cursors:new Set(ids(x.cursors)),remaining:new Set(ids(x.remaining)),total:Math.max(ids(x.remaining).length,bounded(x.total,10000)),round:bounded(x.round,1),failures:bounded(x.failures,2),backoff:bounded(x.backoff,130000),retrying:!!x.retrying,minuteRetries:bounded(x.minuteRetries,4),privateRun:typeof x.privateRun==='string'&&/^[a-f0-9]{64}$/.test(x.privateRun)?x.privateRun:null,timer:null,paused:true};
+  const session={account:x.account,full:!!x.full,phase:x.phase,pages:bounded(x.pages,20),cursors:new Set(ids(x.cursors)),remaining:new Set(ids(x.remaining)),total:Math.max(ids(x.remaining).length,bounded(x.total,10000)),round:bounded(x.round,1),failures:bounded(x.failures,2),backoff:bounded(x.backoff,130000),retrying:!!x.retrying,minuteRetries:bounded(x.minuteRetries,4),turboFallback:x.turboFallback===true,privateRun:typeof x.privateRun==='string'&&/^[a-f0-9]{64}$/.test(x.privateRun)?x.privateRun:null,timer:null,paused:true};
   lastRequestAt=Math.min(Date.now(),Math.max(0,Number(x.lastRequestAt)||0));autoDetail=session;resumeAutomatic();return true;
  }catch{return false;}
 }
@@ -227,8 +227,8 @@ function beginDetailsPhase(session){
 }
 // Paid Turbo uses bounded batches; free and older Workers retain single-match behavior.
 // Only accelerate when the deployed Worker advertises the separate budget.
-const metadataInterval=()=>privateMode&&window.MidwayPrivateMetadataMode==='paid'&&window.MidwayPrivateMetadataIntervalMs===6000?6000:profile().syncPace===2?16000:32000;
-const metadataBatchSize=()=>privateMode&&window.MidwayPrivateMetadataMode==='paid'&&window.MidwayPrivateMetadataBatchSize===3?3:1;
+const metadataInterval=()=>privateMode&&window.MidwayPrivateMetadataMode==='paid'&&window.MidwayPrivateMetadataIntervalMs===6000&&!autoDetail?.turboFallback?6000:profile().syncPace===2?16000:32000;
+const metadataBatchSize=()=>privateMode&&window.MidwayPrivateMetadataMode==='paid'&&window.MidwayPrivateMetadataBatchSize===3&&!autoDetail?.turboFallback?3:1;
 function metadataPending(p,now=Date.now()){
  return (p.runs||[]).filter(r=>!hasScorecard(r)&&/^[1-9]\d{0,15}$/.test(r.matchId)&&now-(p.metadataAttempts?.[r.matchId]?.at||0)>=600000);
 }
@@ -297,7 +297,7 @@ function scheduleMetadata(session){
    if(profile().metadataPauseScope==='minute'){const current=profile();current.metadataPausedUntil=0;current.metadataPauseReason='';current.metadataPauseScope='';save();}
    if(!retry)resetBackoff(session);
   }catch(e){if(['TimeoutError','AbortError','TypeError'].includes(e.name))retry=true;else{stopAutomatic(t('Metadata processing stopped; saved results retained.','Processamento de metadata interrompido; resultados guardados.'));}}
-  finally{busy=false;requestStartedAt=0;requestTargetCount=0;render();if(autoDetail===session){if(retry)retryAutomatic(session);else scheduleMetadata(session)}}
+  finally{busy=false;requestStartedAt=0;requestTargetCount=0;render();if(autoDetail===session){if(retry){if(batch)session.turboFallback=true;retryAutomatic(session)}else scheduleMetadata(session)}}
  },delay);
 }
 function startAutomatic(){
@@ -329,7 +329,7 @@ function syncProgressMarkup(all){
  const session=autoDetail,detail=session?.phase==='details'||session?.phase==='metadata',total=detail?Math.max(session.total||0,session.remaining.size):0,done=detail?Math.max(0,total-session.remaining.size):0;
  const phase=session?.phase==='metadata'?(session.round?(metadataBatchSize()===3?t('Turbo · Rechecking pending metadata','Turbo · A rever metadata pendente'):t('Rechecking pending metadata (beta)','A rever metadata pendente (beta)')):(metadataBatchSize()===3?t('Turbo · Fetching advanced event stats','Turbo · A consultar estatísticas avançadas'):t('Fetching advanced event stats (beta)','A consultar estatísticas avançadas (beta)'))):detail?(session.round?t('Rechecking unavailable matches','A rever partidas indisponíveis'):t('Checking match details','A consultar detalhes das partidas')):session?.phase==='older'?t('Finding older matches','A procurar partidas antigas'):session||requestStartedAt?t('Finding event matches','A procurar partidas do evento'):t('Processing files','A processar ficheiros');
  const count=detail&&total?done+'/'+total+' '+t('checked this pass','consultadas nesta passagem'):all.length+' '+t('matches saved','partidas guardadas')+(session?.pages?' · '+session.pages+' '+t('pages checked','páginas consultadas'):'');
- return '<div class="beta-sync"><div class="beta-sync-head"><strong>'+esc(phase)+'</strong><span>'+esc(count)+'</span></div><progress id="ptSyncProgress" aria-label="'+esc(t('Sync progress','Progresso da sincronização'))+'"'+(detail&&total?' max="'+total+'" value="'+done+'"':'')+'></progress><small id="ptSyncTiming">'+esc(syncTiming())+'</small>'+(session?.phase==='metadata'?'<small>'+esc(t('Estimated minimum for this pass: ','Estimativa mínima para esta passagem: ')+Math.ceil(Math.ceil(session.remaining.size/metadataBatchSize())*metadataInterval()/60000)+' min · '+t('excludes provider delays','exclui atrasos do fornecedor'))+'</small>':'')+'</div>';
+ return '<div class="beta-sync"><div class="beta-sync-head"><strong>'+esc(phase)+'</strong><span>'+esc(count)+'</span></div><progress id="ptSyncProgress" aria-label="'+esc(t('Sync progress','Progresso da sincronização'))+'"'+(detail&&total?' max="'+total+'" value="'+done+'"':'')+'></progress><small id="ptSyncTiming">'+esc(syncTiming())+'</small>'+(session?.phase==='metadata'&&session.turboFallback?'<small>'+esc(t('Safe pace after a temporary batch error','Cadência segura após erro temporário do lote'))+'</small>':'')+(session?.phase==='metadata'?'<small>'+esc(t('Estimated minimum for this pass: ','Estimativa mínima para esta passagem: ')+Math.ceil(Math.ceil(session.remaining.size/metadataBatchSize())*metadataInterval()/60000)+' min · '+t('excludes provider delays','exclui atrasos do fornecedor'))+'</small>':'')+'</div>';
 }
 function render(){
  if(!['all','win','loss'].includes(filter))filter='all';
