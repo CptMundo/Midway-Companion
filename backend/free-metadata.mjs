@@ -88,7 +88,7 @@ export class FreeMetadataEngine{
   if(requirePaid&&!paid)return send({status:'paid-disabled'});
   if(!validMetadataId(matchId)||typeof account!=='string'||!/^[1-9]\d{0,9}$/.test(account)||Number(account)>=4294967295)return send({status:'metadata-unavailable',reason:'invalid-request'});
   if(this.inflight.has(matchId))return send({status:'locator-pending'});
-  if(data.turbo===true&&this.inflight.size>=6)return send({status:'metadata-busy'});
+  if(data.turbo===true&&this.inflight.size>=3)return send({status:'metadata-busy'});
   this.inflight.add(matchId);
   let retryAt=0,pauseReason='',retryScope='',paidRequests=0,providerDiagnostic='';
   const upstreamFetch=async(url,opts)=>{
