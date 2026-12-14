@@ -412,7 +412,7 @@ try{
  const beforeParty=await page.evaluate(()=>localStorage.getItem('midway-steam-tracker-v1'));
  await page.locator('#navParty').click();
  await page.locator('#partyHub').waitFor();
- assert.ok(await page.getByRole('heading',{name:'Party Hub',exact:true}).isVisible());
+ assert.ok(await page.getByRole('heading',{name:'Friends Scoreboard',exact:true}).isVisible());
  assert.equal(await page.locator('#partyAdvanced').count(),0);
  assert.equal(await page.locator('.peer-top').count(),1);
  assert.equal(await page.locator('.peer-card').count(),1);
@@ -429,6 +429,7 @@ try{
  assert.ok((await page.locator('.party-ranking-coverage').textContent()).includes('3 shared runs'));
  assert.ok(await page.locator('#partyRankLoad').isDisabled());
  assert.equal(await page.locator('#navPlanner + #navParty').count(),1);
+ assert.equal(await page.locator('#navParty').textContent(),'Friends Scoreboard');
  assert.equal(await page.locator('#navParty + [data-v16-page="souvenirs"]').count(),1);
  assert.equal(await page.evaluate(()=>localStorage.getItem('midway-steam-tracker-v1')),beforeParty);
  await page.reload({waitUntil:'domcontentloaded'});
