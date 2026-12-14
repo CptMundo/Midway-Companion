@@ -3,6 +3,7 @@
 import {accountId,syncSteam,safeSteamError,validateDetailRequests} from '../scripts/steam-core.mjs';
 import {validMetadataId} from './metadata.mjs';
 import {freeMetadataProvider,FreeMetadataEngine} from './free-metadata.mjs';
+import {privateRoute,privateOrigin,privateRPC,sessionToken} from './private-routes.mjs';
 export {FreeMetadataEngine};
 const origin='https://cptmundo.github.io';
 const maxBody=64000;
@@ -23,8 +24,10 @@ export async function lookupPublicProfiles(ids,apiKey,fetchImpl=(url,options)=>g
  return wanted.map(id=>publicData.get(id)||{id,name:null,avatar:null});
 }
 export async function handle(request,env,provider=syncSteam,profileProvider=lookupPublicProfiles,metadataProvider){
- const allowed=request.headers.get('Origin')===origin;
- const headers={'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','Vary':'Origin',...(allowed?{'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Methods':'POST, OPTIONS','Access-Control-Allow-Headers':'Content-Type','Access-Control-Max-Age':'600'}:{})};
+ const isPrivate=env.PRIVATE_BETA==='1',ownOrigin=privateOrigin(env),u=new URL(request.url);
+ if(isPrivate&&u.pathname!=='/api/steam-sync')return privateRoute(request,env);
+ const allowed=isPrivate?!!ownOrigin&&u.origin===ownOrigin&&request.headers.get('Origin')===ownOrigin:request.headers.get('Origin')===origin;
+ const headers={'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','Vary':'Origin',...(allowed?{'Access-Control-Allow-Origin':isPrivate?ownOrigin:origin,'Access-Control-Allow-Methods':'POST, OPTIONS','Access-Control-Allow-Headers':'Content-Type, X-Midway-Run','Access-Control-Max-Age':'600'}:{})};
  const send=(code,data)=>new Response(JSON.stringify(data),{status:code,headers});
  if(!allowed)return send(403,{error:'Origin not allowed'});
  if(new URL(request.url).pathname!=='/api/steam-sync')return send(404,{error:'Not found'});
@@ -47,6 +50,8 @@ export async function handle(request,env,provider=syncSteam,profileProvider=look
  // Origin is not authentication. Rate limits are approximate and per Cloudflare location.
  const ip=request.headers.get('CF-Connecting-IP');if(!ip)return send(403,{error:'Untrusted connection'});
  try{
+  let grant=null;const run=request.headers.get('X-Midway-Run');
+  if(isPrivate){grant=await privateRPC(env,'grant',{token:sessionToken(request),run,account:body.account});if(!grant.ok)return send(grant.code||403,{error:grant.reason||'Access denied'});}
   const metadataBeta=env.METADATA_BETA==='1'&&!!env.METADATA_LIMITER&&!!(env.FREE_METADATA||metadataProvider);
   if(body.metadataMatch!=null&&!metadataBeta)return send(503,{error:'Metadata beta unavailable'});
   // Separate budgets: metadata makes no Steam API calls. The shared global limit still applies.
@@ -54,9 +59,9 @@ export async function handle(request,env,provider=syncSteam,profileProvider=look
   const checks=await Promise.all([limiter.limit({key:'ip:'+ip}),limiter.limit({key:'account:'+body.account}),env.GLOBAL_LIMITER.limit({key:'all'}),...(body.metadataMatch!=null?[limiter.limit({key:'all'})]:[])]);
   if(checks.some(x=>!x.success))return send(429,{error:body.metadataMatch!=null?'Metadata request limit':'Too many sync requests. Try again later.'});
   if(body.metadataMatch!=null){
-   try{const result=await (metadataProvider||((args)=>freeMetadataProvider(env,args)))({account:body.account,matchId:body.metadataMatch,base:request.url});return send(200,{...result,accountId:body.account,matchId:body.metadataMatch});}catch(e){return send(e?.message==='upstream-rate-limit'?429:200,{accountId:body.account,matchId:body.metadataMatch,status:'metadata-unavailable',reason:/^(?:(?:opendota|locator|parse-request|valve-download|valve-body|decompress|scorecard)-(?:failed|type-error|timeout|size-limit|empty-response|unknown-compression|zstd-unavailable|match-identity-or-mode|invalid-locator|parse-job-not-returned|upstream-http-\d{3}|metadata-http-\d{3})|valve-http-\d{3}|upstream-rate-limit|parse-job-not-returned|decoded-identity-mismatch|scorecard-too-large|invalid-request|free-storage-unavailable)$/.test(e?.message||'')?e.message:'download-or-decode-failed'});}
+   try{const result=await (metadataProvider||((args)=>freeMetadataProvider(env,args)))({account:body.account,matchId:body.metadataMatch,base:request.url,session:grant?.session,run});return send(200,{...result,accountId:body.account,matchId:body.metadataMatch,...(grant?{privateSync:{used:grant.used,limit:grant.limit}}:{})});}catch(e){return send(e?.message==='upstream-rate-limit'?429:200,{accountId:body.account,matchId:body.metadataMatch,status:'metadata-unavailable',reason:/^(?:(?:opendota|locator|parse-request|valve-download|valve-body|decompress|scorecard)-(?:failed|type-error|timeout|size-limit|empty-response|unknown-compression|zstd-unavailable|match-identity-or-mode|invalid-locator|parse-job-not-returned|upstream-http-\d{3}|metadata-http-\d{3})|valve-http-\d{3}|upstream-rate-limit|parse-job-not-returned|decoded-identity-mismatch|scorecard-too-large|invalid-request|free-storage-unavailable)$/.test(e?.message||'')?e.message:'download-or-decode-failed'});}
   }
-  const result={...await provider({account:body.account,apiKey:env.STEAM_API_KEY,cursor:body.cursor??null,known:body.known??[],details:body.details??null,maxLookups:body.details!=null?10:4}),teammateRecovery:1,metadataBeta:metadataBeta?1:0,syncPace:2};
+  const result={...await provider({account:body.account,apiKey:env.STEAM_API_KEY,cursor:body.cursor??null,known:body.known??[],details:body.details??null,maxLookups:body.details!=null?10:4}),teammateRecovery:1,metadataBeta:metadataBeta?1:0,syncPace:2,...(grant?{privateSync:{used:grant.used,limit:grant.limit}}:{})};
   // Enrich only IDs the match provider actually returned. Never accept arbitrary profile lists.
   const ids=new Set();
   for(const run of [...(result.runs||[]),...(result.teamUpdates||[])])for(const peer of Array.isArray(run.teammates)?run.teammates:[])if(validPeerId(peer?.id)&&peer.id!==body.account)ids.add(peer.id);

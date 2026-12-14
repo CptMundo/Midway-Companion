@@ -58,3 +58,12 @@ Public names and avatars are requested through Steam's official `ISteamUser/GetP
 - One Resync action retrieves history, Steam details and available advanced event data. No separate enable/disable control; first-time sync disclosure includes OpenDota and provisional HTTP metadata. Previously disabled advanced stats are activated on deliberate Resync, not silently on page load. Existing Worker feature gate, rate limits and Stop remain.
 
 - Free Metadata Engine: no paid key; global persistent SQLite cache of public scorecards (24h, bounded) and conservative UTC quotas, circuit breaker on 429, no scraping or IP rotation. Workers Free only; verify plan before deploy. No live coverage guarantee.
+
+- Private beta: same-origin Worker portal, Steam OpenID verified identity, owner allowlist (10 total), server-side daily Resync cap and 5-minute cooldown, expiring/revocable sessions, admin control, atomic rolling 45,000 paid-call cap. Paid calls disabled by default. See TRACKER.md; real login and deployment must be tested before payment. Local GitHub Pages data stays on its original origin; export/import to transfer.
+
+### Private beta rollout (no payment before verification)
+1. On the original GitHub Pages app export the tracker backup (Advanced tools & backups) and planner progress separately; keep both originals. The new Worker portal is a different browser origin.
+2. Confirm Cloudflare Workers Free, pull main and deploy the existing Worker with `npx wrangler deploy --config backend/wrangler.toml` (do not upgrade the Cloudflare plan).
+3. Open the Worker `/login`, inspect the Steam Community HTTPS hostname, sign in, confirm the verified owner and `/admin` access. Verify an uninvited account cannot sync. Import your own backup in the private app. Invite friends by their Dota Friend IDs, up to nine additional accounts.
+4. Only after live login, authorization and free sync checks, choose whether to subscribe at OpenDota. Store the API key with `npx wrangler secret put OPENDOTA_API_KEY --config backend/wrangler.toml` (interactive prompt; never paste it in chat or source). A configured key alone does not enable paid calls.
+5. In the owner-only admin page set the desired cap (max 45000 actual paid attempts in a rolling 32-date window), deliberately enable paid access, then test one match and check the provider's usage dashboard. Disable paid access at any time in Admin; revoke the key in OpenDota if necessary. The internal cap is not a provider billing guarantee. No paid traffic or real Steam login is exercised by CI.

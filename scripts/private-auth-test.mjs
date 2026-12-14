@@ -1,0 +1,21 @@
+import assert from 'node:assert/strict';
+import {steamLogin,verifySteam,STEAM,NS,randomToken,hash,validToken,MAX_USERS,MAX_SYNCS,PAID_MAX} from '../backend/private-auth.mjs';
+import {appCSP,privateOrigin,sessionToken} from '../backend/private-routes.mjs';
+const origin='https://test.example.workers.dev',state=randomToken(),now=Date.now(),id='76561197960265851';
+assert.ok(validToken(state));assert.notEqual(state,randomToken());assert.ok(validToken(await hash(state)));
+const login=new URL(steamLogin(origin,state));assert.equal(login.origin,'https://steamcommunity.com');assert.equal(login.searchParams.get('openid.return_to'),origin+'/auth/callback?state='+state);
+const q=new URLSearchParams({state,'openid.ns':NS,'openid.mode':'id_res','openid.op_endpoint':STEAM,'openid.claimed_id':'https://steamcommunity.com/openid/id/'+id,'openid.identity':'https://steamcommunity.com/openid/id/'+id,'openid.return_to':origin+'/auth/callback?state='+state,'openid.response_nonce':new Date(now).toISOString().slice(0,19)+'Zfixture','openid.assoc_handle':'fixture','openid.signed':'op_endpoint,claimed_id,identity,return_to,response_nonce,assoc_handle','openid.sig':'fixture'});
+let calls=0;
+const verify=async(url,opts)=>{calls++;assert.equal(url,STEAM);assert.equal(opts.redirect,'manual');assert.equal(new URLSearchParams(opts.body).get('openid.mode'),'check_authentication');return new Response('ns:'+NS+'\nis_valid:true\n')};
+assert.equal((await verifySteam(q.toString(),origin,state,now,verify)).account,'123');assert.equal(calls,1);
+for(const [key,value] of [['openid.op_endpoint','https://evil.example'],['openid.claimed_id','https://evil.example/openid/id/'+id],['openid.return_to','https://evil.example'],['openid.identity','https://steamcommunity.com/openid/id/76561197960265852'],['openid.signed','identity'],['openid.response_nonce','2000-01-01T00:00:00Zold']]){const bad=new URLSearchParams(q);bad.set(key,value);await assert.rejects(()=>verifySteam(bad.toString(),origin,state,now,verify))}
+await assert.rejects(()=>verifySteam(q.toString()+'&openid.mode=id_res',origin,state,now,verify),/duplicate/);
+await assert.rejects(()=>verifySteam(q.toString(),origin,state,now,async()=>new Response('is_valid:false\n')),/verification-invalid/);
+await assert.rejects(()=>verifySteam(q.toString(),origin,state,now,async()=>new Response(null,{status:302,headers:{Location:'https://evil.example'}})),/verification-unavailable/);
+assert.equal(calls,1);assert.equal(sessionToken(new Request(origin,{headers:{Cookie:'__Host-midway_session='+state}})),state);
+assert.equal(sessionToken(new Request(origin,{headers:{Cookie:'__Host-midway_session='+state+'; __Host-midway_session='+state}})),'');
+assert.equal(privateOrigin({PRIVATE_ORIGIN:'https://evil.example'}),null);
+assert.equal(MAX_USERS,10);assert.equal(MAX_SYNCS,15);assert.equal(PAID_MAX,45000);
+const csp=await appCSP('<script>one()</script><script>two()</script>');assert.ok(csp.includes("script-src 'self' 'unsafe-hashes' 'sha256-"));assert.ok(!csp.split(';')[1].includes("'unsafe-inline'"));
+assert.equal((csp.match(/sha256-/g)||[]).length,5);await assert.rejects(()=>appCSP('<script>one()</script>'),/asset-script-mismatch/);
+console.log('Steam signed assertions, fixed provider, nonce freshness, duplicate rejection and CSP tests passed.');

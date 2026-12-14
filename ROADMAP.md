@@ -52,3 +52,5 @@
 - workerd integration passed with mocked upstreams; temporary read-only remote dev probe to isolate actual network/body failure without production deployment.
 
 - Free-only metadata: global SQLite quota/circuit breaker and shared match cache, stop advanced sync when quota exhausted. Await live validation and authorized free provider collaboration; no subscriptions.
+
+- Private beta: validate Steam authentication on real deployment, invite-only access, server grant limits, rolling paid-call cap and admin controls before any paid API activation. No independent security audit yet.
