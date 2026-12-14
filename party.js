@@ -16,11 +16,33 @@ function partyData(){
  const account=window.MidwayPrivateAccount||tracker?.account||'',profile=tracker?.profiles?.[account],rows=Array.isArray(profile?.runs)?profile.runs:[];
  return {account,profile,rows,peers:C.frequentTeammates(rows,account).filter(p=>p.runs>=3)};
 }
-function playerName(id,d){if(id===d.account)return t('You','Tu');const p=d.profile?.teammateProfiles?.[id];return p?.name&&Number.isFinite(p.at)&&p.at<=Date.now()&&Date.now()-p.at<86400000?p.name:t('Player ','Jogador ')+id}
+let ownIdentity=null;
+const identityKey='midway-steam-identity-v1';
+function safeIdentity(p,account){
+ if(!p||p.account!==account||typeof p.name!=='string'||!p.name.trim())return null;
+ let avatar=null;try{const u=new URL(p.avatar);if(u.protocol==='https:'&&!u.username&&!u.password&&!u.port&&!u.search&&!u.hash&&['avatars.steamstatic.com','avatars.akamai.steamstatic.com','avatars.cloudflare.steamstatic.com','steamcdn-a.akamaihd.net'].includes(u.hostname))avatar=u.href}catch{}
+ return {account,name:p.name.trim().slice(0,128),avatar,at:Date.now()};
+}
+function drawIdentity(){
+ if(window.MidwayPrivateMode!==true)return;
+ const account=window.MidwayPrivateAccount,select=document.getElementById('midwayLanguage');if(!select||!/^\d{1,10}$/.test(account||''))return;
+ let el=document.getElementById('steamIdentity');if(!el){el=document.createElement('a');el.id='steamIdentity';el.className='steam-identity';el.target='_blank';el.rel='noopener noreferrer';el.href='https://steamcommunity.com/profiles/'+String(76561197960265728n+BigInt(account));select.after(el)}
+ const name=ownIdentity?.name||t('Steam account','Conta Steam');
+ el.innerHTML=avatarFor(account,{account})+'<span class="steam-identity-text"><b data-no-i18n title="'+e(name)+'">'+e(name)+'</b><small>'+t('Steam verified','Steam verificada')+'</small></span>';
+ const img=el.querySelector('img');if(img)img.onerror=()=>img.remove();
+}
+async function loadIdentity(){
+ if(window.MidwayPrivateMode!==true)return;
+ const account=window.MidwayPrivateAccount;
+ try{const p=JSON.parse(sessionStorage.getItem(identityKey));if(p?.account===account&&Number.isFinite(p.at)&&p.at<=Date.now()&&Date.now()-p.at<3600000){ownIdentity=safeIdentity(p,account);if(ownIdentity){drawIdentity();draw();return}}}catch{}
+ drawIdentity();
+ try{const res=await fetch('/api/me',{method:'POST',credentials:'same-origin',signal:AbortSignal.timeout(10000)});if(!res.ok)return;const p=safeIdentity(await res.json(),account);if(!p||window.MidwayPrivateAccount!==account)return;ownIdentity=p;try{sessionStorage.setItem(identityKey,JSON.stringify(p))}catch{}drawIdentity();draw()}catch{}
+}
+function playerName(id,d){if(id===d.account)return ownIdentity?.account===id?ownIdentity.name:t('You','Tu');const p=d.profile?.teammateProfiles?.[id];return p?.name&&Number.isFinite(p.at)&&p.at<=Date.now()&&Date.now()-p.at<86400000?p.name:t('Player ','Jogador ')+id}
 function roster(d){return [d.account,...d.peers.slice(0,9).map(p=>p.id)].filter(Boolean)}
 function groupMatches(d,ids){return [...new Set(d.rows.filter(r=>Array.isArray(r.teammates)&&r.teammates.some(p=>p&&ids.includes(p.id)&&p.id!==d.account)).sort((a,b)=>Date.parse(b.date)-Date.parse(a.date)).map(r=>r.matchId).filter(id=>typeof id==='string'&&/^[1-9]\d{0,15}$/.test(id)))]}
 function avatarFor(id,d){
- const p=d.profile?.teammateProfiles?.[id],name=playerName(id,d);let url;
+ const p=id===d.account&&ownIdentity?.account===id?ownIdentity:d.profile?.teammateProfiles?.[id],name=playerName(id,d);let url;
  try{if(p?.at>Date.now()||Date.now()-p?.at>=86400000||!Number.isFinite(p?.at))throw Error();const u=new URL(p.avatar);if(u.protocol==='https:'&&!u.username&&!u.password&&!u.port&&!u.search&&!u.hash&&['avatars.steamstatic.com','avatars.akamai.steamstatic.com','avatars.cloudflare.steamstatic.com','steamcdn-a.akamaihd.net'].includes(u.hostname))url=u.href}catch{}
  return '<span class="peer-avatar"><span>'+e(name.slice(0,2).toUpperCase())+'</span>'+(url?'<img loading="lazy" referrerpolicy="no-referrer" src="'+e(url)+'" alt="">':'')+'</span>';
 }
@@ -28,11 +50,11 @@ function groupKey(d){const ids=roster(d),matches=groupMatches(d,ids);return {ids
 function rankingsPanel(d){
  const {ids,matches,key}=groupKey(d),data=comparison?.key===key?C.leaderboard(comparison.rows,ids):null,privateMode=window.MidwayPrivateMode===true;
  const labels={damage:['Damage Dealer','Dano causado','Average damage','Dano médio','⚔'],healing:['Team Medic','Médico da equipa','Average healing','Cura média','✚'],bossDamage:['Boss Slayer','Caçador de bosses','Average boss damage','Dano médio a bosses','♜'],damageTaken:['Damage Sponge','Esponja de dano','Average damage taken','Dano médio recebido','⛨'],kills:['Monster Hunter','Caçador de monstros','Average kills','Eliminações médias','✦'],deaths:['Floor Inspector','Inspetor do chão','Average deaths','Mortes médias','☠'],goldEarned:['Gold Collector','Colecionador de ouro','Average gold','Ouro médio','◈']};
- const member=id=>'<div class="party-member-chip">'+avatarFor(id,d)+'<b>'+e(playerName(id,d))+'</b></div>';
+ const member=id=>'<div class="party-member-chip">'+avatarFor(id,d)+'<b data-no-i18n>'+e(playerName(id,d))+'</b></div>';
  const card=([k,m])=>{
   const l=labels[k],top=m.ranked.slice(0,3);
-  const row=p=>'<div class="party-podium-place rank-'+p.rank+'"><span class="party-medal">'+p.rank+'</span>'+avatarFor(p.account,d)+'<b class="party-podium-name" title="'+e(playerName(p.account,d))+'">'+e(playerName(p.account,d))+'</b><strong>'+num(p.average)+'</strong></div>';
-  const rest=m.ranked.slice(3),extra=p=>'<div class="party-rank-row"><span>#'+p.rank+'</span>'+avatarFor(p.account,d)+'<b>'+e(playerName(p.account,d))+'</b><strong>'+num(p.average)+'</strong></div>';
+  const row=p=>'<div class="party-podium-place rank-'+p.rank+'"><span class="party-medal">'+p.rank+'</span>'+avatarFor(p.account,d)+'<b class="party-podium-name" data-no-i18n title="'+e(playerName(p.account,d))+'">'+e(playerName(p.account,d))+'</b><strong>'+num(p.average)+'</strong></div>';
+  const rest=m.ranked.slice(3),extra=p=>'<div class="party-rank-row"><span>#'+p.rank+'</span>'+avatarFor(p.account,d)+'<b data-no-i18n>'+e(playerName(p.account,d))+'</b><strong>'+num(p.average)+'</strong></div>';
   return '<article class="party-award"><div class="party-award-head"><span class="party-award-icon" aria-hidden="true">'+l[4]+'</span><div><h3>'+t(l[0],l[1])+'</h3><small>'+t(l[2],l[3])+'</small></div></div>'+(top.length?'<div class="party-award-podium">'+top.map(row).join('')+'</div>':empty(t('Not enough data yet.','Ainda sem dados suficientes.')))+(rest.length?'<details class="party-rank-more"><summary>'+t('Full ranking','Classificação completa')+'</summary><div class="party-rank-list">'+rest.map(extra).join('')+'</div></details>':'')+(m.unranked.length?'<small class="party-award-note">'+t('Some members have insufficient data.','Alguns membros ainda não têm dados suficientes.')+'</small>':'')+'</article>';
  };
  const result=data?.matches?'<div class="party-awards">'+Object.entries(data.metrics).map(card).join('')+'</div>':data?empty(t('No shared stats available yet.','Ainda sem estatísticas em comum.')):'';
@@ -89,6 +111,7 @@ function draw(el=document.getElementById('partyHub')){
  if(!loading&&window.MidwayPrivateMode===true&&ids.length>=2&&matches.length&&attemptedKey!==key&&el.getClientRects().length){attemptedKey=key;queueMicrotask(()=>{if(el.isConnected&&groupKey(partyData()).key===key)loadRankings(el);else if(!loading&&attemptedKey===key)attemptedKey='';})}
 }
 window.midwayPartyDraw=draw;
-document.getElementById('midwayLanguage')?.addEventListener('change',()=>setTimeout(()=>draw(),0));
+document.getElementById('midwayLanguage')?.addEventListener('change',()=>setTimeout(()=>{drawIdentity();draw()},0));
 draw();
+loadIdentity();
 })();
