@@ -117,3 +117,51 @@ button:focus-visible,summary:focus-visible,select:focus-visible,input:focus-visi
 .pt-unavailable{padding:18px 0 8px;color:var(--muted);font-size:13px}
 #ptMore{margin-top:12px}
 @media(max-width:700px){.pt-connect-controls label{flex:1 1 100%}.pt-connect-controls button.primary{flex:1}.pt-sync-strip{grid-template-columns:1fr}.pt-sync-progress{text-align:left}.pt-calendar-grid{gap:3px}.pt-day{min-height:71px;padding:4px;gap:2px}.pt-day b{font-size:15px}.pt-day b small{display:none}.pt-day small{font-size:9px}.pt-day-result{display:none}.pt-run-summary{grid-template-columns:minmax(0,1fr) auto auto 15px;gap:7px;padding:10px}.pt-run-source,.pt-run-difficulty{display:none}.pt-run-duration{font-size:11px}.pt-run-summary .pt-hero small{font-size:10px}.pt-run-summary .pt-hero img{width:36px;height:auto}.pt-calendar-summary{gap:8px}.pt-month-controls{justify-content:flex-end}.pt-calendar .topline{gap:12px}}
+
+/* Souvenir library — Midnight Carnival */
+.souv-v21 .souv-banner{display:flex;align-items:center;justify-content:space-between;gap:24px;background:linear-gradient(115deg,#302340,#191726 75%);border:1px solid #58436c;border-radius:16px;padding:clamp(18px,3vw,30px);margin-bottom:16px}
+.souv-banner h2{font-size:clamp(25px,3vw,36px);letter-spacing:-.8px;margin:5px 0}
+.souv-banner p{color:var(--muted);margin:0}
+.souv-progress{min-width:125px;display:grid;gap:4px;text-align:right}
+.souv-progress b{font-size:25px;color:var(--gold)}
+.souv-progress progress{width:100%;height:7px;accent-color:var(--purple)}
+.souv-toolbar{background:#191824;border:1px solid #3c344c;border-radius:12px;padding:14px;margin-bottom:16px}
+.souv-filters{display:grid;grid-template-columns:minmax(0,2fr) minmax(130px,1fr) minmax(145px,1fr);gap:10px;margin:12px 0}
+.souv-filters label{display:grid;gap:5px;font-size:12px;color:var(--muted);min-width:0}
+.souv-filters input,.souv-filters select{width:100%;min-width:0}
+.souv-result-line{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:12px}
+.souv-catalog-controls button span,.souv-count{font-size:11px;background:#382c4b;border-radius:5px;padding:2px 6px;color:#d9c8f8}
+.souv-v21 .souv-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,285px),1fr));gap:12px;align-items:stretch}
+.souv-v21 .souv-card{background:#201d2c;border:1px solid #453b53;border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:9px;min-width:0;margin:0}
+.souv-v21 .souv-card.v16owned{border-color:#467d66}
+.souv-v21 .souv-card.is-run{border-color:#ad8ce4}
+.souv-v21 .souv-head{display:flex;gap:11px;align-items:center;min-height:50px}
+.souv-v21 .souv-head h3{font-size:15px;line-height:1.3;margin:0}
+.souv-v21 .souv-icon{width:50px;height:44px;flex:0 0 50px;object-fit:cover;border-radius:7px}
+.souv-owned{color:var(--green)}
+.souv-v21 .pool-chip{align-self:flex-start;max-width:100%;font-size:11px;padding:3px 8px}
+.souv-v21 .souv-pool-space{min-height:20px}
+.souv-v21 .souv-effect{line-height:1.5;font-size:13px;margin:0 0 3px;color:#e0dbe9}
+.souv-v21 details.souv-aug,.souv-v21 details.souv-pools{border:0;border-top:1px solid #453b53;padding:8px 0 0;margin:0}
+.souv-v21 details summary{display:flex;align-items:center;justify-content:space-between;gap:8px;color:#cfc0e9;cursor:pointer;font-size:12px;list-style:none}
+.souv-v21 details summary::before{content:'›';font-size:17px}
+.souv-v21 details[open] summary::before{transform:rotate(90deg)}
+.souv-v21 details summary::-webkit-details-marker{display:none}
+.souv-v21 .souv-count{margin-left:auto}
+.souv-aug-body,.souv-pool-body{display:grid;gap:10px;margin:10px 0 2px}
+.souv-augment{padding:10px;background:#171622;border-radius:8px}
+.souv-augment h4,.souv-pool-body h4{font-size:12px;margin:0 0 5px;color:var(--gold)}
+.souv-modifier>span{font-size:12px;color:var(--muted);display:block;margin:8px 0 4px}
+.souv-ranks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px}
+.souv-rank{display:grid;gap:4px;text-align:center;min-width:0;border-radius:5px;background:#272632;padding:6px 2px}
+.souv-rank small{font-size:9px;overflow-wrap:anywhere}
+.souv-rank b{font-size:14px;font-variant-numeric:tabular-nums}
+.souv-rank.rank-0{color:#c7c6ce}.souv-rank.rank-1{color:#8cdaad;background:#20392f}.souv-rank.rank-2{color:#9cc8ff;background:#25344d}.souv-rank.rank-3{color:#f2cc83;background:#403321}
+.souv-hero-chips{display:flex;flex-wrap:wrap;gap:5px}
+.souv-hero-chip{display:inline-flex;align-items:center;gap:5px;padding:3px 6px;border-radius:5px;background:#2a2637;font-size:11px}
+.souv-hero-chip img{width:23px;height:15px;object-fit:cover;border-radius:3px}
+.souv-v21 .souv-actions{margin-top:auto;padding-top:3px}
+.souv-v21 .souv-actions button{width:100%;min-height:36px}
+.souv-source{margin-top:18px;color:var(--muted);font-size:12px}
+@media(max-width:700px){.souv-v21 .souv-banner{gap:12px;align-items:flex-start}.souv-progress{min-width:85px}.souv-progress b{font-size:20px}.souv-filters{grid-template-columns:1fr 1fr}.souv-filters label:first-child{grid-column:1/-1}.souv-v21 .souv-grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,200px),1fr))}}
+@media(max-width:460px){.souv-v21 .souv-grid{grid-template-columns:1fr}.souv-v21 .souv-banner{padding:14px}.souv-result-line small{display:none}}
