@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
 import {PrivateAccess,randomToken,hash,today,PAID_MAX,MIN_SYNC} from '../backend/private-auth.mjs';
-import {FreeMetadataEngine} from '../backend/free-metadata.mjs';
+import {FreeMetadataEngine,classifyOpenDota400} from '../backend/free-metadata.mjs';
 const db=new DatabaseSync(':memory:'),sql={exec(q,...p){const st=db.prepare(q);if(/^\s*SELECT/i.test(q)){const rows=st.all(...p);return {toArray:()=>rows,one:()=>rows[0]}}st.run(...p);return {toArray:()=>[]}}};
 const ctx={storage:{sql,transactionSync(fn){db.exec('BEGIN IMMEDIATE');try{const r=fn();db.exec('COMMIT');return r}catch(e){db.exec('ROLLBACK');throw e}}}};
 const env={PRIVATE_BETA:'1',PRIVATE_ADMIN_ID:'123',OPENDOTA_API_KEY:'fake-key-only'};
@@ -31,7 +31,7 @@ try{
  sql.exec('INSERT INTO sessions VALUES(?,?,?)',await hash(ownerToken),'123',now+86400000);
  sql.exec('INSERT INTO sessions VALUES(?,?,?)',await hash(friendToken),'200',now+86400000);
  const engine=new FreeMetadataEngine(ctx,env);
- const probe=token=>engine.fetch(new Request('https://metadata.internal/private/test',{method:'POST',body:JSON.stringify({token,matchId:'12345'})}));
+ const probe=(token,authMethod='bearer')=>engine.fetch(new Request('https://metadata.internal/private/test',{method:'POST',body:JSON.stringify({token,matchId:'12345',authMethod})}));
  assert.equal((await probe(friendToken)).status,403);
  assert.equal((await (await probe(ownerToken)).json()).status,'paid-disabled');
  assert.equal((await a.info(ownerToken)).syncs,0);
@@ -48,6 +48,21 @@ try{
   assert.equal((await (await probe(ownerToken)).json()).status,'test-denied');assert.equal(requests,1);
   now+=MIN_SYNC;
   const paused=await (await probe(ownerToken)).json();assert.equal(paused.status,'metadata-paused');assert.equal(paused.paidRequests,0);assert.equal(requests,1);
+  // Known error classifications are allowlisted, not raw upstream content.
+  assert.equal(await classifyOpenDota400(new Response(JSON.stringify({error:'Invalid API key format'}),{status:400})),'invalid-key-format');
+  assert.equal(await classifyOpenDota400(new Response(JSON.stringify({error:'API key invalid. Please check the API dashboard or email support@opendota.com.'}),{status:400})),'key-invalid-or-revoked');
+  assert.equal(await classifyOpenDota400(new Response(JSON.stringify({error:'new-fake-key'}),{status:400})),'unclassified-http-400');
+  assert.equal(await classifyOpenDota400(new Response('x'.repeat(5000),{status:400})),'unclassified-http-400');
+  now+=1200000;await a.admin(ownerToken,'settings',{cap:100,enabled:true});
+  const prior=a.paidUsed(now);
+  assert.equal((await probe(friendToken,'query')).status,403);
+  assert.equal((await (await probe(ownerToken,'arbitrary')).json()).status,'invalid-auth-method');
+  globalThis.fetch=async(url,opts)=>{requests++;const u=new URL(url);assert.equal(u.origin,'https://api.opendota.com');assert.equal(u.pathname,'/api/matches/12345');assert.equal(u.searchParams.get('api_key'),'new-fake-key');assert.equal(new Headers(opts.headers).get('Authorization'),null);assert.equal(opts.redirect,'manual');assert.equal(opts.method,'GET');return new Response('{}',{status:200})};
+  const comparison=await (await probe(ownerToken,'query')).json();
+  assert.equal(comparison.status,'auth-probe-accepted');assert.equal(comparison.authMethod,'query');assert.equal(comparison.paidRequests,1);assert.equal(a.paidUsed(now),prior+1);assert.equal(requests,2);assert.ok(!JSON.stringify(comparison).includes('new-fake-key'));
+  now+=MIN_SYNC;
+  globalThis.fetch=async(url,opts)=>{requests++;assert.equal(new URL(url).searchParams.has('api_key'),false);assert.equal(new Headers(opts.headers).get('Authorization'),'Bearer new-fake-key');return new Response(JSON.stringify({error:'Invalid API key format',secret:'new-fake-key'}),{status:400})};
+  const failure=await (await probe(ownerToken)).json();assert.equal(failure.status,'metadata-unavailable');assert.equal(failure.reason,'opendota-upstream-http-400');assert.equal(failure.providerDiagnostic,'invalid-key-format');assert.equal(failure.paidRequests,1);assert.ok(!JSON.stringify(failure).includes('new-fake-key'));assert.equal(a.paidReady(await a.keyHash()),false);assert.equal(requests,3);
  }finally{globalThis.fetch=originalFetch}
  console.log('SQLite quota checks: ten users, fifteen explicit Resyncs, 45000 rolling cap, key rotation and logout passed.');
 }finally{Date.now=original;db.close()}
