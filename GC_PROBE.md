@@ -5,14 +5,14 @@ This is an experimental, read-only diagnostic. It is not a public backend and is
 ## Why
 The public Steam history and sequence endpoints return basic records, but not the full Dark Carnival scorecard. OpenDota returned a real event match with no GC data, no parsed replay and no replay locator. A public match-details request to the Dota Game Coordinator may return the replay cluster and salt. The SteamKit 022_DotaMatchRequest sample demonstrates this request. Whether it works for Midway matches, whether the replay is still available, and whether it contains the event metadata must be tested separately.
 
-## Run locally (Node.js 22 or newer)
+## Run locally (Node.js 22.15 or newer)
 Use a dedicated, authorized Steam account, not one currently playing Dota. Review the scripts and dependency packages first. No player-facing authentication or credential collection. Do not disable Steam Guard.
 
 From a local checkout of this repository at this branch:
 ```sh
-npm install --no-save --no-package-lock steam-user steam-session qrcode-terminal
+npm install --no-save --no-package-lock steam-user steam-session qrcode-terminal unbzip2-stream
 node scripts/gc-probe-test.mjs
-node scripts/gc-probe.mjs MATCH_ID
+node scripts/gc-probe.mjs MATCH_ID PLAYER_STEAM_ID
 ```
 
 Replace MATCH_ID with a recent known event match ID that can be viewed by the operator. The script generates a local QR login challenge; approve only the request you initiated in the official Steam app. Never send the QR, token, passwords or raw response to anyone. The session is transient in process memory, no refresh token is written by our script. The diagnostic requests only one match; it signs off and times out after three minutes. Steam network policies and account restrictions may prevent login or access. Do not bypass restrictions.
@@ -34,3 +34,6 @@ If locator-found, validate an authorized download from Valve's replay service, b
 - https://github.com/odota/core
 
 CI exercises synthetic protobuf fixtures and syntax only. Live Steam login and replay locator have not been verified.
+
+## End-to-end operator validation
+With the second argument (the consenting player's Steam ID), the probe attempts one HTTPS download from the fixed Valve replay CDN host derived from the validated GC locator. Redirects are rejected. Download and decompressed output are capped at 256 MB; Zstandard and BZip2 are detected by magic bytes. The existing parser independently verifies player, event and match identity. The process prints only a sanitized scorecard (status event-data-verified); compare it to the game's result screen. No player IDs, raw replay, locator or authentication token are printed or uploaded. If the endpoint does not offer HTTPS, this diagnostic reports failure rather than falling back silently. Locator success alone is not replay success. Live authorization and download are still untested. This is an operator-only one-time diagnostic, not a player-facing setup step or persistent service.

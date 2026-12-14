@@ -27,7 +27,7 @@ function fields(input){
 const first=(m,f)=>m.get(f)?.[0];
 const int=(m,f)=>typeof first(m,f)==='bigint'?Number(first(m,f)):null;
 const text=(m,f)=>typeof first(m,f)==='bigint'?String(first(m,f)):null;
-export function inspectMatchResponse(payload,expected){
+export function inspectMatchResponse(payload,expected,onLocator=null){
  const response=fields(payload),result=int(response,1),raw=first(response,2);
  if(result!==1||!Buffer.isBuffer(raw))return {status:'unavailable',result};
  const m=fields(raw);if(text(m,6)!==String(expected))return {status:'identity-mismatch'};
@@ -35,6 +35,7 @@ export function inspectMatchResponse(payload,expected){
  if(mode!==19||lobby!==12||playerCount!==4)return {status:'not-event',mode,lobby,playerCount};
  const cluster=int(m,10),salt=int(m,13),state=int(m,34);
  const locator=Number.isInteger(cluster)&&cluster>0&&cluster<=9999&&Number.isInteger(salt)&&salt>0&&(state===null||state===0);
+ if(locator&&typeof onLocator==='function')onLocator({matchId:String(expected),cluster,salt});
  // Never return salt, URL, raw GC payload, private metadata key or other player IDs.
  return {status:locator?'locator-found':'locator-unavailable',mode,lobby,playerCount,replayState:state,clusterPresent:cluster!==null,saltPresent:salt!==null,locator:!!locator};
 }
