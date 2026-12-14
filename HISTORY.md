@@ -91,3 +91,5 @@
 - PR #15 merged at b0a7286fa14c7dd4705320a6e105edf364980ad5 after combined audit/browser CI passed. Main retains GC, adaptive sync and Party tests. Original #14 superseded. Production V20/Worker validation pending.
 
 - Owner reported repeated Complete details clicks, with 56/71 details and live ten-record capability. PR #16 adds continuous bounded pass, resume on return/reload, and clear incomplete status. Pending CI/merge. Exact interruption cause unverified.
+
+- Expanded PR #16 into V20.1 one-click dashboard, daily calendar, expandable match cards, hidden maintenance, measured-only stats and non-destructive Steam team lineup backfill. Corrected browser fixture selector. Final head CI pending browser at checkpoint; owner authorized merge after checks. Exact event data source not yet validated.
