@@ -70,8 +70,8 @@ export async function privateRoute(request,env){
    let size=0,raw='';const decoder=new TextDecoder();
    try{for(;;){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>4096)return json({error:'Invalid request'},400);raw+=decoder.decode(value,{stream:true})}raw+=decoder.decode()}finally{try{await reader.cancel()}catch{}reader.releaseLock()}
    let data;try{data=JSON.parse(raw)}catch{return json({error:'Invalid request'},400)}
-   if(!data||!Array.isArray(data.players)||data.players.length!==2||!data.players.every(validAccount)||new Set(data.players).size!==2||!Array.isArray(data.matches)||!data.matches.length||data.matches.length>20||!data.matches.every(validMetadataId)||new Set(data.matches).size!==data.matches.length)return json({error:'Invalid comparison'},400);
-   return json(await privateRPC(env,'party-compare',{token,players:data.players,matches:data.matches}));
+   if(!data||!Array.isArray(data.players)||(data.group===true?(data.players.length<2||data.players.length>10||!data.players.includes(member.account)):data.players.length!==2)||!data.players.every(validAccount)||new Set(data.players).size!==data.players.length||!Array.isArray(data.matches)||!data.matches.length||data.matches.length>20||!data.matches.every(validMetadataId)||new Set(data.matches).size!==data.matches.length)return json({error:'Invalid comparison'},400);
+   return json(await privateRPC(env,'party-compare',{token,players:data.players,matches:data.matches,group:data.group===true}));
   }
   if(path==='/admin'){
    if(!member.admin)return json({error:'Forbidden'},403);
