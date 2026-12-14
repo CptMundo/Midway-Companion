@@ -95,7 +95,7 @@ try{
  assert.equal(await page.locator('.pt-kpi').nth(3).locator('b').textContent(),'100.0%');
  assert.ok((await page.locator('[data-pt-day="2026-12-04"]').textContent()).includes('100.0% WR'));
  await page.reload({waitUntil:'domcontentloaded'});
- await page.locator('[data-pt-delete]').first().waitFor();
+ await page.locator('[data-pt-match]').first().waitFor();
  assert.equal(await page.locator('[data-pt-delete]').count(),2);
  // Mock a configured history provider; never call Steam or use real account data in CI.
  const configuredEndpoint=await page.evaluate(()=>window.MidwayHistoryEndpoint);
