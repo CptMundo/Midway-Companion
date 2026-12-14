@@ -42,3 +42,5 @@
 - Faster bounded sync: separate rate budgets, 22s Steam and 16s metadata spacing, retain 429 backoff; confirm actual latency and coverage in deployed beta.
 
 - Unified Resync: remove redundant advanced-stat switch; one user-initiated sync covers all available public match data, preserving disclosure, backend capability and pacing.
+
+- Hosted metadata troubleshooting: native response streaming and stage-specific error codes, validated HTTPS-to-HTTP transport fallback, retest known match after deployment.
