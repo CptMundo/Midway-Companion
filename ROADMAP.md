@@ -85,3 +85,6 @@
 
 ## Event scorecard validation
 - PR #17 pending: operator-only authenticated locator plus bounded download/parser proof; label Most deaths. Verify CI then test one real recent public event match with authorized operator. HTTPS CDN support and event availability remain uncertain. No player replay requirement; hosted automated enrichment only after positive live proof.
+
+## Souvenir library UX
+- PR #18 pending: compact matching catalog, explicit rarity tiles, compatible hero chips, EN/PT labels, preserved collection. Verify combined checks before merge. PR #17 passed offline CI; actual operator replay access remains unverified.
