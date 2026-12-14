@@ -13,12 +13,14 @@ export function accountId(input){
 const id=x=>String(x??'');
 const integer=x=>Number.isSafeInteger(x)&&x>=0?x:null;
 function matchId(x){const s=id(x);return /^\d{1,20}$/.test(s)?s:null;}
+// Hero names only; do not expose other players' account IDs.
+const teamHeroes=m=>m.players.map(p=>HEROES[p.hero_id]??null);
 export function normalizeMatch(m,account){
  if(m.game_mode!==19||m.lobby_type!==12||!Number.isFinite(m.start_time)||m.start_time<EVENT_START)return null;
  if(!Array.isArray(m.players)||m.players.length!==4)return null;
  const p=m.players.find(x=>id(x.account_id)===account);if(!p||!matchId(m.match_id)||!HEROES[p.hero_id])return null;
  const team=integer(p.player_slot),win=typeof m.radiant_win==='boolean'&&team!==null&&team<=255?(m.radiant_win===(team<128)?'win':'loss'):'unknown';
- return {matchId:matchId(m.match_id),sequence:matchId(m.match_seq_num),date:new Date(m.start_time*1000).toISOString(),hero:HEROES[p.hero_id],heroId:p.hero_id,result:win,duration:integer(m.duration),deaths:integer(p.deaths),itemIds:Array.from({length:6},(_,i)=>integer(p['item_'+i])).filter(x=>x!==null&&x>0),difficulty:null,souvenirs:null,augments:null,source:'steam-sequence',classification:'event-19-lobby-12-four-player',resultBasis:win==='unknown'?null:'team win flag'};
+ return {matchId:matchId(m.match_id),sequence:matchId(m.match_seq_num),date:new Date(m.start_time*1000).toISOString(),hero:HEROES[p.hero_id],heroId:p.hero_id,teamHeroes:teamHeroes(m),result:win,duration:integer(m.duration),deaths:integer(p.deaths),itemIds:Array.from({length:6},(_,i)=>integer(p['item_'+i])).filter(x=>x!==null&&x>0),difficulty:null,souvenirs:null,augments:null,source:'steam-sequence',classification:'event-19-lobby-12-four-player',resultBasis:win==='unknown'?null:'team win flag'};
 }
 // GetMatchHistory is already sufficient for a provisional event record.
 // Its game_mode filter is supplied by the caller, not necessarily echoed in each row.
@@ -27,7 +29,7 @@ export function normalizeHistory(m,account){
  if(m.game_mode!==undefined&&m.game_mode!==19)return null;
  const p=m.players.find(x=>id(x.account_id)===account);
  if(!p||!matchId(m.match_id)||!HEROES[p.hero_id])return null;
- return {matchId:matchId(m.match_id),sequence:matchId(m.match_seq_num),date:new Date(m.start_time*1000).toISOString(),hero:HEROES[p.hero_id],heroId:p.hero_id,result:'unknown',duration:null,deaths:null,itemIds:[],difficulty:null,souvenirs:null,augments:null,source:'steam-history',classification:'event-history-lobby-12-four-player',resultBasis:null};
+ return {matchId:matchId(m.match_id),sequence:matchId(m.match_seq_num),date:new Date(m.start_time*1000).toISOString(),hero:HEROES[p.hero_id],heroId:p.hero_id,teamHeroes:teamHeroes(m),result:'unknown',duration:null,deaths:null,itemIds:[],difficulty:null,souvenirs:null,augments:null,source:'steam-history',classification:'event-history-lobby-12-four-player',resultBasis:null};
 }
 class SteamRequestError extends Error{
  constructor(stage,reason){super('Steam '+stage+': '+reason);this.name='SteamRequestError';this.stage=stage;this.reason=reason;}
@@ -88,14 +90,14 @@ export async function syncSteam({account,apiKey,cursor=null,known=[],details=nul
  if(!Array.isArray(history.matches))throw new SteamRequestError('history','missing-matches');
  const candidates=history.matches;
  if(!candidates.length)warnings.push('No event candidates returned. This does not prove you have no Midway runs; the history endpoint may omit event matches.');
- const runs=[];let inspected=0,last=null,cutoff=false,detailUnavailable=false,eligible=0,enriched=0;
+ const runs=[],teamUpdates=[];let inspected=0,last=null,cutoff=false,detailUnavailable=false,eligible=0,enriched=0;
  for(const m of candidates){
   const mid=matchId(m.match_id);if(!mid)continue;
   last=mid;
   if(Number.isFinite(m.start_time)&&m.start_time<EVENT_START){cutoff=true;break;}
   const basic=normalizeHistory(m,account);if(!basic)continue;
   eligible++;
-  if(seen.has(mid))continue;
+  if(seen.has(mid)){if(basic.teamHeroes.some(Boolean))teamUpdates.push({matchId:mid,hero:basic.hero,teamHeroes:basic.teamHeroes});continue;}
   let run=basic;
   if(basic.sequence&&inspected<maxLookups&&!detailUnavailable){
    inspected++;
@@ -110,5 +112,5 @@ export async function syncSteam({account,apiKey,cursor=null,known=[],details=nul
   runs.push(run);seen.add(mid);
  }
  const nextCursor=!cutoff&&last&&Number(history.results_remaining)>0&&BigInt(last)>1n?(BigInt(last)-1n).toString():null;
- return {schema:'midway-steam-runs-v1',accountId:account,checkedAt:new Date().toISOString(),runs,nextCursor,maxDetailBatch:MAX_DETAIL_BATCH,discovered:candidates.length,eligible,enriched,inspected,calls,warnings,coverage:'partial; event candidates filtered by date, lobby, four players and account; basic records may lack details'};
+ return {schema:'midway-steam-runs-v1',accountId:account,checkedAt:new Date().toISOString(),runs,teamUpdates,nextCursor,maxDetailBatch:MAX_DETAIL_BATCH,discovered:candidates.length,eligible,enriched,inspected,calls,warnings,coverage:'partial; event candidates filtered by date, lobby, four players and account; basic records may lack details'};
 }

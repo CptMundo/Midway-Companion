@@ -25,7 +25,9 @@ try{
  await page.locator('#midwayLanguage').waitFor();
  assert.equal(await page.locator('html').getAttribute('lang'),'en');
  assert.ok(await page.locator('#steamTracker').getByText('Player Dashboard',{exact:true}).isVisible());
- assert.ok(await page.locator('#ptFirstImport').isVisible());
+ assert.ok(await page.locator('#ptSaveAccount').isVisible());
+ assert.equal(await page.locator('#ptAdvanced').evaluate(e=>e.open),false);
+ assert.equal(await page.locator('#replayImport').isVisible(),false);
  assert.equal(await page.locator('#heroDialog').evaluate(e=>e.open),false);
  assert.equal(await page.locator('#appNav button').first().getAttribute('id'),'navTracker');
  await page.locator('#navPlanner').click();
@@ -61,19 +63,29 @@ try{
  assert.equal(await page.locator('#steamSync').count(),0);
  await page.locator('#steamAccount').fill('12345');
  assert.ok(await page.locator('#ptSync').isEnabled());
- assert.equal(await page.locator('#ptSaveAccount').textContent(),'Save & sync history');
+ assert.equal(await page.locator('#ptSaveAccount').textContent(),'Import event matches');
  page.once('dialog',d=>d.dismiss());
  await page.locator('#ptSaveAccount').click();
  assert.ok((await page.locator('#ptStatus').textContent()).includes('sync was not enabled'));
- assert.ok(await page.locator('#ptDrop').isVisible());
+ assert.equal(await page.locator('#replayImport').isVisible(),false);
  const tracked=(matchId,hero,result,damage,difficulty,date)=>({matchId,hero,result,difficulty,date,duration:1200,itemIds:[],source:'midway-replay',classification:'dark-carnival-metadata',stats:{damage,healing:200,deaths:3},souvenirs:[],items:[],rounds:[]});
  const backup={schema:'midway-steam-runs-v1',accountId:'12345',runs:[tracked('100','Axe','win',500,2,'2026-12-04T12:00:00Z'),tracked('101','Lina','loss',700,3,'2026-12-05T12:00:00Z')]};
  const importFile=()=>page.locator('#steamFile').setInputFiles({name:'fixture.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(backup))});
  await importFile();
  await page.waitForFunction(()=>document.querySelectorAll('[data-pt-delete]').length===2);
  assert.equal(await page.locator('.pt-kpi').nth(0).locator('b').textContent(),'2');
- assert.equal(await page.locator('#ptDrop').count(),0);
- assert.ok(await page.locator('.pt-chart').isVisible());
+ assert.ok(await page.locator('#ptCalendar').isVisible());
+ assert.equal(await page.locator('.pt-chart').count(),0);
+ assert.ok((await page.locator('[data-pt-day="2026-12-04"]').textContent()).includes('100.0% WR'));
+ assert.ok((await page.locator('[data-pt-day="2026-12-05"]').textContent()).includes('0.0% WR'));
+ await page.locator('[data-pt-day="2026-12-04"]').click();
+ assert.equal(await page.locator('[data-pt-match]').count(),1);
+ assert.equal(await page.locator('[data-pt-match]').first().getAttribute('data-pt-match'),'100');
+ await page.locator('#ptClearDay').click();
+ assert.equal(await page.locator('[data-pt-match]').count(),2);
+ await page.locator('[data-pt-match="100"] > summary').click();
+ assert.ok(await page.locator('[data-pt-match="100"] .pt-run-detail').isVisible());
+ await page.locator('[data-pt-match="100"] > summary').click();
  assert.equal(await page.locator('.pt-kpi').nth(3).locator('b').textContent(),'50.0%');
  await importFile();
  await page.waitForFunction(()=>document.querySelector('#steamFile').value==='');
@@ -81,10 +93,9 @@ try{
  await page.locator('#ptHero').selectOption('Axe');
  assert.equal(await page.locator('[data-pt-delete]').count(),1);
  assert.equal(await page.locator('.pt-kpi').nth(3).locator('b').textContent(),'100.0%');
- await page.locator('#ptMetric').selectOption('winRate');
- assert.equal(await page.locator('.pt-chart circle').count(),1);
+ assert.ok((await page.locator('[data-pt-day="2026-12-04"]').textContent()).includes('100.0% WR'));
  await page.reload({waitUntil:'domcontentloaded'});
- await page.locator('[data-pt-delete]').first().waitFor();
+ await page.locator('[data-pt-match]').first().waitFor();
  assert.equal(await page.locator('[data-pt-delete]').count(),2);
  // Mock a configured history provider; never call Steam or use real account data in CI.
  const configuredEndpoint=await page.evaluate(()=>window.MidwayHistoryEndpoint);
@@ -96,9 +107,10 @@ try{
    await route.fulfill({status:200,contentType:'application/json',headers:{'Access-Control-Allow-Origin':'*'},body:JSON.stringify({schema:'midway-steam-runs-v1',mode:'details',accountId:'12345',checkedAt:new Date().toISOString(),runs:[{matchId:'103',sequence:'1003',hero:'Axe',result:'loss',date:'2026-12-07T12:00:00Z',duration:1000,deaths:4,itemIds:[30],source:'steam-sequence',classification:'event-19-lobby-12-four-player'}],attempted:['103'],warnings:[]})});return;
   }
 
-  await route.fulfill({status:200,contentType:'application/json',headers:{'Access-Control-Allow-Origin':'*'},body:JSON.stringify({schema:'midway-steam-runs-v1',accountId:'12345',checkedAt:new Date().toISOString(),runs:[{matchId:'102',hero:'Axe',result:'win',difficulty:null,date:'2026-12-06T12:00:00Z',duration:1200,deaths:2,itemIds:[],source:'steam-sequence',classification:'event-19-lobby-12-four-player'},{matchId:'103',sequence:'1003',hero:'Axe',result:'unknown',difficulty:null,date:'2026-12-07T12:00:00Z',duration:null,deaths:null,itemIds:[],source:'steam-history',classification:'event-history-lobby-12-four-player'},{matchId:'100',hero:'Axe',result:'unknown',date:'2026-12-04T12:00:00Z',itemIds:[],source:'steam-history',classification:'event-history-lobby-12-four-player'}],nextCursor:'99',warnings:[]})});
+  await route.fulfill({status:200,contentType:'application/json',headers:{'Access-Control-Allow-Origin':'*'},body:JSON.stringify({schema:'midway-steam-runs-v1',accountId:'12345',checkedAt:new Date().toISOString(),runs:[{matchId:'102',hero:'Axe',result:'win',difficulty:null,date:'2026-12-06T12:00:00Z',duration:1200,deaths:2,itemIds:[],source:'steam-sequence',classification:'event-19-lobby-12-four-player'},{matchId:'103',sequence:'1003',hero:'Axe',result:'unknown',difficulty:null,date:'2026-12-07T12:00:00Z',duration:null,deaths:null,itemIds:[],source:'steam-history',classification:'event-history-lobby-12-four-player'},{matchId:'100',hero:'Axe',result:'unknown',date:'2026-12-04T12:00:00Z',itemIds:[],source:'steam-history',classification:'event-history-lobby-12-four-player'}],nextCursor:'99',teamUpdates:[{matchId:'100',hero:'Axe',teamHeroes:['Axe','Lina','Sniper','Mars']}],warnings:[]})});
  });
  page.once('dialog',d=>d.accept());
+ await page.locator('#ptAdvanced summary').click();
  await page.locator('#ptSync').click();
  await page.waitForFunction(()=>document.querySelectorAll('[data-pt-delete]').length===4);
  assert.equal(await page.locator('.pt-kpi').nth(0).locator('b').textContent(),'4');
@@ -108,6 +120,8 @@ try{
  assert.ok((await page.locator('#steamTracker').textContent()).includes('1 unknown results'));
  assert.equal(await page.locator('.pt-kpi').nth(3).locator('b').textContent(),'66.7%');
  assert.equal(await page.locator('#ptDetailCount').textContent(),'3/4');
+ const updatedRun=await page.evaluate(()=>JSON.parse(localStorage.getItem('midway-steam-tracker-v1')).profiles['12345'].runs.find(r=>r.matchId==='100'));
+ assert.equal(updatedRun.source,'midway-replay');assert.equal(updatedRun.stats.damage,500);assert.deepEqual(updatedRun.teamHeroes,['Axe','Lina','Sniper','Mars']);
  await page.locator('#ptEnrich').click();
  await page.waitForFunction(()=>document.querySelector('#ptDetailCount')?.textContent==='4/4');
  assert.equal(await page.locator('[data-pt-delete]').count(),4);
@@ -121,8 +135,9 @@ try{
  const basicRows=Array.from({length:5},(_,i)=>({matchId:String(200+i),sequence:String(1200+i),hero:'Axe',result:'unknown',date:'2026-12-08T12:00:00Z',itemIds:[],source:'steam-history',classification:'event-history-lobby-12-four-player'}));
  await page.locator('#steamFile').setInputFiles({name:'basic.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({schema:'midway-steam-runs-v1',accountId:'12345',runs:basicRows}))});
  await page.waitForFunction(()=>document.querySelector('#ptDetailCount')?.textContent==='4/9');
- assert.equal(await page.locator('#ptMetric').inputValue(),'runs');
- assert.equal(await page.locator('.pt-chart circle').count(),9);
+ assert.ok(await page.locator('#ptCalendar').isVisible());
+ assert.ok((await page.locator('[data-pt-day="2026-12-08"]').textContent()).includes('5'));
+ await page.locator('#ptAdvanced summary').click();
  assert.ok((await page.locator('.pt-kpi').nth(3).textContent()).includes('4/9 runs measured'));
  await page.unroute(configuredEndpoint);
  let batches=[];
@@ -241,6 +256,51 @@ try{
  assert.equal(fastRequests[3].details.length,2);
  assert.equal(await fast.locator('#ptDetailCount').textContent(),'12/12');
  await fast.close();
+ // All pending matches, including those previously checked without results, are queued.
+ // Hiding the page and reloading preserve the same consent and bounded pass.
+ const continuous=await browser.newPage({viewport:{width:1440,height:900}});
+ await continuous.route('**/*',route=>route.request().url().startsWith(url)||route.request().url().startsWith('data:')?route.continue():route.abort());
+ await continuous.goto(url,{waitUntil:'domcontentloaded'});
+ const continuousRows=Array.from({length:3},(_,i)=>basic(String(600+i),String(1600+i)));
+ await continuous.evaluate(runs=>localStorage.setItem('midway-steam-tracker-v1',JSON.stringify({account:'67891',profiles:{'67891':{runs,syncEnabled:true,fullSyncEnabled:true,detailAttempted:['600'],maxDetailBatch:10,lastSync:new Date().toISOString()}}})),continuousRows);
+ await continuous.reload({waitUntil:'domcontentloaded'});
+ await continuous.clock.install();
+ const continuousRequests=[];
+ await continuous.route(configuredEndpoint,async route=>{
+  const req=route.request().postDataJSON();continuousRequests.push(req);
+  assert.ok(req.details);
+  const completed=req.details.filter(d=>continuousRequests.length>1||d.matchId!=='600');
+  const response={schema:'midway-steam-runs-v1',accountId:'67891',maxDetailBatch:10,mode:'details',attempted:req.details.map(d=>d.matchId),retryable:null,warnings:[],runs:completed.map(d=>({...continuousRows.find(r=>r.matchId===d.matchId),result:'win',duration:900,deaths:2,source:'steam-sequence',classification:'event-19-lobby-12-four-player'}))};
+  await route.fulfill({status:200,contentType:'application/json',headers:{'Access-Control-Allow-Origin':'*'},body:JSON.stringify(response)});
+ });
+ continuous.once('dialog',d=>d.accept());
+ await continuous.locator('#ptAdvanced summary').click();
+ await continuous.locator('#ptAutoDetails').click();
+ await continuous.waitForFunction(()=>document.querySelector('#ptStatus')?.textContent.includes('Second pass'));
+ assert.equal(continuousRequests.length,1);assert.equal(continuousRequests[0].details.length,3);
+ assert.equal(await continuous.locator('#ptDetailCount').textContent(),'2/3');
+ await continuous.evaluate(()=>{Object.defineProperty(document,'hidden',{configurable:true,value:true});document.dispatchEvent(new Event('visibilitychange'));});
+ await continuous.clock.fastForward(130000);
+ assert.equal(continuousRequests.length,1);
+ assert.ok((await continuous.locator('#ptStatus').textContent()).includes('Resumes automatically'));
+ await continuous.evaluate(()=>{Object.defineProperty(document,'hidden',{configurable:true,value:false});document.dispatchEvent(new Event('visibilitychange'));});
+ await continuous.waitForFunction(()=>document.querySelector('#ptDetailCount')?.textContent==='3/3');
+ assert.equal(continuousRequests.length,2);
+ assert.equal(continuousRequests[1].details.length,1);
+ assert.equal(continuousRequests[1].details[0].matchId,'600');
+ assert.equal(await continuous.evaluate(()=>sessionStorage.getItem('midway-active-sync-v1')),null);
+ assert.equal(await continuous.locator('#ptAutoDetails').isEnabled(),false);
+ // Restore an interrupted checkpoint without prompting or repeating completed matches.
+ await continuous.evaluate(runs=>{
+  const key='midway-steam-tracker-v1',s=JSON.parse(localStorage.getItem(key)),p=s.profiles['67891'];
+  p.runs=runs;p.detailAttempted=[];p.lastSync=new Date().toISOString();localStorage.setItem(key,JSON.stringify(s));
+  sessionStorage.setItem('midway-active-sync-v1',JSON.stringify({account:'67891',full:false,phase:'details',pages:0,cursors:[],remaining:runs.map(r=>r.matchId),round:0,failures:0,backoff:0,lastRequestAt:0}));
+ },continuousRows);
+ await continuous.reload({waitUntil:'domcontentloaded'});
+ await continuous.waitForFunction(()=>document.querySelector('#ptDetailCount')?.textContent==='3/3');
+ assert.equal(continuousRequests.length,3);
+ assert.equal(await continuous.evaluate(()=>sessionStorage.getItem('midway-active-sync-v1')),null);
+ await continuous.close();
  // Party import is separate from the existing player's local history.
  const beforeParty=await page.evaluate(()=>localStorage.getItem('midway-steam-tracker-v1'));
  await page.locator('#navParty').click();
@@ -268,5 +328,7 @@ try{
  await mobile.goto(url,{waitUntil:'domcontentloaded'});
  await mobile.locator('#midwayLanguage').waitFor();
  assert.equal(await mobile.locator('html').getAttribute('lang'),'en');
+ assert.ok(await mobile.locator('#ptSaveAccount').isVisible());
+ assert.equal(await mobile.locator('#replayImport').isVisible(),false);
  console.log('Browser smoke checks passed: EN/PT persistence, invalid backup preservation, valid backup recovery, mobile load.');
 }finally{if(browser)await browser.close();await new Promise(resolve=>server.close(resolve))}
