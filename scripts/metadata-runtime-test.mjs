@@ -84,7 +84,7 @@ try{
  // Even with a configured secret, paid access stays OFF until the owner explicitly enables it.
  const first=await score(ownerToken,'4'.repeat(64));const firstBody=await first.json();assert.equal(firstBody.status,'decoded',JSON.stringify(firstBody));assert.deepEqual(requests,[{host:'api.opendota.com',auth:null},{host:'replay193.valve.net',auth:null}]);
  const same=await score(ownerToken,'4'.repeat(64));assert.equal((await same.json()).cached,true);assert.equal(requests.length,2);
- const compare=(token,players=[owner,member],matches=[String(publicMatch.match_id)],extra={})=>call('/api/party-compare',{method:'POST',headers:head(token,{'Content-Type':'application/json',...extra}),body:JSON.stringify({players,matches})});
+ const compare=(token,players=[owner,member],matches=[String(publicMatch.match_id)],extra={},group=false)=>call('/api/party-compare',{method:'POST',headers:head(token,{'Content-Type':'application/json',...extra}),body:JSON.stringify({players,matches,group})});
  assert.equal((await compare(null)).status,401);
  assert.equal((await compare(ownerToken,[owner,owner])).status,400);
  assert.equal((await compare(ownerToken,[owner,member],Array.from({length:21},(_,i)=>String(i+1)))).status,400);
@@ -94,6 +94,9 @@ try{
  assert.equal((await (await compare(memberToken)).json()).matches.length,1);
  assert.deepEqual((await (await compare(ownerToken,[owner,'777'])).json()).matches,[]);
  assert.deepEqual((await (await compare(ownerToken,[owner,member],['999999'])).json()).matches,[]);
+ const groupBoard=await compare(ownerToken,[owner,member,'777'],[String(publicMatch.match_id)],{},true);assert.equal(groupBoard.status,200);assert.deepEqual((await groupBoard.json()).matches[0].scores.map(s=>s.account),[owner,member]);
+ assert.equal((await compare(ownerToken,[member,'777'],[String(publicMatch.match_id)],{},true)).status,400);
+ assert.equal((await compare(ownerToken,[owner,...Array.from({length:10},(_,i)=>String(100+i))],[String(publicMatch.match_id)],{},true)).status,400);
  assert.equal(requests.length,2);
  assert.equal((await score(ownerToken,'5'.repeat(64))).status,429);
  assert.equal((await admin(ownerToken,{action:'settings',cap:'45001',enabled:'yes'})).status,503);
