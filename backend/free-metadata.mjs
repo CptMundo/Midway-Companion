@@ -67,7 +67,7 @@ export class FreeMetadataEngine{
     if(op==='party-compare'){
      const member=await a.info(data.token);
      if(!member)return new Response(null,{status:403});
-     if(!Array.isArray(data.players)||data.players.length!==2||!data.players.every(validAccount)||new Set(data.players).size!==2||!Array.isArray(data.matches)||!data.matches.length||data.matches.length>20||!data.matches.every(validMetadataId)||new Set(data.matches).size!==data.matches.length)return new Response(null,{status:400});
+     if(!Array.isArray(data.players)||(data.group===true?(data.players.length<2||data.players.length>10||!data.players.includes(member.account)):data.players.length!==2)||!data.players.every(validAccount)||new Set(data.players).size!==data.players.length||!Array.isArray(data.matches)||!data.matches.length||data.matches.length>20||!data.matches.every(validMetadataId)||new Set(data.matches).size!==data.matches.length)return new Response(null,{status:400});
      const metrics=['damage','healing','bossDamage','damageTaken','kills','deaths','goldEarned'];
      const result=[];
      for(const matchId of data.matches){
@@ -76,8 +76,10 @@ export class FreeMetadataEngine{
       let group;try{group=JSON.parse(row.payload)}catch{continue}
       const valid=id=>Object.hasOwn(group?.runs||{},id)&&group.runs[id]?.matchId===matchId&&group.runs[id]?.source==='midway-public-metadata'&&group.runs[id]?.metadataIntegrity==='provisional';
       // Requester must have their own decoded scorecard in this same public match.
-      if(group?.matchId!==matchId||!valid(member.account)||!data.players.every(valid))continue;
-      const scores=data.players.map(id=>{const r=group.runs[id],stats={};for(const k of metrics){const v=r.stats?.[k];if(Number.isFinite(v)&&v>=0)stats[k]=v}return {account:id,hero:typeof r.hero==='string'?r.hero.slice(0,100):'',stats}});
+      if(group?.matchId!==matchId||!valid(member.account))continue;
+      const selected=data.players.filter(valid);
+      if(data.group===true?selected.length<2:selected.length!==data.players.length)continue;
+      const scores=selected.map(id=>{const r=group.runs[id],stats={};for(const k of metrics){const v=r.stats?.[k];if(Number.isFinite(v)&&v>=0)stats[k]=v}return {account:id,hero:typeof r.hero==='string'?r.hero.slice(0,100):'',stats}});
       result.push({matchId,scores});
      }
      return send({matches:result});
