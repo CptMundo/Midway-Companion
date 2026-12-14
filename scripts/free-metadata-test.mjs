@@ -1,0 +1,20 @@
+import assert from 'node:assert/strict';
+import {reserveBudget,rateLimitUntil,FREE_LIMITS} from '../backend/free-metadata.mjs';
+import {getMetadata} from '../backend/metadata.mjs';
+const now=Date.UTC(2026,11,14,10,0,0);
+let s={};for(let i=0;i<2;i++){const r=reserveBudget(s,now,10);assert.equal(r.allowed,true);s=r.state}
+assert.equal(reserveBudget(s,now,1).allowed,false);assert.equal(reserveBudget(s,now+60000,1).allowed,true);
+assert.equal(reserveBudget({...s,dayUsed:FREE_LIMITS.day},now+60000,1).retryAt,Date.UTC(2026,11,15));
+assert.equal(reserveBudget({...s,monthUsed:FREE_LIMITS.month},now+60000,1).retryAt,Date.UTC(2027,0,1));
+assert.equal(reserveBudget({...s,until:now+3600000},now+60000,1).retryAt,now+3600000);
+assert.equal(rateLimitUntil(new Headers(),now),now+3600000);
+assert.equal(rateLimitUntil(new Headers({'Retry-After':'7200'}),now),now+7200000);
+assert.equal(rateLimitUntil(new Headers({'x-rate-limit-remaining-day':'0'}),now),Date.UTC(2026,11,15,0,1));
+const match={match_id:12345,game_mode:19,lobby_type:12,replay_url:'http://replay193.valve.net/570/12345_456.dem.bz2',players:[123,124,125,4294967295].map(account_id=>({account_id}))};
+const packed=Buffer.from('QlpoOTFBWSZTWehEjNoAAAmRgAACPyZW4CAAIp6mjRozRChppgACVFlmfbEnpwYyQzJVEwvxdyRThQkOhEjNoA==','base64');
+const data=new Map();let calls=0,parses=0;
+const options={matchId:'12345',base:'https://test.example',sharedCache:true,cache:{match:async k=>data.get(k.url)?.clone(),put:async(k,v)=>data.set(k.url,v.clone())},fetchImpl:async url=>{calls++;return url.includes('opendota')?new Response(JSON.stringify(match)):new Response(packed)},parse:(bytes,m,id)=>{parses++;return {matchId:'12345',source:'midway-public-metadata',stats:{damage:Number(id)}}}};
+const first=await getMetadata({...options,account:'123'});assert.equal(first.run.stats.damage,123);
+const second=await getMetadata({...options,account:'124'});assert.equal(second.run.stats.damage,124);assert.equal(second.cached,true);assert.equal(calls,2);assert.equal(parses,3);
+assert.equal((await getMetadata({...options,account:'999'})).status,'public-account-unavailable');assert.equal(calls,2);
+console.log('Free budget, cooldown, and shared per-match scorecard cache checks passed.');

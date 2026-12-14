@@ -50,3 +50,5 @@
 - Add actual workerd integration regression rather than only Node mocks; determine remaining hosted metadata error before redeploying.
 
 - workerd integration passed with mocked upstreams; temporary read-only remote dev probe to isolate actual network/body failure without production deployment.
+
+- Free-only metadata: global SQLite quota/circuit breaker and shared match cache, stop advanced sync when quota exhausted. Await live validation and authorized free provider collaboration; no subscriptions.

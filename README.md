@@ -56,3 +56,5 @@ Public names and avatars are requested through Steam's official `ISteamUser/GetP
 - Faster sync uses separate Steam/metadata rate budgets and capability-gated 22s/16s request intervals, with existing throttling and backoff. No change to public metadata provenance.
 
 - One Resync action retrieves history, Steam details and available advanced event data. No separate enable/disable control; first-time sync disclosure includes OpenDota and provisional HTTP metadata. Previously disabled advanced stats are activated on deliberate Resync, not silently on page load. Existing Worker feature gate, rate limits and Stop remain.
+
+- Free Metadata Engine: no paid key; global persistent SQLite cache of public scorecards (24h, bounded) and conservative UTC quotas, circuit breaker on 429, no scraping or IP rotation. Workers Free only; verify plan before deploy. No live coverage guarantee.
