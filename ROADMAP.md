@@ -62,3 +62,8 @@
 - Team Builder: unlocked hero inputs, role coverage, source-backed and sample-aware suggestions.
 - Build analytics, personal records/progression and post-match round/build detail depend on verified event data; avoid invented statistics.
 - Design rework: game-themed dashboard, compact profile header, simplified navigation, collapsible advanced sync/tools, meaningful time-series and responsive layouts. Keep existing storage and functions.
+
+## V20 approved — implementation started
+- PR #14 pending: Midnight Carnival shell and Party Hub MVP, opt-in local snapshots, shared matches, measured leaderboards, team suggestions, builds and records. See V20_PLAN.md on friends-first-v20 branch.
+- Next: integrate/test PRs #12/#13/#14 with overlap reconciliation; verify Worker, Pages and real browser/friend profiles. Complete actual GC locator/download proof before remote replay retrieval.
+- Iterate redesign per screen, advanced post-match analysis and achievement mapping; evaluate group snapshot refresh with consent, do not promise full event data.
