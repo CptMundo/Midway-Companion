@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
 import {PrivateAccess,randomToken,hash,today,PAID_MAX,MIN_SYNC} from '../backend/private-auth.mjs';
+import {FreeMetadataEngine} from '../backend/free-metadata.mjs';
 const db=new DatabaseSync(':memory:'),sql={exec(q,...p){const st=db.prepare(q);if(/^\s*SELECT/i.test(q)){const rows=st.all(...p);return {toArray:()=>rows,one:()=>rows[0]}}st.run(...p);return {toArray:()=>[]}}};
 const ctx={storage:{sql,transactionSync(fn){db.exec('BEGIN IMMEDIATE');try{const r=fn();db.exec('COMMIT');return r}catch(e){db.exec('ROLLBACK');throw e}}}};
 const env={PRIVATE_BETA:'1',PRIVATE_ADMIN_ID:'123',OPENDOTA_API_KEY:'fake-key-only'};
@@ -24,5 +25,29 @@ try{
  env.OPENDOTA_API_KEY='new-fake-key';assert.equal(a.paidReady(await a.keyHash()),false);
  assert.equal(a.paidUsed(now),PAID_MAX);
  await a.logout(token);assert.equal(a.active('123',h,run),false);
+ // The probe cannot use paid access unless the owner explicitly enables it.
+ now+=86400000*33;
+ const ownerToken=randomToken(),friendToken=randomToken();
+ sql.exec('INSERT INTO sessions VALUES(?,?,?)',await hash(ownerToken),'123',now+86400000);
+ sql.exec('INSERT INTO sessions VALUES(?,?,?)',await hash(friendToken),'200',now+86400000);
+ const engine=new FreeMetadataEngine(ctx,env);
+ const probe=token=>engine.fetch(new Request('https://metadata.internal/private/test',{method:'POST',body:JSON.stringify({token,matchId:'12345'})}));
+ assert.equal((await probe(friendToken)).status,403);
+ assert.equal((await (await probe(ownerToken)).json()).status,'paid-disabled');
+ assert.equal((await a.info(ownerToken)).syncs,0);
+ await a.admin(ownerToken,'settings',{cap:2,enabled:true});
+ // A free upstream cooldown must not block the independently protected paid test.
+ engine.cooldown(now+3600000,false);
+ const originalFetch=globalThis.fetch;let requests=0;
+ try{
+  globalThis.fetch=async (url,opts)=>{requests++;assert.equal(new URL(url).origin,'https://api.opendota.com');assert.equal(new Headers(opts.headers).get('Authorization'),'Bearer new-fake-key');return new Response(null,{status:429,headers:{'Retry-After':'1200'}})};
+  const out=await (await probe(ownerToken)).json();
+  assert.equal(out.status,'metadata-paused');assert.equal(out.reason,'provider-rate-limit');assert.equal(out.paidRequests,1);assert.equal(requests,1);
+  assert.equal((await a.info(ownerToken)).syncs,1);assert.equal(a.paidUsed(now),1);
+  assert.equal(engine.state(1).until,now+3600000);assert.equal(engine.state(2).until,now+1200000);
+  assert.equal((await (await probe(ownerToken)).json()).status,'test-denied');assert.equal(requests,1);
+  now+=MIN_SYNC;
+  const paused=await (await probe(ownerToken)).json();assert.equal(paused.status,'metadata-paused');assert.equal(paused.paidRequests,0);assert.equal(requests,1);
+ }finally{globalThis.fetch=originalFetch}
  console.log('SQLite quota checks: ten users, fifteen explicit Resyncs, 45000 rolling cap, key rotation and logout passed.');
 }finally{Date.now=original;db.close()}

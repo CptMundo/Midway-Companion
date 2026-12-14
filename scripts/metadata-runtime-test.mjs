@@ -27,7 +27,7 @@ try{
  const again=await mf.dispatchFetch('https://worker.example/api/steam-sync',{method:'POST',headers:{Origin:'https://cptmundo.github.io','Content-Type':'application/json','CF-Connecting-IP':'192.0.2.1'},body:JSON.stringify({account:String(account),metadataMatch:String(publicMatch.match_id)})});
  assert.equal((await again.json()).cached,true);assert.equal(calls.length,2);
  const requestMatch=async id=>(await (await mf.dispatchFetch('https://worker.example/api/steam-sync',{method:'POST',headers:{Origin:'https://cptmundo.github.io','Content-Type':'application/json','CF-Connecting-IP':'192.0.2.1'},body:JSON.stringify({account:String(account),metadataMatch:id})})).json());
- const limited=await requestMatch('1234567891');assert.equal(limited.status,'metadata-paused');assert.equal(limited.reason,'free-budget-paused');assert.ok(limited.retryAt>Date.now());assert.equal(calls.length,3);
+ const limited=await requestMatch('1234567891');assert.equal(limited.status,'metadata-paused');assert.equal(limited.reason,'provider-rate-limit');assert.ok(limited.retryAt>Date.now());assert.equal(calls.length,3);
  const paused=await requestMatch('1234567892');assert.equal(paused.status,'metadata-paused');assert.equal(paused.retryAt,limited.retryAt);assert.equal(calls.length,3);
  assert.equal((await requestMatch(String(publicMatch.match_id))).cached,true);assert.equal(calls.length,3);
  console.log('Actual workerd runtime: HTTP body, bzip2, scorecard and production handler passed with synthetic upstream responses.');
@@ -75,6 +75,8 @@ try{
  const {token:memberToken}=await auth(member);assert.ok(memberToken);
  assert.equal((await call('/admin',{headers:head(memberToken)})).status,403);
  assert.equal((await admin(memberToken,{action:'settings',cap:'45000',enabled:'yes'})).status,403);
+ assert.equal((await admin(memberToken,{action:'test',matchId:String(publicMatch.match_id)})).status,403);
+ const disabledProbe=await admin(ownerToken,{action:'test',matchId:String(publicMatch.match_id)});assert.equal(disabledProbe.status,200);assert.ok((await disabledProbe.text()).includes('paid-disabled'));assert.equal(requests.length,0);
  assert.equal((await call('/admin',{method:'POST',headers:{...head(ownerToken,{'Content-Type':'application/x-www-form-urlencoded'}),Origin:'https://evil.example'},body:'action=settings&cap=45000&enabled=yes'})).status,403);
  assert.equal((await score(memberToken,'2'.repeat(64),String(publicMatch.match_id),owner)).status,403);
  assert.equal((await score(ownerToken,'3'.repeat(64),String(publicMatch.match_id),owner,{Origin:'https://cptmundo.github.io'})).status,403);
@@ -87,8 +89,8 @@ try{
  assert.equal((await admin(ownerToken,{action:'settings',cap:'1',enabled:'yes'})).status,303);
  // One paid request is reserved before dispatch; next distinct match must not reach OpenDota.
  const paid=await score(ownerToken,'4'.repeat(64),'1234567893');assert.equal(paid.status,200);assert.equal(requests.length,3);assert.equal(requests[2].auth,'Bearer '+fakeKey);
- const cap=await score(ownerToken,'4'.repeat(64),'1234567894');const capBody=await cap.json();assert.equal(capBody.status,'metadata-paused',JSON.stringify(capBody));assert.equal(capBody.reason,'paid-budget-paused');assert.equal(requests.length,3);
- const dash=await call('/admin',{headers:head(ownerToken)});const text=await dash.text();assert.ok(text.includes('1 / 1 reserved paid calls'));assert.ok(!text.includes(fakeKey));
+ const cap=await score(ownerToken,'4'.repeat(64),'1234567894');const capBody=await cap.json();assert.equal(capBody.status,'metadata-paused',JSON.stringify(capBody));assert.equal(capBody.reason,'paid-protection');assert.equal(requests.length,3);
+ const dash=await call('/admin',{headers:head(ownerToken)});const text=await dash.text();assert.ok(text.includes('Reserved paid calls')&&text.includes('1 / 1'));assert.ok(!text.includes(fakeKey));
  assert.equal((await admin(ownerToken,{action:'settings',cap:'1'})).status,303);
  const freeAgain=await score(ownerToken,'4'.repeat(64),'1234567895');assert.equal(freeAgain.status,200);assert.equal(requests.length,4);assert.equal(requests[3].auth,null);
  assert.equal((await admin(ownerToken,{action:'remove',account:member})).status,303);
