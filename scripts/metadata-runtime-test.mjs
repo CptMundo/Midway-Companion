@@ -90,9 +90,14 @@ try{
  // One paid request is reserved before dispatch; next distinct match must not reach OpenDota.
  const paid=await score(ownerToken,'4'.repeat(64),'1234567893');assert.equal(paid.status,200);assert.equal(requests.length,3);assert.equal(requests[2].auth,'Bearer '+fakeKey);
  const cap=await score(ownerToken,'4'.repeat(64),'1234567894');const capBody=await cap.json();assert.equal(capBody.status,'metadata-paused',JSON.stringify(capBody));assert.equal(capBody.reason,'paid-protection');assert.equal(requests.length,3);
- const dash=await call('/admin',{headers:head(ownerToken)});const text=await dash.text();assert.ok(text.includes('Reserved paid calls')&&text.includes('1 / 1'));assert.ok(!text.includes(fakeKey));
+ // Three simultaneous score requests under the same grant cannot overspend even by one call.
+ const batch=(ids)=>call('/api/steam-sync',{method:'POST',headers:head(ownerToken,{'Content-Type':'application/json','X-Midway-Run':'4'.repeat(64)}),body:JSON.stringify({account:owner,metadataMatches:ids})});
+ assert.equal((await admin(ownerToken,{action:'settings',cap:'2',enabled:'yes'})).status,303);
+ const turbo=await (await batch(['1234567896','1234567897','1234567898'])).json();assert.equal(turbo.privateSync.metadataBatchSize,3);assert.equal(turbo.results.filter(x=>x.reason==='paid-protection').length,2);assert.equal(requests.length,4);assert.equal(requests[3].auth,'Bearer '+fakeKey);
+ assert.equal((await admin(ownerToken,{action:'settings',cap:'1',enabled:'yes'})).status,303);
+ const dash=await call('/admin',{headers:head(ownerToken)});const text=await dash.text();assert.ok(text.includes('Reserved paid calls')&&text.includes('2 / 1'));assert.ok(!text.includes(fakeKey));
  assert.equal((await admin(ownerToken,{action:'settings',cap:'1'})).status,303);
- const freeAgain=await score(ownerToken,'4'.repeat(64),'1234567895');assert.equal(freeAgain.status,200);assert.equal(requests.length,4);assert.equal(requests[3].auth,null);
+ const freeAgain=await score(ownerToken,'4'.repeat(64),'1234567895');assert.equal(freeAgain.status,200);assert.equal(requests.length,5);assert.equal(requests[4].auth,null);
  assert.equal((await admin(ownerToken,{action:'remove',account:member})).status,303);
  assert.equal((await score(memberToken,'6'.repeat(64),String(publicMatch.match_id),member)).status,403);
  const logout=await call('/auth/logout',{method:'POST',headers:head(ownerToken)});assert.equal(logout.status,303);
