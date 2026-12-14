@@ -13,9 +13,9 @@ assert.equal((await handle(req({account:'12345'}),{...env,SYNC_LIMITER:{limit:as
 assert.equal(called,1);
 assert.equal((await handle(req({account:'12345',details:[{matchId:'1',sequence:'bad'}]}),env,provider)).status,400);
 assert.equal((await handle(req({account:'12345',details:[{matchId:'1',sequence:'2'}],cursor:'99'}),env,provider)).status,400);
-assert.equal((await handle(req({account:'12345',details:Array.from({length:5},(_,i)=>({matchId:String(i+1),sequence:'2'}))}),env,provider)).status,400);
+assert.equal((await handle(req({account:'12345',details:Array.from({length:11},(_,i)=>({matchId:String(i+1),sequence:'2'}))}),env,provider)).status,400);
 const detailResponse=await handle(req({account:'12345',details:[{matchId:'1',sequence:'2'}]}),env,async params=>{
- assert.deepEqual(params.details,[{matchId:'1',sequence:'2'}]);assert.equal(params.maxLookups,4);return {mode:'details',runs:[]};
+ assert.deepEqual(params.details,[{matchId:'1',sequence:'2'}]);assert.equal(params.maxLookups,10);return {mode:'details',runs:[]};
 });
 assert.equal(detailResponse.status,200);assert.equal((await detailResponse.json()).mode,'details');
 console.log('Hosted history endpoint fixture checks passed. Steam live data not tested.');
