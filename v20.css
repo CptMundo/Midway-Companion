@@ -392,3 +392,48 @@ body.compact #planner #compactToggle{display:inline-flex!important;align-items:c
 #partyHub .peer-section .peer-top .peer-avatar{width:40px;height:40px}
 #partyHub .peer-section .peer-quick .party-tile{padding:12px;min-height:0}
 #partyHub .peer-section .peer-quick .party-tile>b{font-size:22px}
+
+/* Party Hub: social-first, readable rankings, no redundant stat boxes. */
+#partyHub .peer-heading{margin:4px 0 16px;padding:0;border:0}
+#partyHub .peer-heading h2{font-size:28px;margin:0}
+#partyHub .party-social-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+#partyHub .party-social-heading h3{font-size:19px;margin:0}
+#partyHub .party-social-summary{display:flex;gap:12px;flex-wrap:wrap;color:var(--muted);font-size:12px}
+#partyHub .party-social-summary b{color:#e9e1f6;font-size:14px}
+#partyHub .peer-section .peer-podium{grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:10px;margin:14px 0}
+#partyHub .peer-section .peer-top{display:grid;grid-template-columns:28px 48px minmax(0,1fr) auto;align-items:center;justify-items:start;gap:8px;text-align:left;padding:14px;border-radius:12px;background:#211f2e}
+#partyHub .peer-section .peer-top:first-child{background:linear-gradient(115deg,#332a29,#211f2e 65%);border-color:#917448}
+#partyHub .peer-top .peer-rank{grid-column:1;grid-row:1/3;align-self:center;font-weight:800}
+#partyHub .peer-section .peer-top .peer-avatar{grid-column:2;grid-row:1/3;width:44px;height:44px}
+#partyHub .peer-top>strong{grid-column:3;grid-row:1;line-height:1.25;font-size:13px}
+#partyHub .peer-top>span:not(.peer-avatar){grid-column:3;grid-row:2;font-size:11px;color:var(--muted)}
+#partyHub .peer-top>b{grid-column:4;grid-row:1/3;align-self:center;font-size:13px;white-space:nowrap}
+#partyHub .party-teammate-details>summary{cursor:pointer;color:#c9b8f4;font-size:12px;font-weight:650;padding:4px 0}
+#partyHub .party-teammate-details[open]>summary{margin-bottom:12px}
+#partyHub .party-leaderboard>.topline h3{font-size:22px}
+#partyHub .party-member-strip{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+#partyHub .party-member-chip{flex:0 1 auto;border:0;background:#272333;border-radius:999px;padding:4px 10px 4px 4px;gap:6px}
+#partyHub .party-member-chip>.peer-avatar{width:27px;height:27px;flex-basis:27px;font-size:10px}
+#partyHub .party-member-chip>b{font-size:12px;max-width:180px}
+#partyHub .party-ranking-coverage{font-size:11px;gap:8px 14px;margin:8px 0 16px}
+#partyHub .party-awards{grid-template-columns:repeat(12,minmax(0,1fr));gap:10px}
+#partyHub .party-award{grid-column:span 3;padding:14px;gap:10px;background:#211e2d;border-color:#443950}
+#partyHub .party-award:nth-child(n+5){grid-column:span 4}
+#partyHub .party-award-head{gap:8px;min-height:40px}
+#partyHub .party-award-head h3{font-size:14px}
+#partyHub .party-award-icon{width:32px;height:32px;flex-basis:32px;font-size:18px}
+#partyHub .party-award-podium{display:flex;flex-direction:column;gap:4px;align-items:stretch;justify-content:flex-start}
+#partyHub .party-podium-place{display:grid;grid-template-columns:20px 30px minmax(0,1fr) auto;align-items:center;justify-items:start;text-align:left;gap:7px;min-height:44px;padding:6px 7px;border:1px solid transparent;border-radius:8px;background:none}
+#partyHub .party-podium-place.rank-1{min-height:54px;background:linear-gradient(110deg,#3b2e29,#2a2531);border-color:#846940}
+#partyHub .party-podium-place.rank-2,#partyHub .party-podium-place.rank-3{min-height:44px;background:none;border-color:transparent}
+#partyHub .party-podium-place .peer-avatar,#partyHub .party-podium-place.rank-1 .peer-avatar{width:30px;height:30px;flex-basis:30px;font-size:10px}
+#partyHub .party-podium-place .party-medal{min-width:19px;padding:3px;font-size:10px;border-radius:5px}
+#partyHub .party-podium-name{font-size:12px;min-width:0}
+#partyHub .party-podium-place strong{font-size:14px;white-space:nowrap;line-height:1.15;color:#e8e0f0}
+#partyHub .party-podium-place.rank-1 strong{color:#f0cc8f;font-size:17px}
+#partyHub .party-rank-more{font-size:11px;color:var(--muted)}
+#partyHub .party-rank-more summary{cursor:pointer;color:#c9b8f4}
+#partyHub .party-rank-row{grid-template-columns:20px 24px minmax(0,1fr) auto}
+@media(max-width:1350px){#partyHub .party-award{grid-column:span 4}#partyHub .party-award:nth-child(n+4){grid-column:span 6}}
+@media(max-width:1050px){#partyHub .party-award,#partyHub .party-award:nth-child(n+4){grid-column:span 6}#partyHub .party-award:last-child{grid-column:span 12}}
+@media(max-width:650px){#partyHub .party-award,#partyHub .party-award:nth-child(n+4){grid-column:span 12}#partyHub .party-awards{gap:8px}#partyHub .peer-section .peer-top{grid-template-columns:22px 44px minmax(0,1fr) auto;padding:10px}#partyHub .party-podium-place strong{font-size:15px}}

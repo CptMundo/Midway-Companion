@@ -85,3 +85,5 @@ Public names and avatars are requested through Steam's official `ISteamUser/GetP
 - Direct navigation and independent Antique Index with shared ownership tracking. Party head-to-head compares matching public scorecards from the private server cache, with coverage and paired averages, without additional OpenDota calls. Existing cache retention and public-data limitations apply.
 
 - Party Awards: automatic group podiums for seven measured performance metrics, with individual coverage, shared ranks for ties, and compact teammate history. Up to 10 frequent party members and 200 recent common matches, cache-only in the private portal.
+
+- Party Hub displays Most played with first, compact awards with clean ranked rows, and all available shared history (no 200-match cut-off). Rankings use cached measured data; unavailable data is excluded and overall coverage remains visible.
