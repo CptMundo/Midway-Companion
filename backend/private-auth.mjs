@@ -79,7 +79,7 @@ export class PrivateAccess{
   const h=await hash(token);
   return this.ctx.storage.transactionSync(()=>{const now=Date.now(),m=this.authHash(h,now);if(!m||m.account!==account)return {ok:false,code:403,reason:'Account not authorized'};
    const g=this.sql.exec('SELECT session,run,expires,steps FROM sync_grants WHERE account=?',account).toArray()[0];
-   if(g&&g.session===h&&g.run===run){if(g.expires<=now||g.steps>=MAX_STEPS)return {ok:false,code:409,reason:'Resync expired; start a new one'};this.sql.exec('UPDATE sync_grants SET steps=steps+1 WHERE account=?',account);return {ok:true,session:h}}
+   if(g&&g.session===h&&g.run===run){if(g.expires<=now||g.steps>=MAX_STEPS)return {ok:false,code:409,reason:'Resync expired; start a new one'};this.sql.exec('UPDATE sync_grants SET steps=steps+1 WHERE account=?',account);return {ok:true,session:h,used:this.sql.exec('SELECT count FROM sync_daily WHERE account=? AND day=?',account,today(now)).toArray()[0]?.count||0,limit:m.daily}}
    const day=today(now),row=this.sql.exec('SELECT count,last FROM sync_daily WHERE account=? AND day=?',account,day).toArray()[0];
    // Cooldown crosses midnight; use yesterday's last request as well.
    const last=this.sql.exec('SELECT MAX(last) AS last FROM sync_daily WHERE account=?',account).one().last||0;
@@ -87,7 +87,7 @@ export class PrivateAccess{
    if(now-last<MIN_SYNC)return {ok:false,code:429,reason:'Wait five minutes between Resyncs'};
    this.sql.exec('INSERT INTO sync_daily VALUES(?,?,1,?) ON CONFLICT(account,day) DO UPDATE SET count=count+1,last=excluded.last',account,day,now);
    this.sql.exec('INSERT INTO sync_grants VALUES(?,?,?,?,1) ON CONFLICT(account) DO UPDATE SET session=excluded.session,run=excluded.run,expires=excluded.expires,steps=1',account,h,run,now+2*HOUR);
-   return {ok:true,session:h};
+   return {ok:true,session:h,used:(row?.count||0)+1,limit:m.daily};
   });
  }
  active(account,session,run,now=Date.now()){return this.authHash(session,now)?.account===account&&!!this.sql.exec('SELECT account FROM sync_grants WHERE account=? AND session=? AND run=? AND expires>?',account,session,run,now).toArray().length}
