@@ -4,7 +4,9 @@ const SESSION='__Host-midway_session',STATE='__Host-midway_state';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const SEC={'Cache-Control':'no-store','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY','Strict-Transport-Security':'max-age=31536000','Permissions-Policy':'camera=(), microphone=(), geolocation=()','Cross-Origin-Opener-Policy':'same-origin'};
 const STRICT="default-src 'none'; style-src 'unsafe-inline'; img-src https://steamcommunity.com https://community.cloudflare.steamstatic.com; form-action 'self'; base-uri 'none'; frame-ancestors 'none'";
-const APP="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data:; connect-src 'self'; font-src 'self' data:; form-action 'self'; base-uri 'none'; frame-ancestors 'none'";
+const APP="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data:; connect-src 'self'; font-src 'self' data:; form-action 'self'; base-uri 'none'; frame-ancestors 'none'";
+const HANDLERS=["retryIcon(this)","this.style.visibility='hidden'","this.replaceWith(Object.assign(document.createElement('span'),{className:'souv-icon souv-placeholder',textContent:document.documentElement.lang==='pt-PT'?'Sem ícone':'No icon'}))"];
+export async function appCSP(html){const scripts=[...html.matchAll(/<script>([\s\S]*?)<\/script>/gi)].map(m=>m[1].replace(/\r\n?/g,'\n'));if(scripts.length!==2)throw Error('asset-script-mismatch');const hashes=await Promise.all([...scripts,...HANDLERS].map(async s=>"'sha256-"+btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s)))))+"'"));return APP.replace("script-src 'self'","script-src 'self' 'unsafe-hashes' "+hashes.join(' '))}
 const cookie=(name,value,age)=>name+'='+value+'; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age='+age;
 function readCookie(req,name){const a=(req.headers.get('Cookie')||'').split(';').map(x=>x.trim()).filter(x=>x.startsWith(name+'='));const v=a.length===1?a[0].slice(name.length+1):'';return validToken(v)?v:''}
 export const sessionToken=req=>readCookie(req,SESSION);
@@ -52,7 +54,7 @@ export async function privateRoute(request,env){
    if(request.method==='GET'){const d=await privateRPC(env,'admin',{token,action:'view'});return adminPage(member,d)}
    if(request.method==='POST'){
     if(!request.headers.get('Content-Type')?.startsWith('application/x-www-form-urlencoded'))return json({error:'Invalid form'},400);
-    const raw=await request.text();if(raw.length>4096)return json({error:'Invalid form'},400);const f=new URLSearchParams(raw),action=f.get('action');
+    const reader=request.body?.getReader();if(!reader)return json({error:'Invalid form'},400);let raw='',size=0;const decoder=new TextDecoder();try{for(;;){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>4096)return json({error:'Invalid form'},400);raw+=decoder.decode(value,{stream:true})}raw+=decoder.decode()}finally{try{await reader.cancel()}catch{}reader.releaseLock()}const f=new URLSearchParams(raw),action=f.get('action');
     await privateRPC(env,'admin',{token,action,data:{account:f.get('account'),label:f.get('label'),daily:f.get('daily'),cap:f.get('cap'),enabled:f.get('enabled')==='yes'}});return redirect('/admin');
    }
    return json({error:'Method not allowed'},405);
@@ -64,9 +66,11 @@ export async function privateRoute(request,env){
     return new Response(script,{headers:headers('text/javascript; charset=utf-8',APP)});
    }
    // Fixed project-controlled asset origin, no cookies or credentials forwarded, no redirects.
-   const r=await globalThis.fetch(PUBLIC+file,{redirect:'manual',signal:AbortSignal.timeout(10000)});
+   const ref=env.PRIVATE_ASSET_REF;if(typeof ref!=='string'||! /^[a-f0-9]{40}$/.test(ref))return json({error:'Private release not pinned'},503);
+   const r=await globalThis.fetch('https://raw.githubusercontent.com/CptMundo/Midway-Companion/'+ref+'/'+file,{redirect:'manual',signal:AbortSignal.timeout(10000)});
    if(!r.ok)return json({error:'App asset unavailable'},502);
    const types={html:'text/html; charset=utf-8',js:'text/javascript; charset=utf-8',css:'text/css; charset=utf-8',svg:'image/svg+xml',json:'application/json'};
+   if(file==='index.html'){const html=await r.text();if(html.length>2000000)throw Error('asset-too-large');return new Response(html,{headers:headers(types.html,await appCSP(html))})}
    return new Response(r.body,{headers:headers(types[file.split('.').at(-1)]||'application/octet-stream',APP)});
   }
   return json({error:'Not found'},404);

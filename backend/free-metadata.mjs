@@ -71,8 +71,10 @@ export class FreeMetadataEngine{
      const r=this.reserve(opts.method==='POST'?10:1,paid,account,session,run);
      if(!r.allowed){retryAt=r.retryAt;throw Error('free-budget-paused')}
      // The secret is attached only after atomic quota reservation to the fixed HTTPS API origin.
-     if(paid)u.searchParams.set('api_key',this.env.OPENDOTA_API_KEY.trim());
-     const response=await globalThis.fetch(u.href,opts);
+     const headers=new Headers(opts.headers);
+     if(paid)headers.set('Authorization','Bearer '+this.env.OPENDOTA_API_KEY.trim());
+     const response=await globalThis.fetch(u.href,{...opts,headers});
+     if(paid&&[401,403].includes(response.status)){this.access.disablePaid();}
      if(response.status===429){retryAt=rateLimitUntil(response.headers,Date.now());this.cooldown(retryAt,paid)}
      return response;
     }

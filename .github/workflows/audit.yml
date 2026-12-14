@@ -31,6 +31,8 @@ jobs:
       - run: node --check scripts/metadata-probe.mjs
       - run: node scripts/metadata-worker-test.mjs
       - run: node scripts/free-metadata-test.mjs
+      - run: node scripts/private-auth-test.mjs
+      - run: node --check backend/private-routes.mjs
   browser:
     runs-on: ubuntu-24.04
     steps:

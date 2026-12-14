@@ -91,6 +91,7 @@ export class PrivateAccess{
   });
  }
  active(account,session,run,now=Date.now()){return this.authHash(session,now)?.account===account&&!!this.sql.exec('SELECT account FROM sync_grants WHERE account=? AND session=? AND run=? AND expires>?',account,session,run,now).toArray().length}
+ disablePaid(){this.sql.exec('UPDATE private_settings SET enabled=0 WHERE id=1')}
  paidUsed(now=Date.now()){return Number(this.sql.exec('SELECT COALESCE(SUM(count),0) AS n FROM paid_calls WHERE day>=?',today(now)-31).one().n)}
  paidReady(){return this.env.PRIVATE_BETA==='1'&&typeof this.env.OPENDOTA_API_KEY==='string'&&this.env.OPENDOTA_API_KEY.trim().length>0&&this.settings().enabled===1}
  reservePaid(account,session,run,now=Date.now()){
