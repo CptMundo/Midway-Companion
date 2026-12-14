@@ -33,6 +33,7 @@
   "Por adquirir": "Unowned",
   "Recomendados": "Recommended",
   "Adquiridos": "Owned",
+  "✓ Adquirido": "✓ Owned",
   "Sugestão de run": "Suggest a run",
   "A tua run": "Your run",
   "Em jogo": "In game",

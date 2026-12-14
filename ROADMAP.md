@@ -32,3 +32,5 @@
 - Final polish: always-visible active/passive Antique effects, history-derived hero unlocks, and removal of Unknown as a Dashboard result filter.
 
 - Compact returning Dashboard, tight spacing, scrollable non-shrinking match rows, all Antiques before hero selection, source-linked skill art across augment catalog.
+
+- Visual follow-up: align activity panels, clickable hero-stat column sorting, neutral owned cards and direct rarity selection in augment tables.
