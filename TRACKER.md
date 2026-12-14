@@ -53,3 +53,5 @@ node scripts/metadata-probe.mjs MATCH_ID STEAM_OR_FRIEND_ID
 node scripts/metadata-probe.mjs MATCH_ID STEAM_OR_FRIEND_ID --request
 ```
 Use the second form only when the read-only lookup has no locator; it submits one request. Output contains only a sanitized own-player scorecard or status. Compare it against the in-game scorecard before integrating production. Do not publish raw metadata, account IDs, locators or tokens. Sources: https://opendota.apidocumentation.com/ ; https://github.com/odota/core/blob/master/svc/api/spec.ts ; https://github.com/SteamTracking/GameTracking-Dota2/blob/master/Protobufs/dota_match_metadata.proto .
+
+Read-only live observation on 2026-12-14: two publicly documented event matches (one published Dec 13, one earlier) returned game mode 19, lobby 12, four players, od_data.has_api=true, has_gcdata=false, has_parsed=false and no replay URL. No parse request was sent for those third-party matches. This confirms that the initial GET alone is insufficient for these samples, not that the documented POST route will fail. Next test: a consenting owner's recent match with --request.

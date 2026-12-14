@@ -46,7 +46,7 @@ export async function probe(id,account,{request=false,fetchImpl=fetch,pause=ms=>
  const base=76561197960265728n;let n=BigInt(account);if(n>=base)n-=base;if(n<1n||n>=4294967295n)throw Error('invalid-account');
  if(match.players.filter(p=>String(p.account_id)===n.toString()).length!==1)throw Error('public-account-not-found');
  if(!url&&request){await requestPublicParse(id,fetchImpl);for(let i=0;i<4&&!url;i++){await pause(15000);match=await getPublicMatch(id,fetchImpl);url=locatorFromMatch(match,id)}}
- if(!url)return {status:request?'locator-not-yet-available':'locator-unavailable',parseRequested:request,hasApi:match.has_api??null,hasGcData:match.has_gcdata??null,hasParsed:match.has_parsed??null};
+ if(!url)return {status:request?'locator-not-yet-available':'locator-unavailable',parseRequested:request,hasApi:match.od_data?.has_api??match.has_api??null,hasGcData:match.od_data?.has_gcdata??match.has_gcdata??null,hasParsed:match.od_data?.has_parsed??match.has_parsed??null};
  const bytes=await fetchPublicMetadata(match,id,{fetchImpl});
  const r=globalThis.MidwayReplay.parsePublicMetadata(bytes,match,account);
  return {status:'public-event-metadata-decoded',hero:r.hero,result:r.result,difficulty:r.difficulty,duration:r.duration,stats:r.stats,items:r.items.length,souvenirs:r.souvenirs.length,augments:r.augments.length,rounds:r.rounds.length};
