@@ -25,6 +25,7 @@ jobs:
       - run: node scripts/history-worker-test.mjs
       - run: node --check scripts/gc-probe.mjs
       - run: node scripts/gc-probe-test.mjs
+      - run: node scripts/gc-replay-validation-test.mjs
   browser:
     runs-on: ubuntu-24.04
     steps:
