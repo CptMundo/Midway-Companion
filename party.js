@@ -99,7 +99,7 @@ function teammatesPanel(){
 
 function draw(el=document.getElementById('partyHub')){
  if(!el)return;const d=partyData();
- el.innerHTML='<header class="peer-heading"><h2>Party Hub</h2></header>'+teammatesPanel()+rankingsPanel(d);
+ el.innerHTML='<header class="peer-heading"><h2>'+t('Friends Scoreboard','Classificação de amigos')+'</h2></header>'+teammatesPanel()+rankingsPanel(d);
  const get=id=>el.querySelector('#'+id);
  const details=el.querySelector('.party-teammate-details');details.addEventListener('toggle',()=>{if(details.isConnected)teammatesExpanded=details.open});
  get('peerSort').onchange=ev=>{peerSort=ev.target.value;peerLimit=10;draw(el)};
