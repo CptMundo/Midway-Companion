@@ -14,3 +14,9 @@
 - Separate application logic, styling and data when practical.
 - Add automated integrity tests and a reproducible data-update workflow.
 - Track changes through pull requests and a changelog.
+
+## Beta release — 2026-12-14
+- Dashboard and navigation streamlined; hero usage and win-rate podiums (minimum five known results).
+- Automatic teammate ranking prepared; deploy history Worker separately and verify real public response; add public persona names only after confirming permitted scope.
+- Skill and souvenir augment catalog; planner notes. Verify official names, art, item and skill socket/stacking rules before claiming complete build validation.
+- GC live access remains disabled. Browser/device and live synchronization checks required before release claim.

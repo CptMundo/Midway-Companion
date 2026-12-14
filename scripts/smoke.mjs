@@ -5,7 +5,7 @@ import path from 'node:path';
 import http from 'node:http';
 import { chromium } from 'playwright';
 
-const files={'/':'index.html','/index.html':'index.html','/language.js':'language.js','/quality.js':'quality.js','/tracker.js':'tracker.js','/party.js':'party.js','/party-core.js':'party-core.js','/v20.css':'v20.css','/history-config.js':'history-config.js','/player-stats.js':'player-stats.js','/replay-parser.js':'replay-parser.js','/favicon.svg':'favicon.svg','/souvenirs.json':'souvenirs.json'};
+const files={'/':'index.html','/index.html':'index.html','/language.js':'language.js','/quality.js':'quality.js','/tracker.js':'tracker.js','/party.js':'party.js','/party-core.js':'party-core.js','/v20.css':'v20.css','/history-config.js':'history-config.js','/player-stats.js':'player-stats.js','/replay-parser.js':'replay-parser.js','/favicon.svg':'favicon.svg','/souvenirs.json':'souvenirs.json','/augment-data.js':'augment-data.js','/augments.js':'augments.js'};
 const server=http.createServer(async(req,res)=>{
  const path=files[new URL(req.url,'http://localhost').pathname];
  if(!path){res.writeHead(404);res.end();return;}
