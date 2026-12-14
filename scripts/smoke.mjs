@@ -185,7 +185,9 @@ try{
  assert.ok(rowSizes.every(h=>h>=56));
  const crowdedCal=await page.locator('#ptCalendar').boundingBox(),crowdedHist=await page.locator('#ptMatchHistory').boundingBox();assert.ok(Math.abs(crowdedCal.height-crowdedHist.height)<3);
  await page.locator('#ptAdvanced summary').click();
- assert.ok((await page.locator('.pt-kpi').nth(3).textContent()).includes('4/9 runs measured'));
+ assert.equal(await page.locator('.pt-kpi').nth(3).getAttribute('title'),'4/9 runs measured');
+ assert.ok(!(await page.locator('.pt-grid').first().textContent()).includes('runs measured'));
+ assert.ok(!(await page.locator('.beta-podiums').textContent()).includes('known wins'));
  await page.unroute(configuredEndpoint);
  let batches=[];
  await page.route(configuredEndpoint,async route=>{
