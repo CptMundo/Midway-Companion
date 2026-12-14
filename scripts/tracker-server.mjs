@@ -16,7 +16,7 @@ const server=http.createServer(async(req,res)=>{
   try{
    let raw='';for await(const chunk of req){raw+=chunk;if(raw.length>200000)throw Error('Request too large');}
    const body=JSON.parse(raw);
-   const result=await syncSteam({account:body.account,apiKey:process.env.STEAM_API_KEY,cursor:body.cursor??null,known:Array.isArray(body.known)?body.known.slice(0,5000):[],details:body.details??null,maxLookups:4});
+   const result=await syncSteam({account:body.account,apiKey:process.env.STEAM_API_KEY,cursor:body.cursor??null,known:Array.isArray(body.known)?body.known.slice(0,5000):[],details:body.details??null,maxLookups:body.details!=null?10:4});
    send(200,result);
   }catch(e){send(400,{error:e.message});}finally{busy=false;}return;
  }
