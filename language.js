@@ -6,6 +6,8 @@
   "▣ Compacto": "▣ Compact",
   "▶ Iniciar run": "▶ Start run",
   "← Editar plano": "← Edit plan",
+  "← Voltar ao menu": "← Back to menu",
+  "Antique Index": "Antique Index",
   "↔ Largura total": "↔ Full width",
   "↓ Voltar à run": "↓ Return to run",
   "↑ Catálogo": "↑ Catalog",
