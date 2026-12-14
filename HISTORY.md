@@ -77,3 +77,5 @@
 - PR #11 merged at f594588255af15fa7f2da480cb1910f2b3de32b0 after passing audit and browser tests. One-click history/pagination/details confirmed in main. Hosted validation pending; remote replay acquisition still unresolved.
 
 - Owner confirms live automatic detail enrichment progressing. Created PR #12 operator-only GC locator diagnostic, offline fixtures; pending live validation. Discussed increasing throughput to about ten matches/min with adaptive throttling, no speed code changes yet.
+
+- Owner clarified intended group is at most 5–6 friends. Revised throughput recommendation for small group, retaining rate-limit protections; no application changes.
