@@ -97,3 +97,5 @@
 - PR #16 merged at af2227fbfb7012042687300894616da2868545b7 after all final checks passed. V20.1 dashboard and continuous sync in main. Live Pages/Worker and event data source still require validation.
 
 - Verified V20.1 Pages published; main browser CI infrastructure failure (Microsoft apt 403 before test) retried. Explained max-per-run metric and GC live proof next steps; no code changes.
+
+- Main browser CI retry passed. PR #17 adds Most deaths terminology and end-to-end operator-only replay locator/download/parser validation. Live authorized GC session and HTTPS replay access unverified; no public automatic download yet.
