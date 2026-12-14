@@ -27,7 +27,7 @@ try{
  const again=await mf.dispatchFetch('https://worker.example/api/steam-sync',{method:'POST',headers:{Origin:'https://cptmundo.github.io','Content-Type':'application/json','CF-Connecting-IP':'192.0.2.1'},body:JSON.stringify({account:String(account),metadataMatch:String(publicMatch.match_id)})});
  assert.equal((await again.json()).cached,true);assert.equal(calls.length,2);
  const requestMatch=async id=>(await (await mf.dispatchFetch('https://worker.example/api/steam-sync',{method:'POST',headers:{Origin:'https://cptmundo.github.io','Content-Type':'application/json','CF-Connecting-IP':'192.0.2.1'},body:JSON.stringify({account:String(account),metadataMatch:id})})).json());
- const limited=await requestMatch('1234567891');assert.equal(limited.status,'metadata-paused');assert.equal(limited.reason,'free-budget-paused');assert.ok(limited.retryAt>Date.now());assert.equal(calls.length,3);
+ const limited=await requestMatch('1234567891');assert.equal(limited.status,'metadata-paused');assert.equal(limited.reason,'provider-rate-limit');assert.ok(limited.retryAt>Date.now());assert.equal(calls.length,3);
  const paused=await requestMatch('1234567892');assert.equal(paused.status,'metadata-paused');assert.equal(paused.retryAt,limited.retryAt);assert.equal(calls.length,3);
  assert.equal((await requestMatch(String(publicMatch.match_id))).cached,true);assert.equal(calls.length,3);
  console.log('Actual workerd runtime: HTTP body, bzip2, scorecard and production handler passed with synthetic upstream responses.');
