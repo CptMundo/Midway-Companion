@@ -11,7 +11,7 @@ export function reserveBudget(previous,now,weight,limits=FREE_LIMITS){
  if(next.until>now)return {allowed:false,retryAt:next.until,reason:'provider-rate-limit',state:next};
  const later=new Date(now);later.setUTCDate(1);later.setUTCHours(0,0,0,0);later.setUTCMonth(later.getUTCMonth()+1);
  const retryAt=Math.max(next.minuteUsed+weight>limits.minute?(minute+1)*MINUTE:0,next.dayUsed+weight>limits.day?(day+1)*DAY:0,next.monthUsed+weight>limits.month?later.getTime():0);
- if(retryAt)return {allowed:false,retryAt,reason:'internal-budget',state:next};
+ if(retryAt)return {allowed:false,retryAt,reason:'internal-budget',retryScope:next.monthUsed+weight>limits.month?'month':next.dayUsed+weight>limits.day?'day':'minute',state:next};
  next.minuteUsed+=weight;next.dayUsed+=weight;next.monthUsed+=weight;return {allowed:true,state:next};
 }
 export function rateLimitUntil(headers,now){
@@ -47,7 +47,7 @@ export class FreeMetadataEngine{
  reserve(weight,paid,account,session,run,keyHash){return this.ctx.storage.transactionSync(()=>{const now=Date.now(),id=paid?2:1,r=reserveBudget(this.state(id),now,weight,paid?PAID_LIMITS:FREE_LIMITS);if(!r.allowed)return r;if(paid&&!this.access.reservePaid(account,session,run,keyHash,now))return {allowed:false,retryAt:now+HOUR,reason:'paid-protection'};if(!paid&&this.env.PRIVATE_BETA==='1'&&!this.access.active(account,session,run,now))return {allowed:false,retryAt:now+HOUR,reason:'authorization'};this.saveState(r.state,id);return r})}
  cooldown(until,paid){this.ctx.storage.transactionSync(()=>{const id=paid?2:1,s=this.state(id);this.saveState({...s,until:Math.max(Number(s.until)||0,until)},id)})}
  cache(){
-  return {match:async key=>{const row=this.sql.exec('SELECT payload FROM cache WHERE key=? AND expires>?',new URL(key.url).pathname,Date.now()).toArray()[0];return row?new Response(row.payload):undefined},
+  return {delete:async key=>{this.sql.exec('DELETE FROM cache WHERE key=?',new URL(key.url).pathname);return true},match:async key=>{const row=this.sql.exec('SELECT payload FROM cache WHERE key=? AND expires>?',new URL(key.url).pathname,Date.now()).toArray()[0];return row?new Response(row.payload):undefined},
    put:async(key,response)=>{const payload=await response.text(),size=new TextEncoder().encode(payload).byteLength;if(size>CACHE_MAX)throw Error('cache-size');const ttl=Number(response.headers.get('cache-control')?.match(/max-age=(\d+)/)?.[1]);if(!Number.isInteger(ttl)||ttl<1||ttl>86400)throw Error('cache-ttl');
     this.ctx.storage.transactionSync(()=>{const now=Date.now();this.sql.exec('DELETE FROM cache WHERE expires<=?',now);this.sql.exec('INSERT INTO cache(key,expires,payload) VALUES(?,?,?) ON CONFLICT(key) DO UPDATE SET expires=excluded.expires,payload=excluded.payload',new URL(key.url).pathname,now+ttl*1000,payload);const excess=this.sql.exec('SELECT COUNT(*) AS n FROM cache').one().n-CACHE_ROWS;if(excess>0)this.sql.exec('DELETE FROM cache WHERE key IN (SELECT key FROM cache ORDER BY expires ASC LIMIT ?)',excess)})}
   };
@@ -74,7 +74,7 @@ export class FreeMetadataEngine{
      if(!grant.ok)return send({status:'test-denied',reason:grant.reason});
      const result=await this.fetch(new Request('https://metadata.internal/score',{method:'POST',body:JSON.stringify({account:member.account,matchId:data.matchId,session:grant.session,run,requirePaid:true,authMethod})}));
      const x=await result.json();
-     return send({status:x.status,reason:x.reason,retryAt:x.retryAt,cached:!!x.cached,paidRequests:x.paidRequests||0,providerDiagnostic:x.providerDiagnostic,authMethod});
+     return send({status:x.status,reason:x.reason,retryAt:x.retryAt,retryScope:x.retryScope,cached:!!x.cached,paidRequests:x.paidRequests||0,providerDiagnostic:x.providerDiagnostic,authMethod});
     }
    }catch{return new Response(null,{status:403})}
    return new Response(null,{status:404});
@@ -89,13 +89,13 @@ export class FreeMetadataEngine{
   if(!validMetadataId(matchId)||typeof account!=='string'||!/^[1-9]\d{0,9}$/.test(account)||Number(account)>=4294967295)return send({status:'metadata-unavailable',reason:'invalid-request'});
   if(this.inflight.has(matchId))return send({status:'locator-pending'});
   this.inflight.add(matchId);
-  let retryAt=0,pauseReason='',paidRequests=0,providerDiagnostic='';
+  let retryAt=0,pauseReason='',retryScope='',paidRequests=0,providerDiagnostic='';
   const upstreamFetch=async(url,opts)=>{
     const u=new URL(url);
     if(u.hostname==='api.opendota.com'){
      if(u.protocol!=='https:'||u.username||u.password||u.searchParams.has('api_key'))throw Error('invalid-request');
      const r=this.reserve(opts.method==='POST'?10:1,paid,account,session,run,keyHash);
-     if(!r.allowed){retryAt=r.retryAt;pauseReason=r.reason||'internal-budget';throw Error('free-budget-paused')}
+     if(!r.allowed){retryAt=r.retryAt;pauseReason=r.reason||'internal-budget';retryScope=r.retryScope||'';throw Error('free-budget-paused')}
      // The secret is attached only after atomic quota reservation to the fixed HTTPS API origin.
      const headers=new Headers(opts.headers);
      if(paid){if(queryProbe)u.searchParams.set('api_key',this.env.OPENDOTA_API_KEY.trim());else headers.set('Authorization','Bearer '+this.env.OPENDOTA_API_KEY.trim());paidRequests++;}
@@ -118,7 +118,7 @@ export class FreeMetadataEngine{
    const result=await getMetadata({account,matchId,base:'https://metadata.internal',cache:this.cache(),sharedCache:true,fetchImpl:upstreamFetch});
    if(result.cached)this.access.saved();return send({...result,metadataMode:paid?'paid':'free',paidRequests});
   }catch(e){
-   if(['free-budget-paused','upstream-rate-limit'].includes(e?.message))return send({...pause(retryAt||Date.now()+HOUR),reason:pauseReason||'provider-rate-limit',metadataMode:paid?'paid':'free',paidRequests});
+   if(['free-budget-paused','upstream-rate-limit'].includes(e?.message))return send({...pause(retryAt||Date.now()+HOUR),reason:pauseReason||'provider-rate-limit',retryScope:retryScope||undefined,metadataMode:paid?'paid':'free',paidRequests});
    // Stable diagnostic code only, no raw exception messages or URLs.
    const reason=/^(?:(?:opendota|locator|parse-request|valve-download|valve-body|decompress|scorecard)-(?:failed|type-error|timeout|size-limit|empty-response|unknown-compression|zstd-unavailable|match-identity-or-mode|invalid-locator|parse-job-not-returned|upstream-http-\d{3}|metadata-http-\d{3})|valve-http-\d{3}|parse-job-not-returned|decoded-identity-mismatch|scorecard-too-large|invalid-request)$/.test(e?.message||'')?e.message:'download-or-decode-failed';
    return send({status:'metadata-unavailable',reason,providerDiagnostic:providerDiagnostic||undefined,metadataMode:paid?'paid':'free',paidRequests});

@@ -3,9 +3,9 @@ import {reserveBudget,rateLimitUntil,FREE_LIMITS} from '../backend/free-metadata
 import {getMetadata} from '../backend/metadata.mjs';
 const now=Date.UTC(2026,11,14,10,0,0);
 let s={};for(let i=0;i<2;i++){const r=reserveBudget(s,now,10);assert.equal(r.allowed,true);s=r.state}
-assert.equal(reserveBudget(s,now,1).allowed,false);assert.equal(reserveBudget(s,now+60000,1).allowed,true);
-assert.equal(reserveBudget({...s,dayUsed:FREE_LIMITS.day},now+60000,1).retryAt,Date.UTC(2026,11,15));
-assert.equal(reserveBudget({...s,monthUsed:FREE_LIMITS.month},now+60000,1).retryAt,Date.UTC(2027,0,1));
+assert.equal(reserveBudget(s,now,1).allowed,false);assert.equal(reserveBudget(s,now,1).retryScope,'minute');assert.equal(reserveBudget(s,now+60000,1).allowed,true);
+assert.equal(reserveBudget({...s,dayUsed:FREE_LIMITS.day},now+60000,1).retryAt,Date.UTC(2026,11,15));assert.equal(reserveBudget({...s,dayUsed:FREE_LIMITS.day},now+60000,1).retryScope,'day');
+assert.equal(reserveBudget({...s,monthUsed:FREE_LIMITS.month},now+60000,1).retryAt,Date.UTC(2027,0,1));assert.equal(reserveBudget({...s,monthUsed:FREE_LIMITS.month},now+60000,1).retryScope,'month');
 assert.equal(reserveBudget({...s,until:now+3600000},now+60000,1).retryAt,now+3600000);
 assert.equal(rateLimitUntil(new Headers(),now),now+3600000);
 assert.equal(rateLimitUntil(new Headers({'Retry-After':'7200'}),now),now+7200000);
@@ -17,4 +17,11 @@ const options={matchId:'12345',base:'https://test.example',sharedCache:true,cach
 const first=await getMetadata({...options,account:'123'});assert.equal(first.run.stats.damage,123);
 const second=await getMetadata({...options,account:'124'});assert.equal(second.run.stats.damage,124);assert.equal(second.cached,true);assert.equal(calls,2);assert.equal(parses,3);
 assert.equal((await getMetadata({...options,account:'999'})).status,'public-account-unavailable');assert.equal(calls,2);
+// Reservation denial must not leave a false queued marker; next attempt can dispatch the parse.
+const pending=new Map();let posts=0,blocked=true;
+const queueOptions={...options,account:'123',matchId:'12346',cache:{match:async k=>pending.get(k.url)?.clone(),put:async(k,v)=>pending.set(k.url,v.clone()),delete:async k=>pending.delete(k.url)},fetchImpl:async(url,opts)=>{if(opts.method==='POST'){if(blocked)throw Error('free-budget-paused');posts++;return new Response(JSON.stringify({job:{jobId:1}}))}return new Response(JSON.stringify({...match,match_id:12346,replay_url:null}))}};
+await assert.rejects(()=>getMetadata(queueOptions),/free-budget-paused/);
+assert.equal(pending.size,0);assert.equal(posts,0);blocked=false;
+assert.equal((await getMetadata(queueOptions)).status,'locator-requested');assert.equal(posts,1);
+assert.equal((await getMetadata(queueOptions)).status,'locator-pending');assert.equal(posts,1);
 console.log('Free budget, cooldown, and shared per-match scorecard cache checks passed.');
