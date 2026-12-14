@@ -46,6 +46,17 @@ try{
  assert.equal(await page.locator('#catalog .item .item-abilities').count(),await page.locator('#catalog .item').count());
  assert.ok(await page.locator('#catalog .effect-active').first().isVisible());
  assert.ok(await page.locator('#catalog .effect-passive').first().isVisible());
+ // Run workspace: shopping first, preserve planned purchases while switching tools.
+ const pin=page.locator('#catalog [data-pin]').first(),pinId=await pin.getAttribute('data-pin');await pin.click();
+ assert.ok(await page.locator('#runOverview .run-workspace-kpi').first().isVisible());
+ assert.equal(await page.locator('[data-run-view="shopping"]').getAttribute('aria-pressed'),'true');
+ assert.ok(await page.locator('#plan .run-recipe').first().isVisible());
+ const runBefore=await page.evaluate(()=>JSON.parse(localStorage.getItem('midway-run-planner-v1')));
+ await page.locator('[data-run-view="augments"]').click();assert.ok(await page.locator('#runAugChoice').isVisible());assert.equal(await page.locator('#runShopping').isVisible(),false);
+ await page.locator('[data-run-view="souvenirs"]').click();assert.ok(await page.locator('#v17RunPicker').isVisible());assert.equal(await page.locator('#runAugments').isVisible(),false);
+ await page.locator('[data-run-view="shopping"]').click();await page.locator('#optToggle').click();assert.ok(await page.locator('#optGold').isVisible());await page.locator('#optToggle').click();assert.equal(await page.locator('#optimizerBody').isVisible(),false);
+ assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem('midway-run-planner-v1')).pins),runBefore.pins);
+ await page.locator('#catalog [data-pin="'+pinId+'"]').click();
  await page.locator('#midwayLanguage').selectOption('pt');
  assert.equal(await page.locator('#manageHeroes').textContent(),'Gerir heróis');
  await page.reload({waitUntil:'domcontentloaded'});
@@ -114,6 +125,12 @@ try{
  assert.ok(await page.locator('[data-pt-match="100"] .pt-run-detail').isVisible());
  await page.locator('[data-pt-match="100"] > summary').click();
  assert.equal(await page.locator('.pt-kpi').nth(3).locator('b').textContent(),'50.0%');
+ assert.equal(await page.locator('#ptPerformanceOverview .pt-metric-card').count(),7);
+ assert.equal(await page.locator('#ptDifficultyOverview .pt-metric-card').count(),2);
+ assert.equal(await page.locator('#ptAdvancedBreakdown').evaluate(e=>e.open),false);
+ await page.locator('#ptAdvancedBreakdown summary').click();assert.equal(await page.locator('#ptAdvancedBreakdown table').count(),2);
+ assert.ok(await page.locator('#ptAdvancedBreakdown table').first().isVisible());
+ await page.locator('#ptAdvancedBreakdown summary').click();
  await page.locator('[data-hero-sort="winRate"]').click();assert.ok((await page.locator('#ptHeroStats tbody tr').first().textContent()).includes('Axe'));
  await page.locator('[data-hero-sort="winRate"]').click();assert.ok((await page.locator('#ptHeroStats tbody tr').first().textContent()).includes('Lina'));
  assert.equal(await page.locator('[data-hero-sort="winRate"]').locator('..').getAttribute('aria-sort'),'ascending');
@@ -454,5 +471,16 @@ try{
  assert.equal(await mobile.locator('html').getAttribute('lang'),'en');
  assert.ok(await mobile.locator('#ptSaveAccount').isVisible());
  assert.equal(await mobile.locator('#replayImport').isVisible(),false);
+ const overview=await browser.newPage({viewport:{width:1440,height:900}});
+ await overview.route('**/*',route=>route.request().url().startsWith(url)||route.request().url().startsWith('data:')?route.continue():route.abort());
+ await overview.addInitScript(()=>{const names=['Axe','Lina','Sniper','Mars','Dawnbreaker','Hoodwink','Ursa','Kunkka','Muerta','Marci'];const runs=names.map((hero,i)=>({matchId:String(600+i),hero,result:i%2?'loss':'win',difficulty:i%4+1,date:'2026-12-04T12:00:00Z',duration:1200,itemIds:[],source:'midway-replay',classification:'dark-carnival-metadata',stats:{damage:i*100,healing:200,deaths:3},souvenirs:[],items:[],rounds:[]}));localStorage.setItem('midway-steam-tracker-v1',JSON.stringify({account:'12345',profiles:{'12345':{runs}}}));});
+ await overview.goto(url,{waitUntil:'domcontentloaded'});await overview.locator('#ptExpandHeroes').waitFor();
+ assert.equal(await overview.locator('#ptHeroStats tbody tr').count(),8);
+ await overview.locator('#ptExpandHeroes').click();assert.equal(await overview.locator('#ptHeroStats tbody tr').count(),10);
+ await overview.locator('#ptExpandHeroes').click();assert.equal(await overview.locator('#ptHeroStats tbody tr').count(),8);
+ assert.equal(await overview.locator('#ptDifficultyOverview .pt-metric-card').count(),4);
+ await overview.setViewportSize({width:390,height:844});assert.ok(await overview.locator('#ptPerformanceOverview .pt-metric-card').first().isVisible());
+ assert.ok(await overview.locator('#ptPerformanceOverview').evaluate(e=>e.scrollWidth<=e.clientWidth+2));
+ await overview.close();
  console.log('Browser smoke checks passed: EN/PT persistence, invalid backup preservation, valid backup recovery, mobile load.');
 }finally{if(browser)await browser.close();await new Promise(resolve=>server.close(resolve))}
