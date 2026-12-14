@@ -562,3 +562,13 @@ header .steam-identity .peer-avatar{width:36px;height:36px;flex:0 0 36px;font-si
 #steamTracker .pt-sync-diagnostics[open] .pt-metadata-status{margin-top:8px}
 #steamTracker .pt-sync-warning{display:block;color:#eac58c}
 @media(max-width:600px){#steamTracker .pt-connect-compact{padding:14px;grid-template-columns:1fr}#steamTracker .pt-connect-compact .pt-connect-controls{justify-content:stretch}#steamTracker .pt-connect-compact #ptSaveAccount{flex:1}}
+
+/* Record hero portraits use the existing Dota hero assets. */
+#partyHub .party-ranking-coverage[hidden]{display:none!important}
+#partyHub .party-record-value{display:flex;align-items:center;justify-content:flex-end;gap:7px;justify-self:end;white-space:nowrap}
+#partyHub .party-record-hero{display:inline-flex;align-items:center;flex:none}
+#partyHub .party-record-hero .icon{width:34px;height:23px;object-fit:cover;border-radius:4px;border:1px solid #675975}
+#partyHub .party-member-strip{margin-bottom:14px}
+#privateFinishDialog{max-width:min(460px,calc(100vw - 28px))}
+#privateFinishDialog .dialog-actions{flex-wrap:wrap;gap:8px}
+@media(max-width:420px){#partyHub .party-record-value{gap:4px}#partyHub .party-record-hero .icon{width:28px;height:20px}#partyHub .party-podium-place strong{font-size:13px}}
