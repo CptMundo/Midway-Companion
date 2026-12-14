@@ -95,3 +95,5 @@
 - Expanded PR #16 into V20.1 one-click dashboard, daily calendar, expandable match cards, hidden maintenance, measured-only stats and non-destructive Steam team lineup backfill. Corrected browser fixture selector. Final head CI pending browser at checkpoint; owner authorized merge after checks. Exact event data source not yet validated.
 
 - PR #16 merged at af2227fbfb7012042687300894616da2868545b7 after all final checks passed. V20.1 dashboard and continuous sync in main. Live Pages/Worker and event data source still require validation.
+
+- Verified V20.1 Pages published; main browser CI infrastructure failure (Microsoft apt 403 before test) retried. Explained max-per-run metric and GC live proof next steps; no code changes.
