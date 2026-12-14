@@ -241,6 +241,50 @@ try{
  assert.equal(fastRequests[3].details.length,2);
  assert.equal(await fast.locator('#ptDetailCount').textContent(),'12/12');
  await fast.close();
+ // All pending matches, including those previously checked without results, are queued.
+ // Hiding the page and reloading preserve the same consent and bounded pass.
+ const continuous=await browser.newPage({viewport:{width:1440,height:900}});
+ await continuous.route('**/*',route=>route.request().url().startsWith(url)||route.request().url().startsWith('data:')?route.continue():route.abort());
+ await continuous.goto(url,{waitUntil:'domcontentloaded'});
+ const continuousRows=Array.from({length:3},(_,i)=>basic(String(600+i),String(1600+i)));
+ await continuous.evaluate(runs=>localStorage.setItem('midway-steam-tracker-v1',JSON.stringify({account:'67891',profiles:{'67891':{runs,syncEnabled:true,fullSyncEnabled:true,detailAttempted:['600'],maxDetailBatch:10,lastSync:new Date().toISOString()}}})),continuousRows);
+ await continuous.reload({waitUntil:'domcontentloaded'});
+ await continuous.clock.install();
+ const continuousRequests=[];
+ await continuous.route(configuredEndpoint,async route=>{
+  const req=route.request().postDataJSON();continuousRequests.push(req);
+  assert.ok(req.details);
+  const completed=req.details.filter(d=>continuousRequests.length>1||d.matchId!=='600');
+  const response={schema:'midway-steam-runs-v1',accountId:'67891',maxDetailBatch:10,mode:'details',attempted:req.details.map(d=>d.matchId),retryable:null,warnings:[],runs:completed.map(d=>({...continuousRows.find(r=>r.matchId===d.matchId),result:'win',duration:900,deaths:2,source:'steam-sequence',classification:'event-19-lobby-12-four-player'}))};
+  await route.fulfill({status:200,contentType:'application/json',headers:{'Access-Control-Allow-Origin':'*'},body:JSON.stringify(response)});
+ });
+ continuous.once('dialog',d=>d.accept());
+ await continuous.locator('#ptAutoDetails').click();
+ await continuous.waitForFunction(()=>document.querySelector('#ptStatus')?.textContent.includes('Second pass'));
+ assert.equal(continuousRequests.length,1);assert.equal(continuousRequests[0].details.length,3);
+ assert.equal(await continuous.locator('#ptDetailCount').textContent(),'2/3');
+ await continuous.evaluate(()=>{Object.defineProperty(document,'hidden',{configurable:true,value:true});document.dispatchEvent(new Event('visibilitychange'));});
+ await continuous.clock.fastForward(130000);
+ assert.equal(continuousRequests.length,1);
+ assert.ok((await continuous.locator('#ptStatus').textContent()).includes('Resumes automatically'));
+ await continuous.evaluate(()=>{Object.defineProperty(document,'hidden',{configurable:true,value:false});document.dispatchEvent(new Event('visibilitychange'));});
+ await continuous.waitForFunction(()=>document.querySelector('#ptDetailCount')?.textContent==='3/3');
+ assert.equal(continuousRequests.length,2);
+ assert.equal(continuousRequests[1].details.length,1);
+ assert.equal(continuousRequests[1].details[0].matchId,'600');
+ assert.equal(await continuous.evaluate(()=>sessionStorage.getItem('midway-active-sync-v1')),null);
+ assert.equal(await continuous.locator('#ptAutoDetails').isEnabled(),false);
+ // Restore an interrupted checkpoint without prompting or repeating completed matches.
+ await continuous.evaluate(runs=>{
+  const key='midway-steam-tracker-v1',s=JSON.parse(localStorage.getItem(key)),p=s.profiles['67891'];
+  p.runs=runs;p.detailAttempted=[];p.lastSync=new Date().toISOString();localStorage.setItem(key,JSON.stringify(s));
+  sessionStorage.setItem('midway-active-sync-v1',JSON.stringify({account:'67891',full:false,phase:'details',pages:0,cursors:[],remaining:runs.map(r=>r.matchId),round:0,failures:0,backoff:0,lastRequestAt:0}));
+ },continuousRows);
+ await continuous.reload({waitUntil:'domcontentloaded'});
+ await continuous.waitForFunction(()=>document.querySelector('#ptDetailCount')?.textContent==='3/3');
+ assert.equal(continuousRequests.length,3);
+ assert.equal(await continuous.evaluate(()=>sessionStorage.getItem('midway-active-sync-v1')),null);
+ await continuous.close();
  // Party import is separate from the existing player's local history.
  const beforeParty=await page.evaluate(()=>localStorage.getItem('midway-steam-tracker-v1'));
  await page.locator('#navParty').click();
