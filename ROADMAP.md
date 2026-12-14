@@ -36,3 +36,5 @@
 - Visual follow-up: align activity panels, clickable hero-stat column sorting, neutral owned cards and direct rarity selection in augment tables.
 
 - Public metadata acquisition experiment: OpenDota documented parse request (opt-in, bounded) → verified replay locator → public Valve .meta.bz2 → shared scorecard parser. Offline fixtures only; validate a consenting real player's recent match before production integration. GC login remains disabled.
+
+- Metadata beta: operator confirmed one live HTTP public metadata decode; add opt-in Worker and Resync stage, validate actual deployment, losses, coverage and quotas before public release.

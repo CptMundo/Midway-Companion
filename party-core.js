@@ -5,19 +5,19 @@ const finite=n=>typeof n==='number'&&Number.isFinite(n)&&n>=0;
 const id=v=>typeof v==='string'&&/^\d{1,20}$/.test(v);
 const text=(v,n=100)=>typeof v==='string'?v.slice(0,n):'';
 const uniq=xs=>[...new Set(xs)];
-const sources=new Set(['steam-history','steam-sequence','midway-replay']);
+const sources=new Set(['steam-history','steam-sequence','midway-public-metadata','midway-replay']);
 const metricKeys=['damage','healing','bossDamage','damageTaken','kills','deaths','goldEarned'];
 function cleanRun(r){
  if(!r||!id(r.matchId)||!sources.has(r.source)||!text(r.hero)||!Number.isFinite(Date.parse(r.date))||!['win','loss','unknown'].includes(r.result))return null;
- const replay=r.source==='midway-replay',detailed=r.source!=='steam-history';
+ const replay=r.source==='midway-replay'||r.source==='midway-public-metadata'&&r.metadataIntegrity==='provisional',detailed=r.source!=='steam-history';
  const stats={};if(replay)for(const k of metricKeys)if(finite(r.stats?.[k]))stats[k]=r.stats[k];
  const arr=(a,max=100)=>Array.isArray(a)?a.slice(0,max).map(v=>text(v,160)).filter(Boolean):[];
- return {matchId:r.matchId,hero:text(r.hero),date:new Date(r.date).toISOString(),source:r.source,result:detailed?r.result:'unknown',duration:detailed&&finite(r.duration)?r.duration:null,deaths:detailed&&finite(r.stats?.deaths??r.deaths)?r.stats?.deaths??r.deaths:null,difficulty:replay&&Number.isInteger(r.difficulty)&&r.difficulty>0?r.difficulty:null,stats,souvenirs:replay&&Array.isArray(r.souvenirs)?uniq(arr(r.souvenirs)):null,items:replay&&Array.isArray(r.items)?r.items.slice(0,30).filter(i=>i&&text(i.id)).map(i=>({id:text(i.id,160),souvenir:i.souvenir===true,augments:Array.isArray(i.augments)?i.augments.slice(0,30).filter(a=>a&&text(a.id)).map(a=>({id:text(a.id,160),level:finite(a.level)?a.level:null})):[]})):null};
+ return {matchId:r.matchId,hero:text(r.hero),date:new Date(r.date).toISOString(),source:r.source,...(r.source==='midway-public-metadata'?{metadataIntegrity:'provisional',metadataTransport:r.metadataTransport==='https'?'https':'http'}:{}),result:detailed?r.result:'unknown',duration:detailed&&finite(r.duration)?r.duration:null,deaths:detailed&&finite(r.stats?.deaths??r.deaths)?r.stats?.deaths??r.deaths:null,difficulty:replay&&Number.isInteger(r.difficulty)&&r.difficulty>0?r.difficulty:null,stats,souvenirs:replay&&Array.isArray(r.souvenirs)?uniq(arr(r.souvenirs)):null,items:replay&&Array.isArray(r.items)?r.items.slice(0,30).filter(i=>i&&text(i.id)).map(i=>({id:text(i.id,160),souvenir:i.souvenir===true,augments:Array.isArray(i.augments)?i.augments.slice(0,30).filter(a=>a&&text(a.id)).map(a=>({id:text(a.id,160),level:finite(a.level)?a.level:null})):[]})):null};
 }
 function snapshot(input,alias){
  if(!input||!['midway-steam-runs-v1','midway-party-profile-v1'].includes(input.schema)||!id(input.accountId)||!Array.isArray(input.runs)||input.runs.length>10000)throw Error('Invalid profile snapshot');
  const name=text(alias||input.alias||'Player',48).trim();if(!name)throw Error('Choose a player name');
- const map=new Map(),rank={'steam-history':1,'steam-sequence':2,'midway-replay':3};
+ const map=new Map(),rank={'steam-history':1,'steam-sequence':2,'midway-public-metadata':3,'midway-replay':4};
  for(const r of input.runs){const v=cleanRun(r);if(!v)throw Error('Invalid match in snapshot');const old=map.get(v.matchId);if(!old||rank[v.source]>=rank[old.source])map.set(v.matchId,v);}
  return {schema:'midway-party-profile-v1',accountId:input.accountId,alias:name,runs:[...map.values()].sort((a,b)=>Date.parse(b.date)-Date.parse(a.date))};
 }
