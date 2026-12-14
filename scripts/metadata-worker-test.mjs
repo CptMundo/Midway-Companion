@@ -29,3 +29,11 @@ assert.equal((await handle(req({account,metadataMatch:id,known:[]}),env,unused))
 assert.equal((await handle(req({account,metadataMatch:id}),{...env,METADATA_BETA:'0'},unused)).status,503);
 assert.equal((await handle(req({account,metadataMatch:id}),{...env,METADATA_LIMITER:{limit:async()=>({success:false})}},unused)).status,429);
 console.log('Metadata beta worker: strict locator, bounded request, cache cooldown, opt-in capability and rate limit tests passed.');
+
+// Metadata and Steam have separate per-IP/account budgets; global cap remains shared.
+const metaKeys=[],globalKeys=[];let steamCalls=0;
+const separated={...env,SYNC_LIMITER:{limit:async()=>{steamCalls++;return {success:false}}},METADATA_LIMITER:{limit:async({key})=>{metaKeys.push(key);return {success:true}}},GLOBAL_LIMITER:{limit:async({key})=>{globalKeys.push(key);return {success:true}}}};
+assert.equal((await handle(req({account,metadataMatch:id}),separated,unused,unused,async()=>({status:'locator-pending'}))).status,200);
+assert.equal(steamCalls,0);assert.deepEqual(metaKeys.sort(),['account:123','all','ip:192.0.2.1']);assert.deepEqual(globalKeys,['all']);
+assert.equal((await handle(req({account,metadataMatch:id}),{...separated,GLOBAL_LIMITER:{limit:async()=>({success:false})}},unused,unused,unused)).status,429);
+assert.equal((await handle(req({account}),separated,unused)).status,429);assert.equal(steamCalls,2);

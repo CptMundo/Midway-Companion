@@ -269,7 +269,7 @@ try{
  let throttled=false;
  await fast.route(configuredEndpoint,async route=>{
   const req=route.request().postDataJSON();fastRequests.push(req);
-  let response={schema:'midway-steam-runs-v1',accountId:'56789',maxDetailBatch:10,checkedAt:new Date().toISOString(),warnings:[]};
+  let response={schema:'midway-steam-runs-v1',accountId:'56789',maxDetailBatch:10,syncPace:2,checkedAt:new Date().toISOString(),warnings:[]};
   if(!req.details)response={...response,runs:fastRows,nextCursor:null};
   else if(!throttled){throttled=true;await route.fulfill({status:429,contentType:'application/json',headers:{'Access-Control-Allow-Origin':'*'},body:JSON.stringify({error:'Too many requests'})});return;}
   else response={...response,mode:'details',attempted:req.details.map(r=>r.matchId),retryable:null,runs:req.details.map(d=>({...fastRows.find(r=>r.matchId===d.matchId),result:'win',duration:900,deaths:2,source:'steam-sequence',classification:'event-19-lobby-12-four-player'}))};
@@ -284,7 +284,7 @@ try{
  assert.equal(await fast.locator('#ptSyncProgress').getAttribute('value'),'0');
  assert.ok((await fast.locator('#ptSyncTiming').textContent()).includes('Next request in'));
  assert.equal(fastRequests.length,1);
- await fast.clock.fastForward(32000);
+ await fast.clock.fastForward(22000);
  await fast.waitForFunction(()=>document.querySelector('#ptStatus')?.textContent.includes('retrying more slowly'));
  assert.equal(fastRequests[1].details.length,10);
  await fast.clock.fastForward(30000);
@@ -293,7 +293,7 @@ try{
  await fast.waitForFunction(()=>document.querySelector('#ptDetailCount')?.textContent==='10/12');
  await fast.waitForFunction(()=>document.querySelector('#ptSyncProgress')?.getAttribute('value')==='10');
  assert.deepEqual(fastRequests[1].details,fastRequests[2].details);
- await fast.clock.fastForward(32000);
+ await fast.clock.fastForward(22000);
  await fast.waitForFunction(()=>document.querySelector('#ptStatus')?.textContent.includes('Sync pass finished'));
  assert.equal(fastRequests[3].details.length,2);
  assert.equal(await fast.locator('#ptDetailCount').textContent(),'12/12');
@@ -373,13 +373,13 @@ try{
  const meta=await browser.newPage({viewport:{width:1440,height:900}});const metaErrors=[];meta.on('pageerror',e=>metaErrors.push(e.message));
  await meta.route('**/*',route=>route.request().url().startsWith(url)||route.request().url().startsWith('data:')?route.continue():route.abort());
  await meta.goto(url,{waitUntil:'domcontentloaded'});
- const metaRows=[{...basic('901','1901'),source:'steam-sequence',classification:'event-19-lobby-12-four-player',result:'win',duration:900,deaths:2,teammates:[{id:'87654',hero:'Lina'}]},tracked('902','Lina','win',700,3,'2026-12-09T12:00:00Z')];
- await meta.evaluate(runs=>localStorage.setItem('midway-steam-tracker-v1',JSON.stringify({account:'67893',profiles:{'67893':{runs,syncEnabled:true,fullSyncEnabled:true,metadataBeta:true,maxDetailBatch:10,lastSync:new Date().toISOString()}}})),metaRows);
+ const metaRows=[{...basic('901','1901'),source:'steam-sequence',classification:'event-19-lobby-12-four-player',result:'win',duration:900,deaths:2,teammates:[{id:'87654',hero:'Lina'}]},tracked('902','Lina','win',700,3,'2026-12-09T12:00:00Z'),{...basic('903','1903'),source:'steam-sequence',classification:'event-19-lobby-12-four-player',result:'loss',duration:900,deaths:2}];
+ await meta.evaluate(runs=>localStorage.setItem('midway-steam-tracker-v1',JSON.stringify({account:'67893',profiles:{'67893':{runs,syncEnabled:true,fullSyncEnabled:true,metadataBeta:true,syncPace:2,maxDetailBatch:10,lastSync:new Date().toISOString()}}})),metaRows);
  await meta.reload({waitUntil:'domcontentloaded'});await meta.clock.install();const metaCalls=[];
- await meta.route(configuredEndpoint,async route=>{const req=route.request().postDataJSON();metaCalls.push(req);assert.equal(req.metadataMatch,'901');const run={...metaRows[0],source:'midway-public-metadata',classification:'dark-carnival-metadata',metadataIntegrity:'provisional',metadataTransport:'http',stats:{damage:344,healing:87},difficulty:2,items:[],souvenirs:[],augments:[],rounds:[]};await route.fulfill({status:200,contentType:'application/json',headers:{'Access-Control-Allow-Origin':'*'},body:JSON.stringify({status:'decoded',accountId:'67893',matchId:'901',run})})});
+ await meta.route(configuredEndpoint,async route=>{const req=route.request().postDataJSON();metaCalls.push(req);assert.ok(['901','903'].includes(req.metadataMatch));const run={...metaRows.find(r=>r.matchId===req.metadataMatch),source:'midway-public-metadata',classification:'dark-carnival-metadata',metadataIntegrity:'provisional',metadataTransport:'http',stats:{damage:344,healing:87},difficulty:2,items:[],souvenirs:[],augments:[],rounds:[]};await route.fulfill({status:200,contentType:'application/json',headers:{'Access-Control-Allow-Origin':'*'},body:JSON.stringify({status:'decoded',accountId:'67893',matchId:req.metadataMatch,run})})});
  meta.once('dialog',d=>d.accept());await meta.locator('#ptMetadataToggle').click();
- await meta.waitForFunction(()=>document.querySelector('#ptMetadataCoverage')?.textContent.includes('2/2'));
- assert.equal(metaCalls.length,1);const metaSaved=await meta.evaluate(()=>JSON.parse(localStorage.getItem('midway-steam-tracker-v1')).profiles['67893']);assert.equal(metaSaved.runs.find(r=>r.matchId==='901').stats.healing,87);assert.equal(metaSaved.runs.find(r=>r.matchId==='902').source,'midway-replay');assert.equal(metaSaved.runs.find(r=>r.matchId==='901').sequence,'1901');assert.equal(metaSaved.runs.find(r=>r.matchId==='901').teammates.length,1);
+ await meta.waitForFunction(()=>document.querySelector('#ptMetadataCoverage')?.textContent.includes('2/3'));
+ assert.equal(metaCalls.length,1);await meta.clock.fastForward(16000);await meta.waitForFunction(()=>document.querySelector('#ptMetadataCoverage')?.textContent.includes('3/3'));assert.equal(metaCalls.length,2);const metaSaved=await meta.evaluate(()=>JSON.parse(localStorage.getItem('midway-steam-tracker-v1')).profiles['67893']);assert.equal(metaSaved.runs.find(r=>r.matchId==='901').stats.healing,87);assert.equal(metaSaved.runs.find(r=>r.matchId==='902').source,'midway-replay');assert.equal(metaSaved.runs.find(r=>r.matchId==='901').sequence,'1901');assert.equal(metaSaved.runs.find(r=>r.matchId==='901').teammates.length,1);
  await meta.locator('[data-pt-match="901"] > summary').click();assert.ok((await meta.locator('[data-pt-match="901"] .pt-run-detail').textContent()).includes('HTTP'));assert.ok((await meta.locator('[data-pt-match="901"] .pt-run-detail').textContent()).includes('344'));assert.deepEqual(metaErrors,[]);await meta.close();
  // Party import is separate from the existing player's local history.
  await page.evaluate(()=>{const k='midway-steam-tracker-v1',s=JSON.parse(localStorage.getItem(k)),p=s.profiles[s.account];if(p.runs.length<3)throw Error('Need three fixture runs');p.runs.slice(0,3).forEach((r,i)=>{r.teammates=[{id:'98765',hero:'Axe'},...(i<2?[{id:'98766',hero:'Lina'}]:[])]});p.teammateProfiles={'98765':{name:'Frequent fixture',avatar:null,at:Date.now()},'98766':{name:'Rare fixture',avatar:null,at:Date.now()}};localStorage.setItem(k,JSON.stringify(s))});
