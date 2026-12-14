@@ -25,7 +25,7 @@ export async function lookupPublicProfiles(ids,apiKey,fetchImpl=(url,options)=>g
 }
 export async function handle(request,env,provider=syncSteam,profileProvider=lookupPublicProfiles,metadataProvider){
  const isPrivate=env.PRIVATE_BETA==='1',ownOrigin=privateOrigin(env),u=new URL(request.url);
- if(isPrivate&&u.pathname!=='/api/steam-sync')return privateRoute(request,env);
+ if(isPrivate&&u.pathname!=='/api/steam-sync')return privateRoute(request,env,profileProvider);
  const allowed=isPrivate?!!ownOrigin&&u.origin===ownOrigin&&request.headers.get('Origin')===ownOrigin:request.headers.get('Origin')===origin;
  const headers={'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','Vary':'Origin',...(allowed?{'Access-Control-Allow-Origin':isPrivate?ownOrigin:origin,'Access-Control-Allow-Methods':'POST, OPTIONS','Access-Control-Allow-Headers':'Content-Type, X-Midway-Run','Access-Control-Max-Age':'600'}:{})};
  const send=(code,data)=>new Response(JSON.stringify(data),{status:code,headers});
