@@ -79,3 +79,5 @@
 - Owner confirms live automatic detail enrichment progressing. Created PR #12 operator-only GC locator diagnostic, offline fixtures; pending live validation. Discussed increasing throughput to about ten matches/min with adaptive throttling, no speed code changes yet.
 
 - Owner clarified intended group is at most 5–6 friends. Revised throughput recommendation for small group, retaining rate-limit protections; no application changes.
+
+- Owner approved small-group speed configuration. Opened PR #13: ten details per 32s with negotiated capability, bounded lookup budget and adaptive retry. Existing tab and production unchanged. CI pending; PR #12 tests passed but live GC proof remains unverified.
