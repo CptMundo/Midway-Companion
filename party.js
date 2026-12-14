@@ -34,7 +34,7 @@ function drawIdentity(){
 async function loadIdentity(){
  if(window.MidwayPrivateMode!==true)return;
  const account=window.MidwayPrivateAccount;
- try{const p=JSON.parse(sessionStorage.getItem(identityKey));if(p?.account===account&&Number.isFinite(p.at)&&p.at<=Date.now()&&Date.now()-p.at<3600000){ownIdentity=safeIdentity(p,account);if(ownIdentity){drawIdentity();draw();return}}}catch{}
+ try{const p=JSON.parse(sessionStorage.getItem(identityKey));if(p?.account===account&&Number.isFinite(p.at)&&p.at<=Date.now()&&Date.now()-p.at<3600000){ownIdentity=safeIdentity(p,account);if(ownIdentity){ownIdentity.at=p.at;drawIdentity();draw();return}}}catch{}
  drawIdentity();
  try{const res=await fetch('/api/me',{method:'POST',credentials:'same-origin',signal:AbortSignal.timeout(10000)});if(!res.ok)return;const p=safeIdentity(await res.json(),account);if(!p||window.MidwayPrivateAccount!==account)return;ownIdentity=p;try{sessionStorage.setItem(identityKey,JSON.stringify(p))}catch{}drawIdentity();draw()}catch{}
 }
