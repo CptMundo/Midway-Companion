@@ -27,6 +27,12 @@ name = "METADATA_LIMITER"
 namespace_id = "1003"
 simple = { limit = 4, period = 60 }
 
+# Paid metadata has its own bounded transport quota; free traffic remains unchanged.
+[[ratelimits]]
+name = "PAID_METADATA_LIMITER"
+namespace_id = "1004"
+simple = { limit = 12, period = 60 }
+
 # SQLite Durable Objects are available on Workers Free. Never upgrade the account for this project.
 [[durable_objects.bindings]]
 name = "FREE_METADATA"
