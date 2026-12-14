@@ -75,8 +75,10 @@
 - PR #15 merged after combined CI success. Next: hosted V20, Worker capability and friend snapshot verification; GC proof remains pending.
 
 ## Continuous sync reliability
-- PR #16 pending: all pending IDs, bounded automatic second pass, hidden-tab pause and resume, tab checkpoint, explicit cancel. Validate live one-click completion; distinguish unavailable Steam data and replay-only metrics.
+- PR #16 merged: all pending IDs, bounded automatic second pass, hidden-tab pause and resume, tab checkpoint, explicit cancel. Validate live one-click completion; distinguish unavailable Steam data and replay-only metrics.
 
 ## Player-first V20.1
 - PR #16 expanded: one-click Steam onboarding, automatic continuation, activity calendar, match detail cards, measured-only stats, team heroes backfill. Final CI and merge gate.
 - No replay download required of players. Operator-only GC feasibility and automatic event scorecard enrichment remain the priority; preserve unknown fields until verified. Validate Cloudflare deployment and existing-match lineup refresh after merge.
+
+- PR #16 merged after final CI success; verify hosted dashboard and Worker lineup updates, then continue automatic event-source research.
