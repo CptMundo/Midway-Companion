@@ -48,3 +48,7 @@
 ## One-click player experience — priority
 - PR #11 merged: one Steam ID, one consent, automatic history pagination and available Steam detail enrichment; future-visit refresh. Verify live after CI/merge.
 - Actual public OpenDota lookup for a known event match had no GC data or replay locator. Investigate a permitted dedicated service connected to the Dota Game Coordinator; validate at least one real event locator and replay before public automatic download. Keep advanced metrics unknown until exact event data is available.
+
+## Sync performance and GC feasibility
+- Trial five Steam detail records per approximately 30–32 seconds, staggered requests, adaptive throttling and shared quota controls; no changes approved or implemented yet.
+- PR #12 pending: validate isolated operator GC locator proof and real replay availability before public remote downloading.
