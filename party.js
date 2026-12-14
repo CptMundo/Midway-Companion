@@ -10,37 +10,45 @@ const opt=(v,label,selected)=>'<option value="'+e(v)+'" '+(String(v)===String(se
 const heroImage=h=>typeof icon==='function'?icon(h):'';
 const tile=(v,label,sub='')=>'<div class="party-tile"><small>'+e(label)+'</small><b>'+e(v)+'</b><small>'+e(sub)+'</small></div>';
 const empty=msg=>'<p class="party-empty">'+e(msg)+'</p>';
-let peerSort='runs',peerMin='3',peerLimit=10,left='',right='',comparison=null,loading=false,notice='';
+let peerSort='runs',peerMin='3',peerLimit=10,comparison=null,loading=false,notice='',attemptedKey='';
 function partyData(){
  let tracker;try{tracker=JSON.parse(localStorage.getItem(TRACKER))}catch{}
  const account=window.MidwayPrivateAccount||tracker?.account||'',profile=tracker?.profiles?.[account],rows=Array.isArray(profile?.runs)?profile.runs:[];
  return {account,profile,rows,peers:C.frequentTeammates(rows,account).filter(p=>p.runs>=3)};
 }
 function playerName(id,d){if(id===d.account)return t('You','Tu');const p=d.profile?.teammateProfiles?.[id];return p?.name&&Number.isFinite(p.at)&&p.at<=Date.now()&&Date.now()-p.at<86400000?p.name:t('Player ','Jogador ')+id}
-function pairMatches(d,ids){return [...new Set(d.rows.filter(r=>ids.every(id=>id===d.account||(Array.isArray(r.teammates)&&r.teammates.some(p=>p.id===id)))).sort((a,b)=>Date.parse(b.date)-Date.parse(a.date)).map(r=>r.matchId).filter(id=>typeof id==='string'&&/^[1-9]\d{0,15}$/.test(id)))].slice(0,200)}
-function choose(d){const options=[d.account,...d.peers.map(p=>p.id)].filter(Boolean);if(!options.includes(left))left=options[0]||'';if(!options.includes(right)||right===left)right=options.find(id=>id!==left)||'';return options}
-function comparisonPanel(d){
- const options=choose(d),ids=[left,right],matches=right?pairMatches(d,ids):[],names=ids.map(id=>playerName(id,d)),active=comparison?.account===d.account&&comparison?.ids.join(',')===ids.join(',')&&comparison?.matches.join(',')===matches.join(',');
- const data=active?C.versus(comparison.rows,ids):null,privateMode=window.MidwayPrivateMode===true;
- const labels={damage:t('Damage dealer','Dano causado'),healing:t('Team medic','Cura'),bossDamage:t('Boss slayer','Dano a bosses'),damageTaken:t('Damage sponge','Dano recebido'),kills:t('Monster hunter','Inimigos eliminados'),deaths:t('Floor inspector','Mortes'),goldEarned:t('Gold collector','Ouro ganho')};
- let result='';
- if(data?.matches){result='<div class="versus-scoreboard">'+tile(data.matches+'/'+matches.length,t('Paired scorecards','Scorecards em comum'))+tile(names[0],t('Player A','Jogador A'))+tile(names[1],t('Player B','Jogador B'))+'</div><div class="versus-metrics">'+Object.entries(data.metrics).map(([k,m])=>{
- const side=i=>'<div class="versus-side '+(m.count&&m.average[i]>m.average[1-i]?'higher':'')+'"><small>'+e(names[i])+'</small><strong>'+num(m.average[i])+'</strong><small>'+t('Total','Total')+' '+num(m.total[i])+' · '+t('Record','Recorde')+' '+num(m.best[i])+'</small><small>'+m.ahead[i]+' '+t('runs higher','runs acima')+'</small></div>';
- return '<article class="versus-metric"><div class="topline"><h3>'+e(labels[k])+'</h3><small>'+m.count+'/'+data.matches+' '+t('paired runs','runs medidas')+'</small></div><div class="versus-sides">'+side(0)+'<span class="versus-vs">VS</span>'+side(1)+'</div><small>'+t('Average per run · ties: ','Média por run · empates: ')+m.ties+'</small></article>';
- }).join('')+'</div>'}else if(data)result=empty(t('No cached paired scorecards available yet.','Ainda não existem scorecards em comum na cache.'));
- return '<section class="party-panel versus-panel"><div class="topline"><div><h3>'+t('Player versus player','Jogador contra jogador')+'</h3><p class="muted">'+t('Compare the same runs, not unrelated matches.','Compara as mesmas runs, não partidas diferentes.')+'</p></div></div><div class="versus-controls"><label>'+t('Player A','Jogador A')+'<select id="versusLeft">'+options.map(id=>opt(id,playerName(id,d),left)).join('')+'</select></label><span class="versus-vs">VS</span><label>'+t('Player B','Jogador B')+'<select id="versusRight">'+options.filter(id=>id!==left).map(id=>opt(id,playerName(id,d),right)).join('')+'</select></label><button id="versusLoad" class="primary" '+(!privateMode||!right||!matches.length||loading?'disabled':'')+'>'+e(loading?t('Loading…','A carregar…'):t('Compare players','Comparar jogadores'))+'</button></div><p class="notice">'+matches.length+' '+t('recent shared matches (up to 200). Public cached scorecards only; no extra OpenDota calls or Resyncs. Missing values are not counted as zero.','partidas recentes em comum (até 200). Apenas scorecards públicos em cache; sem chamadas OpenDota nem Resyncs adicionais. Valores em falta não contam como zero.')+'</p>'+(!privateMode?'<p class="notice">'+t('Sign in through Steam in the private portal to compare cached stats.','Entra pela Steam no portal privado para comparar estatísticas em cache.')+'</p>':'')+'<p id="versusStatus" role="status" class="notice">'+e(notice)+'</p>'+result+'</section>';
+function roster(d){return [d.account,...d.peers.slice(0,9).map(p=>p.id)].filter(Boolean)}
+function groupMatches(d,ids){return [...new Set(d.rows.filter(r=>Array.isArray(r.teammates)&&r.teammates.some(p=>p&&ids.includes(p.id)&&p.id!==d.account)).sort((a,b)=>Date.parse(b.date)-Date.parse(a.date)).map(r=>r.matchId).filter(id=>typeof id==='string'&&/^[1-9]\d{0,15}$/.test(id)))].slice(0,200)}
+function avatarFor(id,d){
+ const p=d.profile?.teammateProfiles?.[id],name=playerName(id,d);let url;
+ try{if(p?.at>Date.now()||Date.now()-p?.at>=86400000||!Number.isFinite(p?.at))throw Error();const u=new URL(p.avatar);if(u.protocol==='https:'&&!u.username&&!u.password&&!u.port&&!u.search&&!u.hash&&['avatars.steamstatic.com','avatars.akamai.steamstatic.com','avatars.cloudflare.steamstatic.com','steamcdn-a.akamaihd.net'].includes(u.hostname))url=u.href}catch{}
+ return '<span class="peer-avatar"><span>'+e(name.slice(0,2).toUpperCase())+'</span>'+(url?'<img loading="lazy" referrerpolicy="no-referrer" src="'+e(url)+'" alt="">':'')+'</span>';
 }
-async function loadComparison(el){
- const d=partyData(),ids=[left,right],matches=pairMatches(d,ids);if(loading||window.MidwayPrivateMode!==true||!right||!matches.length)return;
- loading=true;notice='';comparison=null;draw(el);const rows=[];let checked=0;
- try{for(let i=0;i<matches.length;i+=20){const batch=matches.slice(i,i+20),res=await fetch('/api/party-compare',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({players:ids,matches:batch}),credentials:'same-origin',signal:AbortSignal.timeout(20000)});
- if(!res.ok)throw Error(res.status===429?t('Comparison limit reached. Try again later.','Limite de comparação atingido. Tenta mais tarde.'):t('Comparison unavailable.','Comparação indisponível.'));
- const x=await res.json();if(!Array.isArray(x.matches)||x.matches.length>batch.length||x.matches.some(m=>!batch.includes(m.matchId)))throw Error(t('Invalid comparison response.','Resposta de comparação inválida.'));
+function groupKey(d){const ids=roster(d),matches=groupMatches(d,ids);return {ids,matches,key:JSON.stringify([d.account,ids,matches])}}
+function rankingsPanel(d){
+ const {ids,matches,key}=groupKey(d),data=comparison?.key===key?C.leaderboard(comparison.rows,ids):null,privateMode=window.MidwayPrivateMode===true;
+ const labels={damage:['Damage Dealer','Dano causado','Average damage','Dano médio','⚔'],healing:['Team Medic','Médico da equipa','Average healing','Cura média','✚'],bossDamage:['Boss Slayer','Caçador de bosses','Average boss damage','Dano médio a bosses','♜'],damageTaken:['Damage Sponge','Esponja de dano','Average damage taken','Dano médio recebido','⛨'],kills:['Monster Hunter','Caçador de monstros','Average kills','Eliminações médias','✦'],deaths:['Floor Inspector','Inspetor do chão','Average deaths','Mortes médias','☠'],goldEarned:['Gold Collector','Colecionador de ouro','Average gold','Ouro médio','◈']};
+ const member=id=>'<div class="party-member-chip">'+avatarFor(id,d)+'<div><b>'+e(playerName(id,d))+'</b><small>'+((id===d.account?matches.length:d.peers.find(p=>p.id===id)?.runs)||0)+' '+t('shared runs','runs em comum')+'</small></div></div>';
+ const card=([k,m])=>{
+  const l=labels[k],top=m.ranked.slice(0,3),ordered=top.length===3?[top[1],top[0],top[2]]:top;
+  const podium=ordered.map(p=>'<div class="party-podium-place rank-'+p.rank+'"><span class="party-medal">#'+p.rank+'</span>'+avatarFor(p.account,d)+'<b class="party-podium-name" title="'+e(playerName(p.account,d))+'">'+e(playerName(p.account,d))+'</b><strong>'+num(p.average)+'</strong><small>'+p.count+' '+t('runs','runs')+'</small></div>').join('');
+  const rest=m.ranked.slice(3),row=p=>'<div class="party-rank-row"><span>#'+p.rank+'</span>'+avatarFor(p.account,d)+'<b>'+e(playerName(p.account,d))+'</b><strong>'+num(p.average)+'</strong><small>'+p.count+' '+t('runs','runs')+'</small></div>';
+  return '<article class="party-award"><div class="party-award-head"><span class="party-award-icon" aria-hidden="true">'+l[4]+'</span><div><h3>'+t(l[0],l[1])+'</h3><small>'+t(l[2],l[3])+'</small></div></div>'+(top.length?'<div class="party-award-podium count-'+top.length+'">'+podium+'</div>':empty(t('Not enough measured runs yet.','Ainda sem runs medidas suficientes.')))+(rest.length?'<div class="party-rank-list">'+rest.map(row).join('')+'</div>':'')+(m.unranked.length?'<small class="party-award-note">'+m.unranked.length+' '+t('unranked · fewer than 3 measured runs','sem posição · menos de 3 runs medidas')+'</small>':'')+'</article>';
+ };
+ let result=data?.matches?'<div class="party-awards">'+Object.entries(data.metrics).map(card).join('')+'</div>':data?empty(t('No shared scorecards available in cache yet.','Ainda sem scorecards em comum na cache.')):'';
+ return '<section class="party-panel party-leaderboard"><div class="topline"><div><div class="eyebrow">'+t('PARTY AWARDS','PRÉMIOS DA PARTY')+'</div><h3>'+t('Party leaderboard','Classificação da Party')+'</h3><p class="muted">'+t('Who takes the crown?','Quem leva a coroa?')+'</p></div><button id="partyRankLoad" class="primary" '+(!privateMode||ids.length<2||!matches.length||loading?'disabled':'')+'>'+e(loading?t('Loading…','A carregar…'):data?t('Refresh rankings','Atualizar classificação'):t('Load rankings','Carregar classificação'))+'</button></div><div class="party-member-strip">'+ids.map(member).join('')+'</div><div class="party-ranking-coverage"><span><b>'+ids.length+'</b> '+t('members','membros')+'</span><span><b>'+matches.length+'</b> '+t('recent shared runs','runs recentes em comum')+'</span>'+(data?'<span><b>'+data.matches+'/'+matches.length+'</b> '+t('scorecards available','scorecards disponíveis')+'</span>':'')+'</div><details class="party-ranking-info"><summary>'+t('How rankings work','Como funciona a classificação')+'</summary><p>'+t('Up to 10 members (you and your most frequent teammates with 3+ shared runs), and up to 200 recent matches from your history. Rankings use each member’s measured averages, with a minimum of 3 measured runs per metric. Sample sizes can differ. Higher values rank first, including deaths for the joke award. Missing values are excluded. Public cached scorecards only; no extra OpenDota calls.','Até 10 membros (tu e os colegas mais frequentes com 3+ runs em comum) e 200 partidas recentes do teu histórico. A classificação usa as médias medidas de cada membro, com um mínimo de 3 runs por métrica. As amostras podem variar. Valores mais altos ficam primeiro, incluindo mortes no prémio humorístico. Valores em falta são excluídos. Apenas scorecards públicos em cache; sem chamadas OpenDota adicionais.')+'</p></details>'+(!privateMode?'<p class="notice">'+t('Sign in through Steam in the private portal to load rankings.','Entra pela Steam no portal privado para carregar a classificação.')+'</p>':'')+'<p id="partyRankStatus" role="status" class="notice">'+e(notice)+'</p>'+result+'</section>';
+}
+async function loadRankings(el){
+ const d=partyData(),{ids,matches,key}=groupKey(d);if(loading||window.MidwayPrivateMode!==true||ids.length<2||!matches.length)return;
+ loading=true;notice='';comparison=null;attemptedKey=key;draw(el);const rows=[];let checked=0;
+ try{for(let i=0;i<matches.length;i+=20){const batch=matches.slice(i,i+20),res=await fetch('/api/party-compare',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({group:true,players:ids,matches:batch}),credentials:'same-origin',signal:AbortSignal.timeout(20000)});
+ if(!res.ok)throw Error(res.status===429?t('Ranking limit reached. Try again later.','Limite atingido. Tenta mais tarde.'):t('Rankings unavailable.','Classificação indisponível.'));
+ const x=await res.json();if(!Array.isArray(x.matches)||x.matches.length>batch.length||x.matches.some(m=>!batch.includes(m.matchId)||!Array.isArray(m.scores)||m.scores.length<2||m.scores.length>ids.length||m.scores.some(s=>!ids.includes(s?.account))||!m.scores.some(s=>s.account===d.account)))throw Error(t('Invalid ranking response.','Resposta de classificação inválida.'));
  rows.push(...x.matches);checked+=batch.length;
- if(!el.isConnected||left!==ids[0]||right!==ids[1]||partyData().account!==d.account)return;
- }notice=checked+'/'+matches.length+' '+t('matches checked.','partidas consultadas.');
+ if(groupKey(partyData()).key!==key)return;
+ }notice=checked===matches.length?'':checked+'/'+matches.length+' '+t('matches checked.','partidas consultadas.');
  }catch(err){notice=String(err.message||err).slice(0,150)+' '+checked+'/'+matches.length+' '+t('checked.','consultadas.')}
- finally{loading=false;if(left===ids[0]&&right===ids[1]&&partyData().account===d.account){comparison={account:d.account,ids,matches,rows};if(el.isConnected)draw(el);else draw()}}
+ finally{loading=false;if(groupKey(partyData()).key===key)comparison={key,rows};draw();}
 }
 function teammatesPanel(){
  const {account,profile,rows,peers}=partyData();
@@ -63,16 +71,15 @@ function teammatesPanel(){
 
 function draw(el=document.getElementById('partyHub')){
  if(!el)return;const d=partyData();
- el.innerHTML='<header class="peer-heading"><h2>Party Hub</h2><p>'+t('Your teammates, shared runs and win rates. Updated with your Dashboard.','Os teus colegas, runs em conjunto e taxas de vitória. Atualizado com o Dashboard.')+'</p></header>'+teammatesPanel()+comparisonPanel(d);
+ el.innerHTML='<header class="peer-heading"><h2>Party Hub</h2><p>'+t('Your teammates, shared runs and win rates. Updated with your Dashboard.','Os teus colegas, runs em conjunto e taxas de vitória. Atualizado com o Dashboard.')+'</p></header>'+rankingsPanel(d)+teammatesPanel();
  const get=id=>el.querySelector('#'+id);
  get('peerSort').onchange=ev=>{peerSort=ev.target.value;peerLimit=10;draw(el)};
  get('peerMin').onchange=ev=>{peerMin=ev.target.value;peerLimit=10;draw(el)};
  if(get('peerMore'))get('peerMore').onclick=()=>{peerLimit+=10;draw(el)};
  for(const img of el.querySelectorAll('.peer-avatar img'))img.onerror=()=>img.remove();
- get('versusLeft').disabled=loading;get('versusRight').disabled=loading;
- get('versusLeft').onchange=ev=>{left=ev.target.value;notice='';comparison=null;draw(el)};
- get('versusRight').onchange=ev=>{right=ev.target.value;notice='';comparison=null;draw(el)};
- get('versusLoad').onclick=()=>loadComparison(el);
+ get('partyRankLoad').onclick=()=>loadRankings(el);
+ const {key,ids,matches}=groupKey(d);
+ if(!loading&&window.MidwayPrivateMode===true&&ids.length>=2&&matches.length&&attemptedKey!==key&&el.getClientRects().length){attemptedKey=key;queueMicrotask(()=>{if(el.isConnected&&groupKey(partyData()).key===key)loadRankings(el);else if(!loading&&attemptedKey===key)attemptedKey='';})}
 }
 window.midwayPartyDraw=draw;
 document.getElementById('midwayLanguage')?.addEventListener('change',()=>setTimeout(()=>draw(),0));
