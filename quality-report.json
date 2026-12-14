@@ -1,0 +1,7608 @@
+{
+  "schema": 1,
+  "augmentValues": {
+    "matched": 0,
+    "total": 365,
+    "issues": [
+      {
+        "name": "Slyrak's Heart",
+        "augment": "duration",
+        "stat": "duration",
+        "local": [
+          0,
+          0,
+          2,
+          3
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Slyrak's Heart",
+        "augment": "splash",
+        "stat": "ranged_splash_radius",
+        "local": [
+          0,
+          0,
+          50,
+          75
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Slyrak's Heart",
+        "augment": "splash",
+        "stat": "ranged_splash_damage_pct",
+        "local": [
+          0,
+          0,
+          25,
+          35
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Oyo Malt Draught",
+        "augment": "threshold_status_resist",
+        "stat": "health_threshold",
+        "local": [
+          0,
+          0,
+          8,
+          10
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Oyo Malt Draught",
+        "augment": "threshold_status_resist",
+        "stat": "status_resist",
+        "local": [
+          0,
+          0,
+          15,
+          20
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Oyo Malt Draught",
+        "augment": "regen_speed",
+        "stat": "max_hp_regen",
+        "local": [
+          0,
+          0,
+          1.5,
+          2
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Oyo Malt Draught",
+        "augment": "regen_speed",
+        "stat": "max_speed",
+        "local": [
+          0,
+          0,
+          15,
+          20
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Nightsilver Glaive",
+        "augment": "bounces",
+        "stat": "bounces",
+        "local": [
+          0,
+          0,
+          2,
+          3
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Nightsilver Glaive",
+        "augment": "falloff",
+        "stat": "damage_reduction_percent",
+        "local": [
+          0,
+          0,
+          8,
+          10
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Nightsilver Glaive",
+        "augment": "falloff",
+        "stat": "range",
+        "local": [
+          0,
+          0,
+          75,
+          100
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Strygwyr's Tooth",
+        "augment": "heal",
+        "stat": "max_health_on_kill",
+        "local": [
+          0,
+          0,
+          0.75,
+          1
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Strygwyr's Tooth",
+        "augment": "blood_rite",
+        "stat": "blood_rite_damage",
+        "local": [
+          0,
+          0,
+          70,
+          100
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Strygwyr's Tooth",
+        "augment": "blood_rite",
+        "stat": "AbilityCooldown",
+        "local": [
+          0,
+          0,
+          14,
+          20
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Fundamental Threads",
+        "augment": "speed_restore",
+        "stat": "movespeed",
+        "local": [
+          0,
+          0,
+          6,
+          8
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Fundamental Threads",
+        "augment": "speed_restore",
+        "stat": "tether_heal_amp",
+        "local": [
+          0,
+          0,
+          40,
+          60
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Fundamental Threads",
+        "augment": "speed_restore",
+        "stat": "tether_mana_amp",
+        "local": [
+          0,
+          0,
+          40,
+          60
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Fundamental Threads",
+        "augment": "reach",
+        "stat": "max_tethers",
+        "local": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Fundamental Threads",
+        "augment": "reach",
+        "stat": "auto_tether_radius",
+        "local": [
+          0,
+          0,
+          0,
+          100
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Fundamental Threads",
+        "augment": "reach",
+        "stat": "radius",
+        "local": [
+          0,
+          0,
+          0,
+          100
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Gummy Vitamin",
+        "augment": "zombies",
+        "stat": "zombie_count",
+        "local": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Gummy Vitamin",
+        "augment": "zombies",
+        "stat": "zombie_duration",
+        "local": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Gummy Vitamin",
+        "augment": "damage",
+        "stat": "zombie_damage",
+        "local": [
+          0,
+          0,
+          15,
+          20
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Gummy Vitamin",
+        "augment": "damage",
+        "stat": "zombie_damage_strength_pct",
+        "local": [
+          0,
+          0,
+          5,
+          10
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Aggron's Lucky Tibia",
+        "augment": "chance",
+        "stat": "refresh_pct",
+        "local": [
+          0,
+          0,
+          7,
+          12
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Side Gunner",
+        "augment": "gunners",
+        "stat": "num_sidegunners",
+        "local": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Side Gunner",
+        "augment": "fire_rate",
+        "stat": "sidegunner_fire_rate",
+        "local": [
+          0,
+          0,
+          15,
+          20
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Claszureme Cloak",
+        "augment": "chance",
+        "stat": "dodge_chance_pct",
+        "local": [
+          0,
+          0,
+          5,
+          10
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Claszureme Cloak",
+        "augment": "chance",
+        "stat": "speed_duration",
+        "local": [
+          0,
+          0,
+          0.25,
+          0.5
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Claszureme Cloak",
+        "augment": "chance",
+        "stat": "movement_speed",
+        "local": [
+          0,
+          0,
+          300,
+          400
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Gorgon's Gem",
+        "augment": "mana_leech",
+        "stat": "mana_leech_from_spells",
+        "local": [
+          0,
+          0,
+          10,
+          15
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Spectral Prowlers",
+        "augment": "speed",
+        "stat": "bonus_movement_speed_pct",
+        "local": [
+          0,
+          0,
+          10,
+          12
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Spectral Prowlers",
+        "augment": "damage",
+        "stat": "damage_per_second",
+        "local": [
+          0,
+          0,
+          16,
+          20
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Spectral Prowlers",
+        "augment": "damage",
+        "stat": "damage_agility_pct",
+        "local": [
+          0,
+          0,
+          10,
+          15
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Stormcrafter's Armor",
+        "augment": "invulnerability_knockback",
+        "stat": "invulnerability_duration",
+        "local": [
+          0,
+          0,
+          0,
+          0.3
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Stormcrafter's Armor",
+        "augment": "invulnerability_knockback",
+        "stat": "bonus_knockback_distance",
+        "local": [
+          0,
+          0,
+          0,
+          50
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Stormcrafter's Armor",
+        "augment": "damage",
+        "stat": "damage_pct",
+        "local": [
+          0,
+          0,
+          75,
+          100
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Stormcrafter's Armor",
+        "augment": "damage",
+        "stat": "int_damage_pct",
+        "local": [
+          0,
+          0,
+          100,
+          150
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Trample Claws",
+        "augment": "damage",
+        "stat": "attack_reduction",
+        "local": [
+          0,
+          0,
+          45,
+          60
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Trample Claws",
+        "augment": "damage",
+        "stat": "radius",
+        "local": [
+          0,
+          0,
+          50,
+          75
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Trample Claws",
+        "augment": "distance",
+        "stat": "step_distance",
+        "local": [
+          0,
+          0,
+          12,
+          18
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Gatling Core",
+        "augment": "attack_speed",
+        "stat": "attack_speed_per_stack",
+        "local": [
+          0,
+          0,
+          15,
+          20
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Gatling Core",
+        "augment": "stacks",
+        "stat": "max_stacks",
+        "local": [
+          0,
+          0,
+          7,
+          10
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Chaotic Sacrifice",
+        "augment": "golem_health",
+        "stat": "golem_hp",
+        "local": [
+          0,
+          0,
+          1500,
+          2250
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Chaotic Sacrifice",
+        "augment": "golem_health",
+        "stat": "golem_health_regen",
+        "local": [
+          0,
+          0,
+          10,
+          15
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Chaotic Sacrifice",
+        "augment": "golem_damage",
+        "stat": "golem_dmg",
+        "local": [
+          0,
+          0,
+          150,
+          200
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Chaotic Sacrifice",
+        "augment": "golem_damage",
+        "stat": "golem_armor",
+        "local": [
+          0,
+          0,
+          4,
+          6
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Razzil's Midas Tonic",
+        "augment": "gold",
+        "stat": "min_bonus_gold",
+        "local": [
+          0,
+          0,
+          1,
+          2
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Razzil's Midas Tonic",
+        "augment": "gold",
+        "stat": "max_bonus_gold",
+        "local": [
+          0,
+          0,
+          3,
+          3
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Admiral's Cutlass",
+        "augment": "damage_cleave",
+        "stat": "damage_bonus",
+        "local": [
+          0,
+          0,
+          35,
+          70
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Admiral's Cutlass",
+        "augment": "damage_cleave",
+        "stat": "cleave_damage",
+        "local": [
+          0,
+          0,
+          75,
+          150
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Admiral's Cutlass",
+        "augment": "cleave_size",
+        "stat": "cleave_distance",
+        "local": [
+          0,
+          0,
+          250,
+          375
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Admiral's Cutlass",
+        "augment": "cleave_size",
+        "stat": "cleave_ending_width",
+        "local": [
+          0,
+          0,
+          100,
+          150
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Slom Whistle",
+        "augment": "hawks",
+        "stat": "hawk_count",
+        "local": [
+          0,
+          0,
+          1,
+          2
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Slom Whistle",
+        "augment": "dive",
+        "stat": "dive_damage",
+        "local": [
+          0,
+          0,
+          10,
+          10
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Slom Whistle",
+        "augment": "dive",
+        "stat": "dive_damage_strength_pct",
+        "local": [
+          0,
+          0,
+          30,
+          60
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Aiushtha's Pendant",
+        "augment": "health",
+        "stat": "bonus_health",
+        "local": [
+          0,
+          0,
+          20,
+          25
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Aiushtha's Pendant",
+        "augment": "speed",
+        "stat": "bonus_move_speed",
+        "local": [
+          0,
+          0,
+          20,
+          25
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Aiushtha's Pendant",
+        "augment": "speed",
+        "stat": "duration",
+        "local": [
+          0,
+          0,
+          3,
+          4
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Lightning General's Hat",
+        "augment": "damage",
+        "stat": "max_mana_pct_damage",
+        "local": [
+          0,
+          0,
+          8,
+          10
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Lightning General's Hat",
+        "augment": "area",
+        "stat": "overload_aoe",
+        "local": [
+          0,
+          0,
+          70,
+          100
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Lightning General's Hat",
+        "augment": "area",
+        "stat": "charges_per_cast",
+        "local": [
+          0,
+          0,
+          2,
+          3
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Shodo Tanto",
+        "augment": "crit",
+        "stat": "base_crit_pct",
+        "local": [
+          0,
+          0,
+          125,
+          175
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Shodo Tanto",
+        "augment": "stun_radius",
+        "stat": "stun_duration",
+        "local": [
+          0,
+          0,
+          0.4,
+          0.6
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Shodo Tanto",
+        "augment": "stun_radius",
+        "stat": "splash_radius",
+        "local": [
+          0,
+          0,
+          100,
+          150
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Paragon's Hammer",
+        "augment": "heal",
+        "stat": "heal_percent",
+        "local": [
+          0,
+          0,
+          50,
+          75
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Paragon's Hammer",
+        "augment": "damage",
+        "stat": "bonus_pure_damage_pct",
+        "local": [
+          0,
+          0,
+          10,
+          15
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Zaru'Kina Cape",
+        "augment": "speed",
+        "stat": "movespeed_bonus",
+        "local": [
+          0,
+          0,
+          5,
+          6
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Zaru'Kina Cape",
+        "augment": "speed",
+        "stat": "evasion_per_stack",
+        "local": [
+          0,
+          0,
+          1,
+          1.5
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Zaru'Kina Cape",
+        "augment": "duration",
+        "stat": "duration",
+        "local": [
+          0,
+          0,
+          2,
+          3
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Flightless Tachi",
+        "augment": "bleed",
+        "stat": "katana_bleed_attack_damage_pct",
+        "local": [
+          0,
+          0,
+          3,
+          4
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Frostburn Skull",
+        "augment": "slow",
+        "stat": "slow_pct",
+        "local": [
+          0,
+          0,
+          2,
+          3
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Frostburn Skull",
+        "augment": "slow",
+        "stat": "duration",
+        "local": [
+          0,
+          0,
+          1.5,
+          2
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Frostburn Skull",
+        "augment": "damage",
+        "stat": "base_damage",
+        "local": [
+          0,
+          0,
+          7,
+          10
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Frostburn Skull",
+        "augment": "damage",
+        "stat": "int_damage_pct",
+        "local": [
+          0,
+          0,
+          2.5,
+          5
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Veil of Avernus",
+        "augment": "barrier",
+        "stat": "health_to_barrier_pct",
+        "local": [
+          0,
+          0,
+          15,
+          20
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Veil of Avernus",
+        "augment": "barrier",
+        "stat": "AbilityCooldown",
+        "local": [
+          0,
+          0,
+          14,
+          20
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Veil of Avernus",
+        "augment": "explosion",
+        "stat": "explosion_damage_pct",
+        "local": [
+          0,
+          0,
+          30,
+          40
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Veil of Avernus",
+        "augment": "explosion",
+        "stat": "explosion_radius",
+        "local": [
+          0,
+          0,
+          100,
+          150
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Nishai Totem",
+        "augment": "stun_damage",
+        "stat": "stun_duration",
+        "local": [
+          0,
+          0,
+          0.2,
+          0.3
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Nishai Totem",
+        "augment": "stun_damage",
+        "stat": "aftershock_damage",
+        "local": [
+          0,
+          0,
+          70,
+          90
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Nishai Totem",
+        "augment": "launch_damage",
+        "stat": "body_damage",
+        "local": [
+          0,
+          0,
+          75,
+          100
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Nishai Totem",
+        "augment": "launch_damage",
+        "stat": "body_str_damage_pct",
+        "local": [
+          0,
+          0,
+          25,
+          50
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Old Pebble",
+        "augment": "defense",
+        "stat": "bonus_armor",
+        "local": [
+          0,
+          0,
+          0.75,
+          1
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Old Pebble",
+        "augment": "defense",
+        "stat": "move_speed",
+        "local": [
+          0,
+          0,
+          3,
+          4
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Old Pebble",
+        "augment": "damage",
+        "stat": "bonus_damage",
+        "local": [
+          0,
+          0,
+          15,
+          20
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Phoenix Ash",
+        "augment": "burn",
+        "stat": "burn_damage_per_second",
+        "local": [
+          0,
+          0,
+          20,
+          40
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Phoenix Ash",
+        "augment": "egg",
+        "stat": "stun_duration",
+        "local": [
+          0,
+          0,
+          1,
+          1.5
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Phoenix Ash",
+        "augment": "egg",
+        "stat": "egg_attacks",
+        "local": [
+          0,
+          0,
+          4,
+          6
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Shopkeeper's Favor",
+        "augment": "rerolls",
+        "stat": "free_rerolls",
+        "local": [
+          0,
+          0,
+          1,
+          2
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Aziyog Scythe",
+        "augment": "growth",
+        "stat": "distance_per_kill",
+        "local": [
+          0,
+          0,
+          25,
+          35
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Aziyog Scythe",
+        "augment": "growth",
+        "stat": "stack_duration",
+        "local": [
+          0,
+          0,
+          4,
+          5
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Aziyog Scythe",
+        "augment": "cleave",
+        "stat": "cleave_damage_pct",
+        "local": [
+          0,
+          0,
+          30,
+          40
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Jaw of the Vile",
+        "augment": "lifesteal",
+        "stat": "lifesteal_pct",
+        "local": [
+          0,
+          0,
+          7,
+          9
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Jaw of the Vile",
+        "augment": "health",
+        "stat": "health_per_captain_kill",
+        "local": [
+          0,
+          0,
+          4,
+          5
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Jaw of the Vile",
+        "augment": "health",
+        "stat": "health_per_creep_kills",
+        "local": [
+          0,
+          0,
+          1,
+          2
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Snowball from Cobalt",
+        "augment": "slow",
+        "stat": "movement_slow_pct",
+        "local": [
+          0,
+          0,
+          10,
+          20
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Snowball from Cobalt",
+        "augment": "slow",
+        "stat": "kick_crit_pct",
+        "local": [
+          0,
+          0,
+          50,
+          100
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Snowball from Cobalt",
+        "augment": "damage",
+        "stat": "physical_damage_amp_pct",
+        "local": [
+          0,
+          0,
+          10,
+          20
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Snowball from Cobalt",
+        "augment": "damage",
+        "stat": "attack_speed_slow",
+        "local": [
+          0,
+          0,
+          30,
+          60
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Circlet of the Omniscience",
+        "augment": "damage",
+        "stat": "heal_to_damage_pct",
+        "local": [
+          0,
+          0,
+          50,
+          75
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Circlet of the Omniscience",
+        "augment": "radius",
+        "stat": "radius",
+        "local": [
+          0,
+          0,
+          100,
+          150
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Staff of the Scion",
+        "augment": "damage",
+        "stat": "base_damage",
+        "local": [
+          0,
+          0,
+          20,
+          25
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Staff of the Scion",
+        "augment": "damage",
+        "stat": "int_damage_pct",
+        "local": [
+          0,
+          0,
+          10,
+          15
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Staff of the Scion",
+        "augment": "cooldown",
+        "stat": "AbilityCooldown",
+        "local": [
+          0,
+          0,
+          14,
+          20
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Olympian Gauntlets",
+        "augment": "damage",
+        "stat": "base_damage",
+        "local": [
+          0,
+          0,
+          10,
+          20
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Olympian Gauntlets",
+        "augment": "damage",
+        "stat": "int_damage_pct",
+        "local": [
+          0,
+          0,
+          25,
+          50
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Olympian Gauntlets",
+        "augment": "damage",
+        "stat": "proc_chance_pct",
+        "local": [
+          0,
+          0,
+          5,
+          10
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Olympian Gauntlets",
+        "augment": "jumps",
+        "stat": "jump_count",
+        "local": [
+          0,
+          0,
+          2,
+          4
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Olympian Gauntlets",
+        "augment": "jumps",
+        "stat": "radius",
+        "local": [
+          0,
+          0,
+          50,
+          75
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Nothl Spear",
+        "augment": "burn",
+        "stat": "burn_damage_per_stack",
+        "local": [
+          0,
+          0,
+          9,
+          18
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Nothl Spear",
+        "augment": "regen",
+        "stat": "health_regen_per_strength_pct",
+        "local": [
+          0,
+          0,
+          3,
+          4
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Yurnero's Katana",
+        "augment": "chance",
+        "stat": "crit_chance",
+        "local": [
+          0,
+          0,
+          4,
+          5
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Yurnero's Katana",
+        "augment": "chance",
+        "stat": "agility_crit_multiplier",
+        "local": [
+          0,
+          0,
+          0.4,
+          0.5
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Yurnero's Katana",
+        "augment": "swiftslash",
+        "stat": "swiftslash_attack_speed",
+        "local": [
+          0,
+          0,
+          25,
+          35
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Yurnero's Katana",
+        "augment": "swiftslash",
+        "stat": "AbilityCooldown",
+        "local": [
+          0,
+          0,
+          14,
+          20
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Skeletal Grimoire",
+        "augment": "warriors",
+        "stat": "warrior_health",
+        "local": [
+          0,
+          0,
+          300,
+          450
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Skeletal Grimoire",
+        "augment": "warriors",
+        "stat": "warrior_damage",
+        "local": [
+          0,
+          0,
+          45,
+          60
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Skeletal Grimoire",
+        "augment": "archers",
+        "stat": "archer_health",
+        "local": [
+          0,
+          0,
+          200,
+          300
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Skeletal Grimoire",
+        "augment": "archers",
+        "stat": "archer_damage",
+        "local": [
+          0,
+          0,
+          35,
+          50
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Seed Repeater",
+        "augment": "chance",
+        "stat": "acorn_shot_chance_pct",
+        "local": [
+          0,
+          0,
+          9,
+          12
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Sea Legs",
+        "augment": "power",
+        "stat": "torrent_power_pct",
+        "local": [
+          0,
+          0,
+          40,
+          60
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Captain's Wheel",
+        "augment": "duration",
+        "stat": "torrent_storm_duration",
+        "local": [
+          0,
+          0,
+          1,
+          2
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Claddish Cutlass",
+        "augment": "speed_stacks",
+        "stat": "bonus_pct_per_stack",
+        "local": [
+          0,
+          0,
+          2,
+          3
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Claddish Cutlass",
+        "augment": "speed_stacks",
+        "stat": "max_stacks",
+        "local": [
+          0,
+          0,
+          5,
+          10
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Tiny Boat",
+        "augment": "factor",
+        "stat": "boat_factor_pct",
+        "local": [
+          0,
+          0,
+          10,
+          15
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Bandit's Net",
+        "augment": "duration_interval",
+        "stat": "tree_duration",
+        "local": [
+          0,
+          0,
+          2,
+          3
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Bandit's Net",
+        "augment": "duration_interval",
+        "stat": "pulse_interval",
+        "local": [
+          0,
+          0,
+          7,
+          10
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Conifer Caltrops",
+        "augment": "distance",
+        "stat": "tree_distance",
+        "local": [
+          0,
+          0,
+          10,
+          20
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Conifer Caltrops",
+        "augment": "distance",
+        "stat": "acorn_bounce_pct",
+        "local": [
+          0,
+          0,
+          13,
+          25
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Squirrel Scope",
+        "augment": "spell_amp",
+        "stat": "spell_amp_per_captain",
+        "local": [
+          0,
+          0,
+          0.5,
+          1
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Squirrel Scope",
+        "augment": "spell_amp",
+        "stat": "max_spell_amp_per_round",
+        "local": [
+          0,
+          0,
+          1,
+          2
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Frosty Locket",
+        "augment": "damage",
+        "stat": "nova_damage_pct",
+        "local": [
+          0,
+          0,
+          25,
+          50
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Miniature Igloo",
+        "augment": "duration_heal",
+        "stat": "bonus_duration",
+        "local": [
+          0,
+          0,
+          0.5,
+          1
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Miniature Igloo",
+        "augment": "duration_heal",
+        "stat": "heal_pct",
+        "local": [
+          0,
+          0,
+          25,
+          50
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Miniature Igloo",
+        "augment": "duration_heal",
+        "stat": "counter_duration_pct",
+        "local": [
+          0,
+          0,
+          25,
+          50
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Pyrebrand",
+        "augment": "damage",
+        "stat": "burn_regen_pct",
+        "local": [
+          0,
+          0,
+          50,
+          100
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Pyrebrand",
+        "augment": "damage",
+        "stat": "max_health_regen_pct",
+        "local": [
+          0,
+          0,
+          0.5,
+          1
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Bronze Legion Emblem",
+        "augment": "strikes",
+        "stat": "odds_factor_pct",
+        "local": [
+          0,
+          0,
+          10,
+          15
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Bronze Legion Emblem",
+        "augment": "strikes",
+        "stat": "AbilityCooldown",
+        "local": [
+          0,
+          0,
+          10,
+          20
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Stonehall Gauntlet",
+        "augment": "chance",
+        "stat": "courage_chance_pct",
+        "local": [
+          0,
+          0,
+          9,
+          12
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Chilling Cane",
+        "augment": "mana_damage",
+        "stat": "bonus_damage_pct",
+        "local": [
+          0,
+          0,
+          10,
+          15
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Chilling Cane",
+        "augment": "mana_damage",
+        "stat": "bonus_manacost_pct",
+        "local": [
+          0,
+          0,
+          10,
+          15
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Commander's Warhorn",
+        "augment": "troopers",
+        "stat": "trooper_count",
+        "local": [
+          0,
+          0,
+          2,
+          3
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Arctic Coat",
+        "augment": "range_speed",
+        "stat": "cast_range",
+        "local": [
+          0,
+          0,
+          400,
+          600
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Arctic Coat",
+        "augment": "range_speed",
+        "stat": "center_move_speed",
+        "local": [
+          0,
+          0,
+          200,
+          300
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Axe",
+        "augment": "damage",
+        "stat": "damage_pct",
+        "local": [
+          0,
+          0,
+          40,
+          50
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Axe",
+        "augment": "radius",
+        "stat": "radius",
+        "local": [
+          0,
+          0,
+          50,
+          75
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Bright Feather",
+        "augment": "damage",
+        "stat": "beam_duration",
+        "local": [
+          0,
+          0,
+          2,
+          3
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Bright Feather",
+        "augment": "damage",
+        "stat": "damage_per_second",
+        "local": [
+          0,
+          0,
+          40,
+          60
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Bright Feather",
+        "augment": "damage",
+        "stat": "heal_per_second",
+        "local": [
+          0,
+          0,
+          20,
+          30
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Bright Feather",
+        "augment": "heal",
+        "stat": "str_damage_pct",
+        "local": [
+          0,
+          0,
+          40,
+          60
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Bright Feather",
+        "augment": "heal",
+        "stat": "str_heal_pct",
+        "local": [
+          0,
+          0,
+          20,
+          30
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "King's Pincer",
+        "augment": "damage",
+        "stat": "explosion_pct",
+        "local": [
+          0,
+          0,
+          5,
+          10
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "King's Pincer",
+        "augment": "radius",
+        "stat": "radius",
+        "local": [
+          0,
+          0,
+          100,
+          150
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Rune Cache",
+        "augment": "interval",
+        "stat": "AbilityCooldown",
+        "local": [
+          0,
+          0,
+          14,
+          20
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Rune Cache",
+        "augment": "effectiveness",
+        "stat": "rune_effectiveness",
+        "local": [
+          0,
+          0,
+          25,
+          35
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Grand Magus Staff",
+        "augment": "amp",
+        "stat": "curiosity_modifier_amp",
+        "local": [
+          0,
+          0,
+          0.4,
+          0.5
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Grand Magus Staff",
+        "augment": "amp",
+        "stat": "curiosity_aoe_bonus",
+        "local": [
+          0,
+          0,
+          1,
+          2
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Grand Magus Staff",
+        "augment": "gain",
+        "stat": "curiosity_per_cast",
+        "local": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Grand Magus Staff",
+        "augment": "gain",
+        "stat": "curiosity_per_captain_kill",
+        "local": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Fishing Pole",
+        "augment": "block",
+        "stat": "damage_block",
+        "local": [
+          0,
+          0,
+          15,
+          20
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Fishing Pole",
+        "augment": "block",
+        "stat": "damage_cleanse",
+        "local": [
+          0,
+          0,
+          12,
+          15
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Fishing Pole",
+        "augment": "fish",
+        "stat": "fish_damage_block",
+        "local": [
+          0,
+          0,
+          1,
+          2
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Fishing Pole",
+        "augment": "fish",
+        "stat": "fish_attack_range",
+        "local": [
+          0,
+          0,
+          3,
+          5
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Rigwarl's Backplate",
+        "augment": "reduction",
+        "stat": "side_damage_reduction",
+        "local": [
+          0,
+          0,
+          3,
+          5
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Rigwarl's Backplate",
+        "augment": "reduction",
+        "stat": "back_damage_reduction",
+        "local": [
+          0,
+          0,
+          5,
+          10
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Rigwarl's Backplate",
+        "augment": "quills",
+        "stat": "quill_base_damage",
+        "local": [
+          0,
+          0,
+          30,
+          40
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Rigwarl's Backplate",
+        "augment": "quills",
+        "stat": "quill_stack_damage",
+        "local": [
+          0,
+          0,
+          12,
+          15
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Explosive Boots",
+        "augment": "damage",
+        "stat": "mine_damage",
+        "local": [
+          0,
+          0,
+          150,
+          200
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Explosive Boots",
+        "augment": "damage",
+        "stat": "magic_resist_reduction",
+        "local": [
+          0,
+          0,
+          7,
+          10
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Explosive Boots",
+        "augment": "frequency",
+        "stat": "distance_per_mine",
+        "local": [
+          0,
+          0,
+          20,
+          40
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Keen Beacon",
+        "augment": "turrets",
+        "stat": "turret_count",
+        "local": [
+          0,
+          0,
+          1,
+          2
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Keen Beacon",
+        "augment": "turrets",
+        "stat": "turret_duration",
+        "local": [
+          0,
+          0,
+          5,
+          6
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Keen Beacon",
+        "augment": "damage",
+        "stat": "missile_damage",
+        "local": [
+          0,
+          0,
+          45,
+          60
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Keen Beacon",
+        "augment": "damage",
+        "stat": "missile_spawn_interval",
+        "local": [
+          0,
+          0,
+          12,
+          15
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Damathryx' Belt",
+        "augment": "heal",
+        "stat": "heal_amount",
+        "local": [
+          0,
+          0,
+          0.5,
+          1
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Quantum Knuckles",
+        "augment": "int",
+        "stat": "int_per_enemy",
+        "local": [
+          0,
+          0,
+          2,
+          3
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Quantum Knuckles",
+        "augment": "int",
+        "stat": "cleave_pct",
+        "local": [
+          0,
+          0,
+          20,
+          30
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Ishkafel's Kaleidoscope",
+        "augment": "slow",
+        "stat": "movement_slow_pct",
+        "local": [
+          0,
+          0,
+          10,
+          20
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Pocket Mirror",
+        "augment": "duration",
+        "stat": "illusion_duration",
+        "local": [
+          0,
+          0,
+          4,
+          6
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Rocket Rig",
+        "augment": "duration",
+        "stat": "bonus_duration",
+        "local": [
+          0,
+          0,
+          0.5,
+          1
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Aviator's Radio",
+        "augment": "power",
+        "stat": "call_down_power_pct",
+        "local": [
+          0,
+          0,
+          20,
+          30
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Napalm Array",
+        "augment": "damage",
+        "stat": "attack_damage_pct",
+        "local": [
+          0,
+          0,
+          20,
+          40
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Napalm Array",
+        "augment": "damage",
+        "stat": "trail_duration",
+        "local": [
+          0,
+          0,
+          1,
+          2
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Napalm Array",
+        "augment": "damage",
+        "stat": "napalm_volleys",
+        "local": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Wingman's Badge",
+        "augment": "count",
+        "stat": "wingman_count",
+        "local": [
+          0,
+          0,
+          1,
+          2
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Dragon Wings",
+        "augment": "cast_range",
+        "stat": "bonus_cast_range",
+        "local": [
+          0,
+          0,
+          250,
+          500
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Dragon Wings",
+        "augment": "cast_range",
+        "stat": "light_strike_array_pct",
+        "local": [
+          0,
+          0,
+          25,
+          50
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Brightest Core",
+        "augment": "fireballs",
+        "stat": "projectile_count",
+        "local": [
+          0,
+          0,
+          2,
+          3
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Smoldering Soul",
+        "augment": "burn_power",
+        "stat": "burn_power_pct_per_stack",
+        "local": [
+          0,
+          0,
+          2,
+          3
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Splintered Bolt",
+        "augment": "damage",
+        "stat": "additional_targets",
+        "local": [
+          0,
+          0,
+          1,
+          2
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Adept's Talon",
+        "augment": "lifesteal",
+        "stat": "lifesteal_pct",
+        "local": [
+          0,
+          0,
+          30,
+          45
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Lifeline Chain",
+        "augment": "barrier",
+        "stat": "barrier_pct",
+        "local": [
+          0,
+          0,
+          25,
+          50
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Lifeline Chain",
+        "augment": "barrier",
+        "stat": "barrier_duration",
+        "local": [
+          0,
+          0,
+          3,
+          5
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Kraw's Old Faithful",
+        "augment": "slash",
+        "stat": "lifesteal_pct",
+        "local": [
+          0,
+          0,
+          20,
+          30
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Kraw's Old Faithful",
+        "augment": "slash",
+        "stat": "image_radius_pct",
+        "local": [
+          0,
+          0,
+          25,
+          50
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Resonant Uchigatana",
+        "augment": "width",
+        "stat": "katana_radius",
+        "local": [
+          0,
+          0,
+          5,
+          10
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Shadowhawk's Charm",
+        "augment": "cooldown_reduction",
+        "stat": "cooldown_reduction",
+        "local": [
+          0,
+          0,
+          2,
+          3
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Shadowhawk's Charm",
+        "augment": "cooldown_reduction",
+        "stat": "invis_duration",
+        "local": [
+          0,
+          0,
+          2,
+          3
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Warped Saw",
+        "augment": "twisted_chakram_range",
+        "stat": "shredder_twisted_chakram.min_target_distance",
+        "local": [
+          0,
+          0,
+          300,
+          600
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Warped Saw",
+        "augment": "twisted_chakram_range",
+        "stat": "shredder_twisted_chakram.max_target_distance",
+        "local": [
+          0,
+          0,
+          300,
+          600
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Warped Saw",
+        "augment": "twisted_chakram_range",
+        "stat": "shredder_twisted_chakram.max_throw_duration",
+        "local": [
+          0,
+          0,
+          0.25,
+          0.5
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Barbed Plate",
+        "augment": "damage",
+        "stat": "damage_pct",
+        "local": [
+          0,
+          0,
+          40,
+          50
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Whirlwind Rig",
+        "augment": "whirling_death_pct",
+        "stat": "whirling_death_pct",
+        "local": [
+          0,
+          0,
+          20,
+          40
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Revenant Charm",
+        "augment": "base_attack_time",
+        "stat": "base_attack_time",
+        "local": [
+          0,
+          0,
+          5,
+          10
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Deadeye Flintlocks",
+        "augment": "bounce_strength",
+        "stat": "bounce_strength_pct",
+        "local": [
+          0,
+          0,
+          10,
+          15
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Restless Round",
+        "augment": "duration",
+        "stat": "revenant_duration",
+        "local": [
+          0,
+          0,
+          2,
+          3
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Restless Round",
+        "augment": "duration",
+        "stat": "revenant_hits",
+        "local": [
+          0,
+          0,
+          2,
+          3
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Veilwalker's Shroud",
+        "augment": "extension",
+        "stat": "captain_kill_extension",
+        "local": [
+          0,
+          0,
+          1.5,
+          2
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Veilwalker's Shroud",
+        "augment": "extension",
+        "stat": "kill_extension",
+        "local": [
+          0,
+          0,
+          0.05,
+          0.1
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Medic Spring",
+        "augment": "heal",
+        "stat": "heal_pct",
+        "local": [
+          0,
+          0,
+          25,
+          50
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Medic Spring",
+        "augment": "heal",
+        "stat": "bonus_cast_range",
+        "local": [
+          0,
+          0,
+          200,
+          400
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Spare Coil",
+        "augment": "attack_rate",
+        "stat": "attack_rate",
+        "local": [
+          0,
+          0,
+          10,
+          20
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Cluster Charge",
+        "augment": "bombs",
+        "stat": "extra_bombs",
+        "local": [
+          0,
+          0,
+          1,
+          2
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Bombastic Ordnance",
+        "augment": "aoe",
+        "stat": "aoe_pct",
+        "local": [
+          0,
+          0,
+          40,
+          60
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Drum Magazine",
+        "augment": "attack_speed",
+        "stat": "attack_speed_per_attack",
+        "local": [
+          0,
+          0,
+          20,
+          30
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Sawed-off Barrel",
+        "augment": "multiplier_distance",
+        "stat": "headshot_multiplier",
+        "local": [
+          0,
+          0,
+          4,
+          6
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Sawed-off Barrel",
+        "augment": "multiplier_distance",
+        "stat": "distance",
+        "local": [
+          0,
+          0,
+          150,
+          225
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Training Scope",
+        "augment": "captain_agility_gain",
+        "stat": "captain_agility_gain",
+        "local": [
+          0,
+          0,
+          2,
+          3
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Training Scope",
+        "augment": "captain_agility_gain",
+        "stat": "cone_damage_pct",
+        "local": [
+          0,
+          0,
+          25,
+          33
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Training Scope",
+        "augment": "captain_agility_gain",
+        "stat": "captain_damage_gain",
+        "local": [
+          0,
+          0,
+          20,
+          30
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Training Scope",
+        "augment": "captain_agility_gain",
+        "stat": "cast_point_reduction_pct",
+        "local": [
+          0,
+          0,
+          2.5,
+          5
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Flak Bombs",
+        "augment": "damage_pct_stun_duration",
+        "stat": "damage_pct",
+        "local": [
+          0,
+          0,
+          35,
+          50
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Flak Bombs",
+        "augment": "damage_pct_stun_duration",
+        "stat": "stun_duration",
+        "local": [
+          0,
+          0,
+          0.75,
+          1
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Spread Shooter",
+        "augment": "extra_targets",
+        "stat": "extra_targets",
+        "local": [
+          0,
+          0,
+          1,
+          2
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Sugarsnaps",
+        "augment": "movement_speed_duration",
+        "stat": "bonus_movement_speed",
+        "local": [
+          0,
+          0,
+          20,
+          30
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Sugarsnaps",
+        "augment": "movement_speed_duration",
+        "stat": "duration",
+        "local": [
+          0,
+          0,
+          1,
+          1.5
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Autocannon",
+        "augment": "interval",
+        "stat": "AbilityCooldown",
+        "local": [
+          0,
+          0,
+          20,
+          30
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Dragon Shells",
+        "augment": "charges",
+        "stat": "bonus_charges",
+        "local": [
+          0,
+          0,
+          1,
+          2
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Dimensional Blade",
+        "augment": "cleave_size",
+        "stat": "cleave_distance",
+        "local": [
+          0,
+          0,
+          200,
+          300
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Dimensional Blade",
+        "augment": "cleave_size",
+        "stat": "cleave_ending_width",
+        "local": [
+          0,
+          0,
+          100,
+          150
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Dimensional Blade",
+        "augment": "cleave_size",
+        "stat": "cleave_attacks",
+        "local": [
+          0,
+          0,
+          1,
+          2
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Rift Aid Kit",
+        "augment": "heal_pct",
+        "stat": "heal_pct",
+        "local": [
+          0,
+          0,
+          30,
+          45
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Reverberating Gloves",
+        "augment": "attack_speed_pct",
+        "stat": "attack_speed_pct",
+        "local": [
+          0,
+          0,
+          25,
+          50
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Aether Echoes",
+        "augment": "remnant_effectiveness_pct",
+        "stat": "remnant_effectiveness_pct",
+        "local": [
+          0,
+          0,
+          20,
+          30
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Bottomless Gullet",
+        "augment": "strength_per_kill_barrier_strength_multiplier",
+        "stat": "strength_per_kill",
+        "local": [
+          0,
+          0,
+          0.25,
+          0.5
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Bottomless Gullet",
+        "augment": "strength_per_kill_barrier_strength_multiplier",
+        "stat": "barrier_strength_multiplier",
+        "local": [
+          0,
+          0,
+          2.5,
+          5
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Frogling Flippers",
+        "augment": "damage_pct_per_strength_step",
+        "stat": "damage_pct_per_strength_step",
+        "local": [
+          0,
+          0,
+          0.5,
+          1
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Swan Song Score",
+        "augment": "explosion_pct",
+        "stat": "explosion_pct",
+        "local": [
+          0,
+          0,
+          20,
+          30
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Stomping Metronome",
+        "augment": "frogstomp_damage_pct",
+        "stat": "frogstomp_damage_pct",
+        "local": [
+          0,
+          0,
+          10,
+          20
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Starcaller's Sight",
+        "augment": "cast_range",
+        "stat": "cast_range",
+        "local": [
+          0,
+          0,
+          100,
+          150
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Starcaller's Sight",
+        "augment": "cast_range",
+        "stat": "max_channel_time",
+        "local": [
+          0,
+          0,
+          3,
+          4
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Moonlit Fletching",
+        "augment": "chance",
+        "stat": "damage_per_kill_pct",
+        "local": [
+          0,
+          0,
+          2,
+          3
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Moonstrider Saddle",
+        "augment": "magic_resistance",
+        "stat": "magic_resistance",
+        "local": [
+          0,
+          0,
+          8,
+          12
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Sunburst Quiver",
+        "augment": "charges",
+        "stat": "quiver_bonus_pct",
+        "local": [
+          0,
+          0,
+          20,
+          30
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Miasma Fang",
+        "augment": "magic_resist_reduction",
+        "stat": "magic_resist_reduction",
+        "local": [
+          0,
+          0,
+          10,
+          15
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Miasma Fang",
+        "augment": "magic_resist_reduction",
+        "stat": "AbilityCooldown",
+        "local": [
+          0,
+          0,
+          20,
+          30
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Serpent Locket",
+        "augment": "burst_damage_pct",
+        "stat": "burst_damage_pct",
+        "local": [
+          0,
+          0,
+          15,
+          30
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Serpent Locket",
+        "augment": "burst_damage_pct",
+        "stat": "dispel_count",
+        "local": [
+          0,
+          0,
+          1,
+          2
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Nesting Urn",
+        "augment": "health_pct_damage_pct",
+        "stat": "health_pct",
+        "local": [
+          0,
+          0,
+          2,
+          4
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Nesting Urn",
+        "augment": "health_pct_damage_pct",
+        "stat": "damage_pct",
+        "local": [
+          0,
+          0,
+          2,
+          4
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Spiteblood Gland",
+        "augment": "plague_damage_pct",
+        "stat": "plague_damage_pct",
+        "local": [
+          0,
+          0,
+          4,
+          6
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Spiteblood Gland",
+        "augment": "health_loss_pct",
+        "stat": "health_loss_pct",
+        "local": [
+          0,
+          0,
+          -2,
+          -4
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Trick Hatchets",
+        "augment": "radius_bonus_pct_axe_count",
+        "stat": "radius_bonus_pct",
+        "local": [
+          0,
+          0,
+          25,
+          50
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Trick Hatchets",
+        "augment": "radius_bonus_pct_axe_count",
+        "stat": "axe_count",
+        "local": [
+          0,
+          0,
+          1,
+          2
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Trick Hatchets",
+        "augment": "radius_bonus_pct_axe_count",
+        "stat": "AbilityCooldown",
+        "local": [
+          0,
+          0,
+          25,
+          50
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Berserker's Kit",
+        "augment": "rage_effect_pct",
+        "stat": "rage_effect_pct",
+        "local": [
+          0,
+          0,
+          30,
+          45
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Rage Band",
+        "augment": "rage_attack_damage_pct",
+        "stat": "rage_attack_damage_pct",
+        "local": [
+          0,
+          0,
+          20,
+          30
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Hypnotic Salts",
+        "augment": "duration_per_kill",
+        "stat": "duration_per_kill",
+        "local": [
+          0,
+          0,
+          0.05,
+          0.1
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Hypnotic Salts",
+        "augment": "duration_per_kill",
+        "stat": "duration_per_captain_kill",
+        "local": [
+          0,
+          0,
+          1.5,
+          2
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Raging Rotor",
+        "augment": "frenzy_duration",
+        "stat": "frenzy_duration",
+        "local": [
+          0,
+          0,
+          1,
+          1.5
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Bloody Banner",
+        "augment": "active_duration",
+        "stat": "active_duration",
+        "local": [
+          0,
+          0,
+          2,
+          3
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Bloody Banner",
+        "augment": "active_duration",
+        "stat": "armor_per_taunt",
+        "local": [
+          0,
+          0,
+          0.4,
+          0.5
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Executioner's Whetstone",
+        "augment": "damage_per_creep",
+        "stat": "damage_per_creep",
+        "local": [
+          0,
+          0,
+          10,
+          20
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Bloody Stew",
+        "augment": "ally_heal_pct",
+        "stat": "ally_heal_pct",
+        "local": [
+          0,
+          0,
+          20,
+          30
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Bloody Stew",
+        "augment": "ally_heal_pct",
+        "stat": "ally_heal_radius",
+        "local": [
+          0,
+          0,
+          100,
+          150
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Ultimyr Hellchains",
+        "augment": "share",
+        "stat": "damage_share_pct",
+        "local": [
+          0,
+          0,
+          11,
+          15
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Ultimyr Hellchains",
+        "augment": "duration",
+        "stat": "bond_duration",
+        "local": [
+          0,
+          0,
+          2,
+          3
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Ball of Light",
+        "augment": "count",
+        "stat": "spirit_count",
+        "local": [
+          0,
+          0,
+          2,
+          3
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Ball of Light",
+        "augment": "damage",
+        "stat": "explosion_damage",
+        "local": [
+          0,
+          0,
+          120,
+          150
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Ball of Light",
+        "augment": "damage",
+        "stat": "explosion_damage_attributes_pct",
+        "local": [
+          0,
+          0,
+          5,
+          10
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Azwraith's Spear",
+        "augment": "illusions",
+        "stat": "max_illusions",
+        "local": [
+          0,
+          0,
+          2,
+          3
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Azwraith's Spear",
+        "augment": "illusions",
+        "stat": "proc_chance_pct",
+        "local": [
+          0,
+          0,
+          7,
+          10
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Azwraith's Spear",
+        "augment": "damage",
+        "stat": "illusion_damage_out_pct",
+        "local": [
+          0,
+          0,
+          10,
+          15
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Azwraith's Spear",
+        "augment": "damage",
+        "stat": "tooltip_illusion_damage",
+        "local": [
+          0,
+          0,
+          10,
+          15
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Unicycle",
+        "augment": "damage",
+        "stat": "damage",
+        "local": [
+          0,
+          0,
+          400,
+          600
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Unicycle",
+        "augment": "damage",
+        "stat": "max_speed",
+        "local": [
+          0,
+          0,
+          50,
+          75
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Loomkeeper's Chausses",
+        "augment": "damage",
+        "stat": "damage",
+        "local": [
+          0,
+          0,
+          100,
+          150
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Loomkeeper's Chausses",
+        "augment": "duration",
+        "stat": "duration",
+        "local": [
+          0,
+          0,
+          1.5,
+          2
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Rizzrak's Saw",
+        "augment": "damage",
+        "stat": "whirling_damage",
+        "local": [
+          0,
+          0,
+          75,
+          150
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Rizzrak's Saw",
+        "augment": "damage",
+        "stat": "tree_damage_scale",
+        "local": [
+          0,
+          0,
+          8,
+          12
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Rizzrak's Saw",
+        "augment": "attributes",
+        "stat": "armor_per_stack",
+        "local": [
+          0,
+          0,
+          0.5,
+          1
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Rizzrak's Saw",
+        "augment": "attributes",
+        "stat": "hp_regen_per_stack",
+        "local": [
+          0,
+          0,
+          0.5,
+          1
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Calming Mask",
+        "augment": "heal",
+        "stat": "heal_pct",
+        "local": [
+          0,
+          0,
+          1.5,
+          2
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Calming Mask",
+        "augment": "radius",
+        "stat": "aura_radius",
+        "local": [
+          0,
+          0,
+          100,
+          150
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Shadow Priest's Chasuble",
+        "augment": "damage",
+        "stat": "damage",
+        "local": [
+          0,
+          0,
+          100,
+          125
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Shadow Priest's Chasuble",
+        "augment": "armor",
+        "stat": "armor_change",
+        "local": [
+          0,
+          0,
+          2,
+          3
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Shadow Priest's Chasuble",
+        "augment": "armor",
+        "stat": "max_targets",
+        "local": [
+          0,
+          0,
+          2,
+          3
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Voodoo Staff",
+        "augment": "damage",
+        "stat": "damage",
+        "local": [
+          0,
+          0,
+          50,
+          75
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Voodoo Staff",
+        "augment": "damage",
+        "stat": "max_bounces",
+        "local": [
+          0,
+          0,
+          1,
+          2
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Voodoo Staff",
+        "augment": "duration",
+        "stat": "ward_duration",
+        "local": [
+          0,
+          0,
+          2,
+          3
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Frogling Bell",
+        "augment": "damage",
+        "stat": "burst_damage",
+        "local": [
+          0,
+          0,
+          45,
+          60
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Frogling Bell",
+        "augment": "support",
+        "stat": "movespeed_bonus_burst",
+        "local": [
+          0,
+          0,
+          6,
+          8
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Frogling Bell",
+        "augment": "support",
+        "stat": "heal_burst",
+        "local": [
+          0,
+          0,
+          30,
+          40
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Xin's Flame",
+        "augment": "damage",
+        "stat": "remnant_primary_pct",
+        "local": [
+          0,
+          0,
+          400,
+          500
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Xin's Flame",
+        "augment": "radius",
+        "stat": "immolation_primary_pct",
+        "local": [
+          0,
+          0,
+          40,
+          50
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Porter's Gauntlets",
+        "augment": "grab_radius_throw_range",
+        "stat": "grab_radius",
+        "local": [
+          0,
+          0,
+          100,
+          150
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Porter's Gauntlets",
+        "augment": "grab_radius_throw_range",
+        "stat": "bonus_throw_range",
+        "local": [
+          0,
+          0,
+          200,
+          300
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Porter's Gauntlets",
+        "augment": "grab_radius_throw_range",
+        "stat": "damage_per_thrown_enemy",
+        "local": [
+          0,
+          0,
+          10,
+          20
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Springstep Boots",
+        "augment": "fury_hits_duration",
+        "stat": "fury_effectiveness_pct",
+        "local": [
+          0,
+          0,
+          20,
+          30
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Springstep Boots",
+        "augment": "fury_hits_duration",
+        "stat": "unleash_extend_duration",
+        "local": [
+          0,
+          0,
+          1,
+          1.5
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Royal Escort Sash",
+        "augment": "barrier_multiplier",
+        "stat": "barrier_multiplier",
+        "local": [
+          0,
+          0,
+          25,
+          50
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Tempest Wraps",
+        "augment": "cooldown_reduction",
+        "stat": "pulse_cooldown_reduction",
+        "local": [
+          0,
+          0,
+          0.5,
+          0.75
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Flux Capacitor",
+        "augment": "push_damage_multiplier",
+        "stat": "push_damage_multiplier",
+        "local": [
+          0,
+          0.5,
+          1,
+          1.5
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Flux Capacitor",
+        "augment": "push_damage_multiplier",
+        "stat": "bonus_knockback_radius",
+        "local": [
+          0,
+          40,
+          80,
+          120
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Double Bubble",
+        "augment": "bonus_charges",
+        "stat": "bonus_damage",
+        "local": [
+          0,
+          15,
+          25,
+          35
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Double Bubble",
+        "augment": "bonus_charges",
+        "stat": "bonus_attack_range",
+        "local": [
+          0,
+          15,
+          25,
+          35
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Blastfire Wraith",
+        "augment": "num_attacks",
+        "stat": "spark_damage_pct",
+        "local": [
+          0,
+          25,
+          50,
+          75
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Attunement Core",
+        "augment": "duration_AbilityCooldown",
+        "stat": "additional_duration",
+        "local": [
+          0,
+          0,
+          4,
+          6
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Attunement Core",
+        "augment": "duration_AbilityCooldown",
+        "stat": "arc_warden_tempest_double_dc.AbilityCooldown",
+        "local": [
+          0,
+          0,
+          6,
+          9
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Dezun Charm",
+        "augment": "barrier",
+        "stat": "barrier_per_weave_stack",
+        "local": [
+          0,
+          0,
+          6,
+          8
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Gravedigger's Cloak",
+        "augment": "heal",
+        "stat": "max_health_heal_pct",
+        "local": [
+          0,
+          0,
+          0.5,
+          1
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Hexbloom Orchid",
+        "augment": "chance",
+        "stat": "trigger_chance",
+        "local": [
+          0,
+          0,
+          20,
+          25
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Nothl Sigil",
+        "augment": "attack_speed_lifesteal",
+        "stat": "soul_attack_speed",
+        "local": [
+          0,
+          0,
+          25,
+          30
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Nothl Sigil",
+        "augment": "attack_speed_lifesteal",
+        "stat": "soul_lifesteal_pct",
+        "local": [
+          0,
+          0,
+          9,
+          12
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Frenzied Whistle",
+        "augment": "charges",
+        "stat": "max_charges",
+        "local": [
+          0,
+          0,
+          1,
+          2
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Imperator's Regalia",
+        "augment": "effectiveness",
+        "stat": "bash_effectiveness_pct",
+        "local": [
+          0,
+          0,
+          18,
+          24
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Heavy Dice",
+        "augment": "chance",
+        "stat": "rebash_chance_pct",
+        "local": [
+          0,
+          0,
+          15,
+          20
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Planeshifting Gauntlets",
+        "augment": "attack_speed",
+        "stat": "bonus_attack_speed",
+        "local": [
+          0,
+          0,
+          30,
+          40
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Rampage Paws",
+        "augment": "interval",
+        "stat": "AbilityCooldown",
+        "local": [
+          0,
+          0,
+          16,
+          24
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Bear Scout's Sash",
+        "augment": "cub_swipes_modifier",
+        "stat": "cub_swipes_modifier",
+        "local": [
+          0,
+          0,
+          20,
+          30
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Dirty Claws",
+        "augment": "stacks_applied",
+        "stat": "stacks_applied",
+        "local": [
+          0,
+          0,
+          1,
+          2
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Dirty Claws",
+        "augment": "stacks_applied",
+        "stat": "spell_lifesteal_pct",
+        "local": [
+          0,
+          0,
+          6,
+          12
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Sharp Shredders",
+        "augment": "base_stacks",
+        "stat": "base_stacks",
+        "local": [
+          0,
+          0,
+          1,
+          2
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Sadron's Fourfold Splinter",
+        "augment": "damage_distance",
+        "stat": "icicle_damage_pct",
+        "local": [
+          0,
+          0,
+          20,
+          30
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Sadron's Fourfold Splinter",
+        "augment": "damage_distance",
+        "stat": "icicle_distance",
+        "local": [
+          0,
+          0,
+          200,
+          300
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Sadron's Fourfold Splinter",
+        "augment": "damage_distance",
+        "stat": "ice_wall_damage_pct",
+        "local": [
+          0,
+          0,
+          20,
+          30
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Buluphont's Aureal Halo",
+        "augment": "duration_attack_speed_damage",
+        "stat": "confusion_duration_pct",
+        "local": [
+          0,
+          0,
+          25,
+          50
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Buluphont's Aureal Halo",
+        "augment": "duration_attack_speed_damage",
+        "stat": "confusion_attack_speed",
+        "local": [
+          0,
+          0,
+          30,
+          50
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Buluphont's Aureal Halo",
+        "augment": "duration_attack_speed_damage",
+        "stat": "confusion_damage_pct",
+        "local": [
+          0,
+          0,
+          10,
+          15
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Gaster's Focusing Lens",
+        "augment": "attack_damage_burn_duration",
+        "stat": "attack_damage_pct",
+        "local": [
+          0,
+          0,
+          20,
+          30
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Gaster's Focusing Lens",
+        "augment": "attack_damage_burn_duration",
+        "stat": "bonus_burn_duration",
+        "local": [
+          0,
+          0,
+          2,
+          3
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Gaster's Focusing Lens",
+        "augment": "attack_damage_burn_duration",
+        "stat": "bonus_alacrity_duration",
+        "local": [
+          0,
+          0,
+          2,
+          3
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Tarak's Triune Orb",
+        "augment": "bonus_meteors",
+        "stat": "bonus_meteors",
+        "local": [
+          0,
+          0,
+          1,
+          2
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Sol Apex Mirror",
+        "augment": "chill_damage_duration",
+        "stat": "sun_strike_bonus_radius",
+        "local": [
+          0,
+          0,
+          50,
+          75
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Sol Apex Mirror",
+        "augment": "chill_damage_duration",
+        "stat": "meteor_burn_pct",
+        "local": [
+          0,
+          0,
+          20,
+          30
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Wheel of Fortune",
+        "augment": "crit_multiplier",
+        "stat": "crit_multiplier",
+        "local": [
+          0,
+          100,
+          150,
+          200
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Fatespinner's Threads",
+        "augment": "reflect_damage_pct",
+        "stat": "reflect_damage_pct",
+        "local": [
+          0,
+          50,
+          100,
+          150
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Flameweaver's Spark",
+        "augment": "efficacy_pct",
+        "stat": "efficacy_pct",
+        "local": [
+          0,
+          20,
+          30,
+          40
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "False Prophet's Manuscripts",
+        "augment": "damage_amp",
+        "stat": "bonus_damage_amp_pct",
+        "local": [
+          0,
+          0,
+          5,
+          10
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Celestial Saddle",
+        "augment": "solar_bind_duration",
+        "stat": "solar_bind_duration",
+        "local": [
+          0,
+          0,
+          1.5,
+          2
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Celestial Saddle",
+        "augment": "solar_bind_duration",
+        "stat": "move_speed_duration",
+        "local": [
+          0,
+          0,
+          1.5,
+          2
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Sanctified Shroud",
+        "augment": "evasion_pct",
+        "stat": "barrier_pct",
+        "local": [
+          0,
+          0,
+          15,
+          20
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Prayer Beads",
+        "augment": "additional_heroes",
+        "stat": "additional_heroes",
+        "local": [
+          0,
+          0,
+          1,
+          2
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Wizard's Staff",
+        "augment": "empower_pct",
+        "stat": "empower_pct",
+        "local": [
+          0,
+          0,
+          40,
+          50
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Wizard's Staff",
+        "augment": "empower_duration",
+        "stat": "empower_duration",
+        "local": [
+          0,
+          0,
+          2,
+          3
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Sunbreeze Twine",
+        "augment": "buff_duration",
+        "stat": "buff_duration",
+        "local": [
+          0,
+          0,
+          2,
+          3
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Behemoth's Sinew",
+        "augment": "damage_per_marked_kill",
+        "stat": "damage_per_marked_kill",
+        "local": [
+          3,
+          5,
+          7,
+          9
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Bladed Fletchettes",
+        "augment": "attack_damage_pct",
+        "stat": "attack_damage_pct",
+        "local": [
+          15,
+          25,
+          35,
+          45
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Scattering Prism",
+        "augment": "attacks_per_second",
+        "stat": "attacks_per_second",
+        "local": [
+          0,
+          0,
+          3,
+          4
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Boomstick",
+        "augment": "explosion_damage_pct",
+        "stat": "explosion_damage_pct",
+        "local": [
+          0,
+          0,
+          75,
+          100
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Total Rebuke",
+        "augment": "bonus_knockback_distance",
+        "stat": "bonus_radius",
+        "local": [
+          0,
+          0,
+          75,
+          100
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Legion Standard",
+        "augment": "scepter_bonus_damage",
+        "stat": "scepter_bonus_damage",
+        "local": [
+          0,
+          0,
+          75,
+          100
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Colosseum",
+        "augment": "ring_count",
+        "stat": "bonus_duration",
+        "local": [
+          0,
+          0,
+          1,
+          2
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Gleaming Hammer",
+        "augment": "solar_guardian_pct",
+        "stat": "solar_guardian_pct",
+        "local": [
+          0,
+          0,
+          20,
+          40
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Sunward Armor",
+        "augment": "counter_chance",
+        "stat": "counter_chance",
+        "local": [
+          4,
+          8,
+          12,
+          16
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Pulsar Explosion",
+        "augment": "break_of_dawn_duration",
+        "stat": "hammer_count",
+        "local": [
+          0,
+          0,
+          2,
+          4
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Pulsar Explosion",
+        "augment": "break_of_dawn_duration",
+        "stat": "break_of_dawn_duration",
+        "local": [
+          0,
+          0,
+          4,
+          6
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Solar Battery",
+        "augment": "bonuses",
+        "stat": "duration",
+        "local": [
+          0,
+          0,
+          1,
+          2
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Solar Battery",
+        "augment": "bonuses",
+        "stat": "attack_speed",
+        "local": [
+          0,
+          0,
+          40,
+          60
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Bloated Bilesac",
+        "augment": "impact_pct",
+        "stat": "impact_pct",
+        "local": [
+          0,
+          0,
+          10,
+          20
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Bloated Bilesac",
+        "augment": "impact_pct",
+        "stat": "slow_duration",
+        "local": [
+          0,
+          0,
+          0.1,
+          0.2
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Fertile Wraps",
+        "augment": "spawn_chance",
+        "stat": "spawn_chance",
+        "local": [
+          0,
+          0,
+          10,
+          20
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Curse Whistle",
+        "augment": "lifesteal_pct",
+        "stat": "lifesteal_pct",
+        "local": [
+          0,
+          0,
+          5,
+          10
+        ],
+        "source": [],
+        "status": "unverified"
+      },
+      {
+        "name": "Engorger's Orb",
+        "augment": "aoe_per_kill",
+        "stat": "aoe_per_kill",
+        "local": [
+          0,
+          0,
+          1,
+          2
+        ],
+        "source": [],
+        "status": "unverified"
+      }
+    ]
+  },
+  "checkedAt": "2026-12-14T21:01:57.012Z",
+  "snapshot": "2026-12-13",
+  "sourceRevision": null,
+  "sourceError": "HTTP 403",
+  "sources": {
+    "relics": {
+      "status": "unverified",
+      "url": "https://github.com/SteamTracking/GameTracking-Dota2/blob/master/game/dota_addons/dark_carnival/scripts/npc/npc_items_relics.txt"
+    },
+    "augments": {
+      "status": "unverified",
+      "url": "https://github.com/SteamTracking/GameTracking-Dota2/blob/master/game/dota_addons/dark_carnival/scripts/npc/npc_items_souvenir_affixes.txt"
+    },
+    "localization": {
+      "status": "unverified",
+      "url": "https://github.com/SteamTracking/GameTracking-Dota2/blob/master/game/dota_addons/dark_carnival/resource/addon_english.txt"
+    },
+    "pools": {
+      "status": "unverified",
+      "url": "https://github.com/SteamTracking/GameTracking-Dota2/blob/master/game/dota/pak01_dir/scripts/dark_carnival_game_mode_item_pool.vdata"
+    }
+  },
+  "counts": {
+    "antiques": 26,
+    "heroes": 31,
+    "components": 39,
+    "souvenirs": 184
+  },
+  "images": {
+    "summary": {
+      "reachable": 234,
+      "missing": 1,
+      "unverified": 0
+    },
+    "souvenirs": {
+      "reachable": 184,
+      "missing": 0,
+      "unverified": 0
+    },
+    "entries": [
+      {
+        "name": "Slyrak's Heart",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_eldwurms_heart_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Oyo Malt Draught",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_oyo_malt_draught_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Nightsilver Glaive",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_moon_glaive_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Strygwyr's Tooth",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_strygwyrs_tooth_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Fundamental Threads",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_tether_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Gummy Vitamin",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_gummy_vitamin_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Aggron's Lucky Tibia",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_aggrons_lucky_tibia_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Side Gunner",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_side_gunner_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Claszureme Cloak",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_clasureme_cloak_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Gorgon's Gem",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_gorgons_gem_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Spectral Prowlers",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_spectral_prowlers_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Stormcrafter's Armor",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_stormcrafters_armor_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Trample Claws",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_trample_hooves_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Gatling Core",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_gatling_core_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Chaotic Sacrifice",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_chaotic_sacrifice_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Razzil's Midas Tonic",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_goblins_greed_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Admiral's Cutlass",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_admirals_cutlass_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Slom Whistle",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_wild_raptors_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Aiushtha's Pendant",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_holy_persuasion_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Lightning General's Hat",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_overload_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Shodo Tanto",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_mark_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Paragon's Hammer",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_healing_hammer_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Zaru'Kina Cape",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_tailwind_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Flightless Tachi",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_kazurai_katana_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Frostburn Skull",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_frostbite_skull_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Veil of Avernus",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_veil_of_avernus_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Nishai Totem",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_nishai_totem_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Old Pebble",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_old_pebble_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Phoenix Ash",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_supernova_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Shopkeeper's Favor",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_shopkeepers_favor_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Aziyog Scythe",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_dark_rift_scythe_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Jaw of the Vile",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_jaw_of_the_vile_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Snowball from Cobalt",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_tag_team_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Circlet of the Omniscience",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_purification_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Staff of the Scion",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_arcane_bolt_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Olympian Gauntlets",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_lightning_hands_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Nothl Spear",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_berserkers_blood_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Yurnero's Katana",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_blade_dance_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Skeletal Grimoire",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_bone_guard_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Seed Repeater",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_seed_repeater_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Sea Legs",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_sea_legs_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Captain's Wheel",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_captains_wheel_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Claddish Cutlass",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_claddish_cutlass_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Tiny Boat",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_tiny_boat_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Bandit's Net",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_bandits_net_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Conifer Caltrops",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_conifer_caltrops_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Squirrel Scope",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_squirrel_scope_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Frosty Locket",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_frosty_locket_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Miniature Igloo",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_miniature_igloo_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Pyrebrand",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_pyrebrand_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Bronze Legion Emblem",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_bronze_legion_emblem_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Stonehall Gauntlet",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_stonehall_gauntlet_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Chilling Cane",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_chilling_cane_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Commander's Warhorn",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_commanders_warhorn_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Arctic Coat",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_arctic_coat_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Axe",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_counter_helix_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Bright Feather",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_sun_beam_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "King's Pincer",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_caustic_finale_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Rune Cache",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_runic_infusion_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Grand Magus Staff",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_curiosity_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Fishing Pole",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_kraken_shell_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Rigwarl's Backplate",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_bristleback_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Explosive Boots",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_proximity_mine_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Keen Beacon",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_deploy_turrets_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Damathryx' Belt",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_damathryx_belt_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Quantum Knuckles",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_quantum_knuckles_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Ishkafel's Kaleidoscope",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_ishkafels_kaleidoscope_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Pocket Mirror",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_pocket_mirror_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Rocket Rig",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_rocket_rig_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Aviator's Radio",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_aviators_radio_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Napalm Array",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_napalm_array_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Wingman's Badge",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_wingmans_badge_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Dragon Wings",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_dancing_dragon_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Brightest Core",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_brightest_core_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Smoldering Soul",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_smoldering_soul_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Splintered Bolt",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_splintered_bolt_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Adept's Talon",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_adepts_talon_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Lifeline Chain",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_lifeline_chain_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Kraw's Old Faithful",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_kraws_old_faithful_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Resonant Uchigatana",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_resonant_uchigatana_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Shadowhawk's Charm",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_shadowhawks_charm_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Warped Saw",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_warped_saw_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Barbed Plate",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_barbed_plate_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Whirlwind Rig",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_sappers_blade_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Revenant Charm",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_revenant_charm_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Deadeye Flintlocks",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_deadeye_flintlocks_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Restless Round",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_restless_round_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Veilwalker's Shroud",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_veilwalkers_shroud_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Medic Spring",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_medic_spring_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Spare Coil",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_spare_coil_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Cluster Charge",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_cluster_charge_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Bombastic Ordnance",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_bombastic_ordnance_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Drum Magazine",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_drum_magazine_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Sawed-off Barrel",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_sawed_off_barrel_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Training Scope",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_training_scope_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Flak Bombs",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_flak_bombs_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Spread Shooter",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_spread_shooter_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Sugarsnaps",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_sugarsnaps_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Autocannon",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_autocannon_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Dragon Shells",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_dragon_shells_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Dimensional Blade",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_dimensional_blade_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Rift Aid Kit",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_rift_aid_kit_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Reverberating Gloves",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_reverberating_gloves_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Aether Echoes",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_aether_echoes_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Bottomless Gullet",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_bottomless_gullet_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Frogling Flippers",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_frogling_flippers_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Swan Song Score",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_swan_song_score_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Stomping Metronome",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_stomping_metronome_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Starcaller's Sight",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_starcallers_sight_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Moonlit Fletching",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_moonlit_fletching_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Moonstrider Saddle",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_moonstrider_saddle_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Sunburst Quiver",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_sunburst_quiver_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Miasma Fang",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_miasma_fang_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Serpent Locket",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_serpent_locket_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Nesting Urn",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_nesting_urn_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Spiteblood Gland",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_spiteblood_gland_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Trick Hatchets",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_trick_hatchets_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Berserker's Kit",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_berserkers_kit_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Rage Band",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_rage_band_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Hypnotic Salts",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_hypnotic_salts_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Raging Rotor",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_raging_rotor_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Bloody Banner",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_red_mist_war_drum_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Executioner's Whetstone",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_executioners_whetstone_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Bloody Stew",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_bloody_stew_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Ultimyr Hellchains",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_fatal_bonds_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Ball of Light",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_wisp_spirits_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Azwraith's Spear",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_juxtapose_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Unicycle",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_unicycle_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Loomkeeper's Chausses",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_shukuchi_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Rizzrak's Saw",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_whirling_death_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Calming Mask",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_healing_ward_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Shadow Priest's Chasuble",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_shadow_wave_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Voodoo Staff",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_death_ward_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Frogling Bell",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_froglings_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Xin's Flame",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_fire_remnant_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Porter's Gauntlets",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_porters_gauntlets_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Springstep Boots",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_springstep_boots_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Royal Escort Sash",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_royal_escort_sash_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Tempest Wraps",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_tempest_wraps_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Flux Capacitor",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_flux_repulsor_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Double Bubble",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_double_bubble_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Blastfire Wraith",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_blastfire_wraith_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Attunement Core",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_attunement_core_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Dezun Charm",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_dezun_charm_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Gravedigger's Cloak",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_gravediggers_cloak_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Hexbloom Orchid",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_hexbloom_orchid_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Nothl Sigil",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_nothl_sigil_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Frenzied Whistle",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_frenzied_whistle_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Imperator's Regalia",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_imperators_regalia_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Heavy Dice",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_heavy_dice_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Planeshifting Gauntlets",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_planeshifting_gauntlets_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Rampage Paws",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_rampage_paws_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Bear Scout's Sash",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_bear_scouts_sash_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Dirty Claws",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_dirty_claws_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Sharp Shredders",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_sharp_shredders_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Sadron's Fourfold Splinter",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_frostbound_compass_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Buluphont's Aureal Halo",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_resounding_gong_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Gaster's Focusing Lens",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_emberfall_gauntlets_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Tarak's Triune Orb",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_meteoric_lodestone_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Sol Apex Mirror",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_solar_mirror_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Wheel of Fortune",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_wheel_of_fortune_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Fatespinner's Threads",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_fatespinners_threads_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Flameweaver's Spark",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_pyromancers_flint_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "False Prophet's Manuscripts",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_false_prophets_manuscripts_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Celestial Saddle",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_celestial_saddle_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Sanctified Shroud",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_sanctified_shroud_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Prayer Beads",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_prayer_beads_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Wizard's Staff",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_wizards_staff_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Sunbreeze Twine",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_sunbreeze_twine_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Behemoth's Sinew",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_behemoths_sinew_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Bladed Fletchettes",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_bladed_fletchettes_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Scattering Prism",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_scattering_prism_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Boomstick",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_boomstick_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Total Rebuke",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_total_rebuke_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Legion Standard",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_legion_standard_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Colosseum",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_relic_colosseum_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Gleaming Hammer",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/spellicons/dawnbreaker_celestial_hammer_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Sunward Armor",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/spellicons/dawnbreaker_fire_wreath_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Pulsar Explosion",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/spellicons/dawnbreaker_solar_guardian_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Solar Battery",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/spellicons/dawnbreaker_luminosity_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Bloated Bilesac",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/spellicons/bex_cosmic_horrors_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Fertile Wraps",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/spellicons/bex_eldritch_grasp_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Curse Whistle",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/spellicons/bex_shriek_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Engorger's Orb",
+        "category": "souvenir",
+        "url": "https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/spellicons/bex_howling_mass_png.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Arc Warden",
+        "category": "item/hero",
+        "url": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/arc_warden.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Dazzle",
+        "category": "item/hero",
+        "url": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/dazzle.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Invoker",
+        "category": "item/hero",
+        "url": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/invoker.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Keeper of the Light",
+        "category": "item/hero",
+        "url": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/keeper_of_the_light.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Kez",
+        "category": "item/hero",
+        "url": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/kez.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Largo",
+        "category": "item/hero",
+        "url": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/largo.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Mirana",
+        "category": "item/hero",
+        "url": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/mirana.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Oracle",
+        "category": "item/hero",
+        "url": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/oracle.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Snapfire",
+        "category": "item/hero",
+        "url": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/snapfire.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Techies",
+        "category": "item/hero",
+        "url": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/techies.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Venomancer",
+        "category": "item/hero",
+        "url": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/venomancer.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Void Spirit",
+        "category": "item/hero",
+        "url": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/void_spirit.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Apex",
+        "category": "item/hero",
+        "url": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/apex.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Arcanist’s Armor",
+        "category": "item/hero",
+        "url": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/force_field.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Vindicator’s Axe",
+        "category": "item/hero",
+        "url": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/vindicators_axe.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Eaglesong",
+        "category": "item/hero",
+        "url": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/eagle.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Consecrated Wraps",
+        "category": "item/hero",
+        "url": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/consecrated_wraps.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Pipe of Insight",
+        "category": "item/hero",
+        "url": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/pipe.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Buckler",
+        "category": "item/hero",
+        "url": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/buckler.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Radiance",
+        "category": "item/hero",
+        "url": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/radiance.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Crimson Guard",
+        "category": "item/hero",
+        "url": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/crimson_guard.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Demon Edge",
+        "category": "item/hero",
+        "url": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/demon_edge.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Vitality Booster",
+        "category": "item/hero",
+        "url": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/vitality_booster.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Shawl",
+        "category": "item/hero",
+        "url": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/shawl.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Crown",
+        "category": "item/hero",
+        "url": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/crown.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Ring of Tarrasque",
+        "category": "item/hero",
+        "url": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/ring_of_tarrasque.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Cloak",
+        "category": "item/hero",
+        "url": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/cloak.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Kaya and Sange",
+        "category": "item/hero",
+        "url": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/kaya_and_sange.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Sange and Yasha",
+        "category": "item/hero",
+        "url": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/sange_and_yasha.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Yasha and Kaya",
+        "category": "item/hero",
+        "url": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/yasha_and_kaya.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Belt of Strength",
+        "category": "item/hero",
+        "url": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/belt_of_strength.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Robe of the Magi",
+        "category": "item/hero",
+        "url": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/robe.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Blade of Alacrity",
+        "category": "item/hero",
+        "url": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/blade_of_alacrity.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Band of Elvenskin",
+        "category": "item/hero",
+        "url": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/boots_of_elves.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Circlet",
+        "category": "item/hero",
+        "url": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/circlet.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Gauntlets of Strength",
+        "category": "item/hero",
+        "url": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/gauntlets.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Slippers of Agility",
+        "category": "item/hero",
+        "url": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/slippers.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Gloves of Haste",
+        "category": "item/hero",
+        "url": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/gloves.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Chainmail",
+        "category": "item/hero",
+        "url": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/chainmail.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Blades of Attack",
+        "category": "item/hero",
+        "url": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/blades_of_attack.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Void Stone",
+        "category": "item/hero",
+        "url": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/void_stone.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Quarterstaff",
+        "category": "item/hero",
+        "url": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/quarterstaff.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Claymore",
+        "category": "item/hero",
+        "url": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/claymore.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Energy Booster",
+        "category": "item/hero",
+        "url": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/energy_booster.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Shadow Amulet",
+        "category": "item/hero",
+        "url": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/shadow_amulet.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Pavise",
+        "category": "item/hero",
+        "url": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/pavise.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Wizard Hat",
+        "category": "item/hero",
+        "url": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/wizard_hat.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Diadem",
+        "category": "item/hero",
+        "url": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/diadem.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Orb of Venom",
+        "category": "item/hero",
+        "url": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/orb_of_venom.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      },
+      {
+        "name": "Orb of Blight",
+        "category": "item/hero",
+        "url": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/orb_of_blight.png",
+        "status": "missing",
+        "http": 404
+      },
+      {
+        "name": "Point Booster",
+        "category": "item/hero",
+        "url": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/point_booster.png",
+        "status": "reachable",
+        "http": 206,
+        "type": "image/png"
+      }
+    ]
+  },
+  "relics": {
+    "idFound": 0,
+    "needsReview": 0,
+    "unverified": 184,
+    "entries": [
+      {
+        "name": "Slyrak's Heart",
+        "id": "eldwurms_heart",
+        "status": "unverified"
+      },
+      {
+        "name": "Oyo Malt Draught",
+        "id": "oyo_malt_draught",
+        "status": "unverified"
+      },
+      {
+        "name": "Nightsilver Glaive",
+        "id": "moon_glaive",
+        "status": "unverified"
+      },
+      {
+        "name": "Strygwyr's Tooth",
+        "id": "strygwyrs_tooth",
+        "status": "unverified"
+      },
+      {
+        "name": "Fundamental Threads",
+        "id": "tether",
+        "status": "unverified"
+      },
+      {
+        "name": "Gummy Vitamin",
+        "id": "gummy_vitamin",
+        "status": "unverified"
+      },
+      {
+        "name": "Aggron's Lucky Tibia",
+        "id": "aggrons_lucky_tibia",
+        "status": "unverified"
+      },
+      {
+        "name": "Side Gunner",
+        "id": "side_gunner",
+        "status": "unverified"
+      },
+      {
+        "name": "Claszureme Cloak",
+        "id": "clasureme_cloak",
+        "status": "unverified"
+      },
+      {
+        "name": "Gorgon's Gem",
+        "id": "gorgons_gem",
+        "status": "unverified"
+      },
+      {
+        "name": "Spectral Prowlers",
+        "id": "spectral_prowlers",
+        "status": "unverified"
+      },
+      {
+        "name": "Stormcrafter's Armor",
+        "id": "stormcrafters_armor",
+        "status": "unverified"
+      },
+      {
+        "name": "Trample Claws",
+        "id": "trample_hooves",
+        "status": "unverified"
+      },
+      {
+        "name": "Gatling Core",
+        "id": "gatling_core",
+        "status": "unverified"
+      },
+      {
+        "name": "Chaotic Sacrifice",
+        "id": "chaotic_sacrifice",
+        "status": "unverified"
+      },
+      {
+        "name": "Razzil's Midas Tonic",
+        "id": "goblins_greed",
+        "status": "unverified"
+      },
+      {
+        "name": "Admiral's Cutlass",
+        "id": "admirals_cutlass",
+        "status": "unverified"
+      },
+      {
+        "name": "Slom Whistle",
+        "id": "wild_raptors",
+        "status": "unverified"
+      },
+      {
+        "name": "Aiushtha's Pendant",
+        "id": "holy_persuasion",
+        "status": "unverified"
+      },
+      {
+        "name": "Lightning General's Hat",
+        "id": "overload",
+        "status": "unverified"
+      },
+      {
+        "name": "Shodo Tanto",
+        "id": "mark",
+        "status": "unverified"
+      },
+      {
+        "name": "Paragon's Hammer",
+        "id": "healing_hammer",
+        "status": "unverified"
+      },
+      {
+        "name": "Zaru'Kina Cape",
+        "id": "tailwind",
+        "status": "unverified"
+      },
+      {
+        "name": "Flightless Tachi",
+        "id": "kazurai_katana",
+        "status": "unverified"
+      },
+      {
+        "name": "Frostburn Skull",
+        "id": "frostbite_skull",
+        "status": "unverified"
+      },
+      {
+        "name": "Veil of Avernus",
+        "id": "veil_of_avernus",
+        "status": "unverified"
+      },
+      {
+        "name": "Nishai Totem",
+        "id": "nishai_totem",
+        "status": "unverified"
+      },
+      {
+        "name": "Old Pebble",
+        "id": "old_pebble",
+        "status": "unverified"
+      },
+      {
+        "name": "Phoenix Ash",
+        "id": "supernova",
+        "status": "unverified"
+      },
+      {
+        "name": "Shopkeeper's Favor",
+        "id": "shopkeepers_favor",
+        "status": "unverified"
+      },
+      {
+        "name": "Aziyog Scythe",
+        "id": "dark_rift_scythe",
+        "status": "unverified"
+      },
+      {
+        "name": "Jaw of the Vile",
+        "id": "jaw_of_the_vile",
+        "status": "unverified"
+      },
+      {
+        "name": "Snowball from Cobalt",
+        "id": "tag_team",
+        "status": "unverified"
+      },
+      {
+        "name": "Circlet of the Omniscience",
+        "id": "purification",
+        "status": "unverified"
+      },
+      {
+        "name": "Staff of the Scion",
+        "id": "arcane_bolt",
+        "status": "unverified"
+      },
+      {
+        "name": "Olympian Gauntlets",
+        "id": "lightning_hands",
+        "status": "unverified"
+      },
+      {
+        "name": "Nothl Spear",
+        "id": "berserkers_blood",
+        "status": "unverified"
+      },
+      {
+        "name": "Yurnero's Katana",
+        "id": "blade_dance",
+        "status": "unverified"
+      },
+      {
+        "name": "Skeletal Grimoire",
+        "id": "bone_guard",
+        "status": "unverified"
+      },
+      {
+        "name": "Seed Repeater",
+        "id": "seed_repeater",
+        "status": "unverified"
+      },
+      {
+        "name": "Sea Legs",
+        "id": "sea_legs",
+        "status": "unverified"
+      },
+      {
+        "name": "Captain's Wheel",
+        "id": "captains_wheel",
+        "status": "unverified"
+      },
+      {
+        "name": "Claddish Cutlass",
+        "id": "claddish_cutlass",
+        "status": "unverified"
+      },
+      {
+        "name": "Tiny Boat",
+        "id": "tiny_boat",
+        "status": "unverified"
+      },
+      {
+        "name": "Bandit's Net",
+        "id": "bandits_net",
+        "status": "unverified"
+      },
+      {
+        "name": "Conifer Caltrops",
+        "id": "conifer_caltrops",
+        "status": "unverified"
+      },
+      {
+        "name": "Squirrel Scope",
+        "id": "squirrel_scope",
+        "status": "unverified"
+      },
+      {
+        "name": "Frosty Locket",
+        "id": "frosty_locket",
+        "status": "unverified"
+      },
+      {
+        "name": "Miniature Igloo",
+        "id": "miniature_igloo",
+        "status": "unverified"
+      },
+      {
+        "name": "Pyrebrand",
+        "id": "pyrebrand",
+        "status": "unverified"
+      },
+      {
+        "name": "Bronze Legion Emblem",
+        "id": "bronze_legion_emblem",
+        "status": "unverified"
+      },
+      {
+        "name": "Stonehall Gauntlet",
+        "id": "stonehall_gauntlet",
+        "status": "unverified"
+      },
+      {
+        "name": "Chilling Cane",
+        "id": "chilling_cane",
+        "status": "unverified"
+      },
+      {
+        "name": "Commander's Warhorn",
+        "id": "commanders_warhorn",
+        "status": "unverified"
+      },
+      {
+        "name": "Arctic Coat",
+        "id": "arctic_coat",
+        "status": "unverified"
+      },
+      {
+        "name": "Axe",
+        "id": "counter_helix",
+        "status": "unverified"
+      },
+      {
+        "name": "Bright Feather",
+        "id": "sun_beam",
+        "status": "unverified"
+      },
+      {
+        "name": "King's Pincer",
+        "id": "caustic_finale",
+        "status": "unverified"
+      },
+      {
+        "name": "Rune Cache",
+        "id": "runic_infusion",
+        "status": "unverified"
+      },
+      {
+        "name": "Grand Magus Staff",
+        "id": "curiosity",
+        "status": "unverified"
+      },
+      {
+        "name": "Fishing Pole",
+        "id": "kraken_shell",
+        "status": "unverified"
+      },
+      {
+        "name": "Rigwarl's Backplate",
+        "id": "bristleback",
+        "status": "unverified"
+      },
+      {
+        "name": "Explosive Boots",
+        "id": "proximity_mine",
+        "status": "unverified"
+      },
+      {
+        "name": "Keen Beacon",
+        "id": "deploy_turrets",
+        "status": "unverified"
+      },
+      {
+        "name": "Damathryx' Belt",
+        "id": "damathryx_belt",
+        "status": "unverified"
+      },
+      {
+        "name": "Quantum Knuckles",
+        "id": "quantum_knuckles",
+        "status": "unverified"
+      },
+      {
+        "name": "Ishkafel's Kaleidoscope",
+        "id": "ishkafels_kaleidoscope",
+        "status": "unverified"
+      },
+      {
+        "name": "Pocket Mirror",
+        "id": "pocket_mirror",
+        "status": "unverified"
+      },
+      {
+        "name": "Rocket Rig",
+        "id": "rocket_rig",
+        "status": "unverified"
+      },
+      {
+        "name": "Aviator's Radio",
+        "id": "aviators_radio",
+        "status": "unverified"
+      },
+      {
+        "name": "Napalm Array",
+        "id": "napalm_array",
+        "status": "unverified"
+      },
+      {
+        "name": "Wingman's Badge",
+        "id": "wingmans_badge",
+        "status": "unverified"
+      },
+      {
+        "name": "Dragon Wings",
+        "id": "dancing_dragon",
+        "status": "unverified"
+      },
+      {
+        "name": "Brightest Core",
+        "id": "brightest_core",
+        "status": "unverified"
+      },
+      {
+        "name": "Smoldering Soul",
+        "id": "smoldering_soul",
+        "status": "unverified"
+      },
+      {
+        "name": "Splintered Bolt",
+        "id": "splintered_bolt",
+        "status": "unverified"
+      },
+      {
+        "name": "Adept's Talon",
+        "id": "adepts_talon",
+        "status": "unverified"
+      },
+      {
+        "name": "Lifeline Chain",
+        "id": "lifeline_chain",
+        "status": "unverified"
+      },
+      {
+        "name": "Kraw's Old Faithful",
+        "id": "kraws_old_faithful",
+        "status": "unverified"
+      },
+      {
+        "name": "Resonant Uchigatana",
+        "id": "resonant_uchigatana",
+        "status": "unverified"
+      },
+      {
+        "name": "Shadowhawk's Charm",
+        "id": "shadowhawks_charm",
+        "status": "unverified"
+      },
+      {
+        "name": "Warped Saw",
+        "id": "warped_saw",
+        "status": "unverified"
+      },
+      {
+        "name": "Barbed Plate",
+        "id": "barbed_plate",
+        "status": "unverified"
+      },
+      {
+        "name": "Whirlwind Rig",
+        "id": "whirlwind_rig",
+        "status": "unverified"
+      },
+      {
+        "name": "Revenant Charm",
+        "id": "revenant_charm",
+        "status": "unverified"
+      },
+      {
+        "name": "Deadeye Flintlocks",
+        "id": "deadeye_flintlocks",
+        "status": "unverified"
+      },
+      {
+        "name": "Restless Round",
+        "id": "restless_round",
+        "status": "unverified"
+      },
+      {
+        "name": "Veilwalker's Shroud",
+        "id": "veilwalkers_shroud",
+        "status": "unverified"
+      },
+      {
+        "name": "Medic Spring",
+        "id": "medic_spring",
+        "status": "unverified"
+      },
+      {
+        "name": "Spare Coil",
+        "id": "spare_coil",
+        "status": "unverified"
+      },
+      {
+        "name": "Cluster Charge",
+        "id": "cluster_charge",
+        "status": "unverified"
+      },
+      {
+        "name": "Bombastic Ordnance",
+        "id": "bombastic_ordnance",
+        "status": "unverified"
+      },
+      {
+        "name": "Drum Magazine",
+        "id": "drum_magazine",
+        "status": "unverified"
+      },
+      {
+        "name": "Sawed-off Barrel",
+        "id": "sawed_off_barrel",
+        "status": "unverified"
+      },
+      {
+        "name": "Training Scope",
+        "id": "training_scope",
+        "status": "unverified"
+      },
+      {
+        "name": "Flak Bombs",
+        "id": "flak_bombs",
+        "status": "unverified"
+      },
+      {
+        "name": "Spread Shooter",
+        "id": "spread_shooter",
+        "status": "unverified"
+      },
+      {
+        "name": "Sugarsnaps",
+        "id": "sugarsnaps",
+        "status": "unverified"
+      },
+      {
+        "name": "Autocannon",
+        "id": "autocannon",
+        "status": "unverified"
+      },
+      {
+        "name": "Dragon Shells",
+        "id": "dragon_shells",
+        "status": "unverified"
+      },
+      {
+        "name": "Dimensional Blade",
+        "id": "dimensional_blade",
+        "status": "unverified"
+      },
+      {
+        "name": "Rift Aid Kit",
+        "id": "rift_aid_kit",
+        "status": "unverified"
+      },
+      {
+        "name": "Reverberating Gloves",
+        "id": "reverberating_gloves",
+        "status": "unverified"
+      },
+      {
+        "name": "Aether Echoes",
+        "id": "aether_echoes",
+        "status": "unverified"
+      },
+      {
+        "name": "Bottomless Gullet",
+        "id": "bottomless_gullet",
+        "status": "unverified"
+      },
+      {
+        "name": "Frogling Flippers",
+        "id": "frogling_flippers",
+        "status": "unverified"
+      },
+      {
+        "name": "Swan Song Score",
+        "id": "swan_song_score",
+        "status": "unverified"
+      },
+      {
+        "name": "Stomping Metronome",
+        "id": "stomping_metronome",
+        "status": "unverified"
+      },
+      {
+        "name": "Starcaller's Sight",
+        "id": "starcallers_sight",
+        "status": "unverified"
+      },
+      {
+        "name": "Moonlit Fletching",
+        "id": "moonlit_fletching",
+        "status": "unverified"
+      },
+      {
+        "name": "Moonstrider Saddle",
+        "id": "moonstrider_saddle",
+        "status": "unverified"
+      },
+      {
+        "name": "Sunburst Quiver",
+        "id": "sunburst_quiver",
+        "status": "unverified"
+      },
+      {
+        "name": "Miasma Fang",
+        "id": "miasma_fang",
+        "status": "unverified"
+      },
+      {
+        "name": "Serpent Locket",
+        "id": "serpent_locket",
+        "status": "unverified"
+      },
+      {
+        "name": "Nesting Urn",
+        "id": "nesting_urn",
+        "status": "unverified"
+      },
+      {
+        "name": "Spiteblood Gland",
+        "id": "spiteblood_gland",
+        "status": "unverified"
+      },
+      {
+        "name": "Trick Hatchets",
+        "id": "trick_hatchets",
+        "status": "unverified"
+      },
+      {
+        "name": "Berserker's Kit",
+        "id": "berserkers_kit",
+        "status": "unverified"
+      },
+      {
+        "name": "Rage Band",
+        "id": "rage_band",
+        "status": "unverified"
+      },
+      {
+        "name": "Hypnotic Salts",
+        "id": "hypnotic_salts",
+        "status": "unverified"
+      },
+      {
+        "name": "Raging Rotor",
+        "id": "raging_rotor",
+        "status": "unverified"
+      },
+      {
+        "name": "Bloody Banner",
+        "id": "red_mist_war_drum",
+        "status": "unverified"
+      },
+      {
+        "name": "Executioner's Whetstone",
+        "id": "executioners_whetstone",
+        "status": "unverified"
+      },
+      {
+        "name": "Bloody Stew",
+        "id": "bloody_stew",
+        "status": "unverified"
+      },
+      {
+        "name": "Ultimyr Hellchains",
+        "id": "fatal_bonds",
+        "status": "unverified"
+      },
+      {
+        "name": "Ball of Light",
+        "id": "wisp_spirits",
+        "status": "unverified"
+      },
+      {
+        "name": "Azwraith's Spear",
+        "id": "juxtapose",
+        "status": "unverified"
+      },
+      {
+        "name": "Unicycle",
+        "id": "unicycle",
+        "status": "unverified"
+      },
+      {
+        "name": "Loomkeeper's Chausses",
+        "id": "shukuchi",
+        "status": "unverified"
+      },
+      {
+        "name": "Rizzrak's Saw",
+        "id": "whirling_death",
+        "status": "unverified"
+      },
+      {
+        "name": "Calming Mask",
+        "id": "healing_ward",
+        "status": "unverified"
+      },
+      {
+        "name": "Shadow Priest's Chasuble",
+        "id": "shadow_wave",
+        "status": "unverified"
+      },
+      {
+        "name": "Voodoo Staff",
+        "id": "death_ward",
+        "status": "unverified"
+      },
+      {
+        "name": "Frogling Bell",
+        "id": "froglings",
+        "status": "unverified"
+      },
+      {
+        "name": "Xin's Flame",
+        "id": "fire_remnant",
+        "status": "unverified"
+      },
+      {
+        "name": "Porter's Gauntlets",
+        "id": "porters_gauntlets",
+        "status": "unverified"
+      },
+      {
+        "name": "Springstep Boots",
+        "id": "springstep_boots",
+        "status": "unverified"
+      },
+      {
+        "name": "Royal Escort Sash",
+        "id": "royal_escort_sash",
+        "status": "unverified"
+      },
+      {
+        "name": "Tempest Wraps",
+        "id": "tempest_wraps",
+        "status": "unverified"
+      },
+      {
+        "name": "Flux Capacitor",
+        "id": "flux_repulsor",
+        "status": "unverified"
+      },
+      {
+        "name": "Double Bubble",
+        "id": "double_bubble",
+        "status": "unverified"
+      },
+      {
+        "name": "Blastfire Wraith",
+        "id": "blastfire_wraith",
+        "status": "unverified"
+      },
+      {
+        "name": "Attunement Core",
+        "id": "attunement_core",
+        "status": "unverified"
+      },
+      {
+        "name": "Dezun Charm",
+        "id": "dezun_charm",
+        "status": "unverified"
+      },
+      {
+        "name": "Gravedigger's Cloak",
+        "id": "gravediggers_cloak",
+        "status": "unverified"
+      },
+      {
+        "name": "Hexbloom Orchid",
+        "id": "hexbloom_orchid",
+        "status": "unverified"
+      },
+      {
+        "name": "Nothl Sigil",
+        "id": "nothl_sigil",
+        "status": "unverified"
+      },
+      {
+        "name": "Frenzied Whistle",
+        "id": "frenzied_whistle",
+        "status": "unverified"
+      },
+      {
+        "name": "Imperator's Regalia",
+        "id": "imperators_regalia",
+        "status": "unverified"
+      },
+      {
+        "name": "Heavy Dice",
+        "id": "heavy_dice",
+        "status": "unverified"
+      },
+      {
+        "name": "Planeshifting Gauntlets",
+        "id": "planeshifting_gauntlets",
+        "status": "unverified"
+      },
+      {
+        "name": "Rampage Paws",
+        "id": "rampage_paws",
+        "status": "unverified"
+      },
+      {
+        "name": "Bear Scout's Sash",
+        "id": "bear_scouts_sash",
+        "status": "unverified"
+      },
+      {
+        "name": "Dirty Claws",
+        "id": "dirty_claws",
+        "status": "unverified"
+      },
+      {
+        "name": "Sharp Shredders",
+        "id": "sharp_shredders",
+        "status": "unverified"
+      },
+      {
+        "name": "Sadron's Fourfold Splinter",
+        "id": "frostbound_compass",
+        "status": "unverified"
+      },
+      {
+        "name": "Buluphont's Aureal Halo",
+        "id": "resounding_gong",
+        "status": "unverified"
+      },
+      {
+        "name": "Gaster's Focusing Lens",
+        "id": "emberfall_gauntlets",
+        "status": "unverified"
+      },
+      {
+        "name": "Tarak's Triune Orb",
+        "id": "meteoric_lodestone",
+        "status": "unverified"
+      },
+      {
+        "name": "Sol Apex Mirror",
+        "id": "solar_mirror",
+        "status": "unverified"
+      },
+      {
+        "name": "Wheel of Fortune",
+        "id": "wheel_of_fortune",
+        "status": "unverified"
+      },
+      {
+        "name": "Fatespinner's Threads",
+        "id": "fatespinners_threads",
+        "status": "unverified"
+      },
+      {
+        "name": "Flameweaver's Spark",
+        "id": "pyromancers_flint",
+        "status": "unverified"
+      },
+      {
+        "name": "False Prophet's Manuscripts",
+        "id": "false_prophets_manuscripts",
+        "status": "unverified"
+      },
+      {
+        "name": "Celestial Saddle",
+        "id": "celestial_saddle",
+        "status": "unverified"
+      },
+      {
+        "name": "Sanctified Shroud",
+        "id": "sanctified_shroud",
+        "status": "unverified"
+      },
+      {
+        "name": "Prayer Beads",
+        "id": "prayer_beads",
+        "status": "unverified"
+      },
+      {
+        "name": "Wizard's Staff",
+        "id": "wizards_staff",
+        "status": "unverified"
+      },
+      {
+        "name": "Sunbreeze Twine",
+        "id": "sunbreeze_twine",
+        "status": "unverified"
+      },
+      {
+        "name": "Behemoth's Sinew",
+        "id": "behemoths_sinew",
+        "status": "unverified"
+      },
+      {
+        "name": "Bladed Fletchettes",
+        "id": "bladed_fletchettes",
+        "status": "unverified"
+      },
+      {
+        "name": "Scattering Prism",
+        "id": "scattering_prism",
+        "status": "unverified"
+      },
+      {
+        "name": "Boomstick",
+        "id": "boomstick",
+        "status": "unverified"
+      },
+      {
+        "name": "Total Rebuke",
+        "id": "total_rebuke",
+        "status": "unverified"
+      },
+      {
+        "name": "Legion Standard",
+        "id": "legion_standard",
+        "status": "unverified"
+      },
+      {
+        "name": "Colosseum",
+        "id": "colosseum",
+        "status": "unverified"
+      },
+      {
+        "name": "Gleaming Hammer",
+        "id": "gleaming_hammer",
+        "status": "unverified"
+      },
+      {
+        "name": "Sunward Armor",
+        "id": "sunward_armor",
+        "status": "unverified"
+      },
+      {
+        "name": "Pulsar Explosion",
+        "id": "pulsar_explosion",
+        "status": "unverified"
+      },
+      {
+        "name": "Solar Battery",
+        "id": "solar_battery",
+        "status": "unverified"
+      },
+      {
+        "name": "Bloated Bilesac",
+        "id": "bloated_bilesac",
+        "status": "unverified"
+      },
+      {
+        "name": "Fertile Wraps",
+        "id": "fertile_wraps",
+        "status": "unverified"
+      },
+      {
+        "name": "Curse Whistle",
+        "id": "curse_whistle",
+        "status": "unverified"
+      },
+      {
+        "name": "Engorger's Orb",
+        "id": "engorgers_orb",
+        "status": "unverified"
+      }
+    ]
+  },
+  "limitations": [
+    "Image reachability is not visual identity verification.",
+    "Relic ID and numeric augment matches do not validate effect descriptions, antique recipes or hero pools.",
+    "Source files are SteamTracking game-file mirrors, not an official API.",
+    "No application data is changed by this audit."
+  ]
+}
