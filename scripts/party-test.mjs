@@ -16,3 +16,5 @@ assert.throws(()=>profile('x','Bad',[]));
 assert.throws(()=>profile('1','Bad',[run('100','Axe','fake')]));
 assert.deepEqual(C.snapshot(a),a);
 console.log('Party snapshots, coverage, unique shared matches, verified builds and role coverage passed.');
+
+{const rows=[{matchId:'1',result:'win',source:'steam-sequence',teammates:[{id:'2',hero:'Axe'},{id:'2',hero:'Axe'},{id:'4294967295'},{id:'1'}]},{matchId:'2',result:'unknown',source:'steam-history',teammates:[{id:'2'}]}];const peers=globalThis.MidwayPartyCore.frequentTeammates(rows,'1');assert.equal(peers.length,1);assert.equal(peers[0].runs,2);assert.equal(peers[0].known,1);assert.equal(peers[0].winRate,100);}

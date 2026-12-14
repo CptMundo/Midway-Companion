@@ -26,3 +26,9 @@ The V18 snapshot is dated 2026-12-13. `souvenirs.json` is a reference database; 
 - [Dota 2 image dataset](https://huggingface.co/datasets/Sqls1/dota2-images) — external image references
 
 This is a fan project, not affiliated with Valve. Dota 2 and its assets belong to their respective owners. Third-party assets are not relicensed by this repository. No project-wide license has been selected yet.
+
+## Beta release notes
+- Dashboard: loading-only sync indicator, two hero podiums, periodic refresh while visible after consent. Steam outcomes remain provisional.
+- Party: public teammate IDs from the history service, shared runs and provisional win rates. No private/anonymous IDs inferred. Requires redeploy of the Cloudflare Worker; stored runs need refresh. Profile display uses ID unless an imported alias is available.
+- Augments: 555 skill-modifier definitions and 238 existing souvenir augment groups; raw values by rarity, search and planner notes. Extra item charge and other generic modifiers are not skill augments. Socket/stacking rules and live data not verified.
+- Game Coordinator remains disabled pending authorization. No user credentials needed.

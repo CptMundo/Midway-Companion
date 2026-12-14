@@ -59,5 +59,13 @@ function teamOptions(players,roles){
  visit(0,[],new Set());
  return {options:out.sort((a,b)=>b.covered.length-a.covered.length||b.heroes.reduce((s,h)=>s+h.runs,0)-a.heroes.reduce((s,h)=>s+h.runs,0)).slice(0,3),missing:required};
 }
-root.MidwayPartyCore={snapshot,summary,sharedMatches,buildUsage,teamOptions};
+function frequentTeammates(rows,self){
+ const groups=new Map(),seen=new Set();
+ for(const r of rows||[]){if(!id(r.matchId)||seen.has(r.matchId))continue;seen.add(r.matchId);
+  const unique=new Set();for(const v of Array.isArray(r.teammates)?r.teammates:[]){if(!v||!id(v.id)||Number(v.id)<=0||Number(v.id)>=4294967295||v.id===self||unique.has(v.id))continue;unique.add(v.id);
+  const x=groups.get(v.id)||{id:v.id,runs:0,wins:0,losses:0,verified:0,matches:[]};x.runs++;if(r.result==='win')x.wins++;if(r.result==='loss')x.losses++;if(r.source==='midway-replay'&&r.result!=='unknown')x.verified++;x.matches.push({matchId:r.matchId,date:r.date,hero:text(v.hero),result:r.result});groups.set(v.id,x);}
+ }
+ return [...groups.values()].map(x=>({...x,known:x.wins+x.losses,winRate:x.wins+x.losses?100*x.wins/(x.wins+x.losses):null})).sort((a,b)=>b.runs-a.runs||a.id.localeCompare(b.id));
+}
+root.MidwayPartyCore={snapshot,summary,sharedMatches,buildUsage,teamOptions,frequentTeammates};
 })(globalThis);

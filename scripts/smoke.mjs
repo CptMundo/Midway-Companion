@@ -5,7 +5,7 @@ import path from 'node:path';
 import http from 'node:http';
 import { chromium } from 'playwright';
 
-const files={'/':'index.html','/index.html':'index.html','/language.js':'language.js','/quality.js':'quality.js','/tracker.js':'tracker.js','/party.js':'party.js','/party-core.js':'party-core.js','/v20.css':'v20.css','/history-config.js':'history-config.js','/player-stats.js':'player-stats.js','/replay-parser.js':'replay-parser.js','/favicon.svg':'favicon.svg','/souvenirs.json':'souvenirs.json'};
+const files={'/':'index.html','/index.html':'index.html','/language.js':'language.js','/quality.js':'quality.js','/tracker.js':'tracker.js','/party.js':'party.js','/party-core.js':'party-core.js','/v20.css':'v20.css','/history-config.js':'history-config.js','/player-stats.js':'player-stats.js','/replay-parser.js':'replay-parser.js','/favicon.svg':'favicon.svg','/souvenirs.json':'souvenirs.json','/augment-data.js':'augment-data.js','/augments.js':'augments.js'};
 const server=http.createServer(async(req,res)=>{
  const path=files[new URL(req.url,'http://localhost').pathname];
  if(!path){res.writeHead(404);res.end();return;}
@@ -129,7 +129,7 @@ try{
  assert.equal(await page.locator('#ptOlder').isEnabled(),true);
  assert.equal(await page.locator('#ptEnrich').isEnabled(),false);
  await page.reload({waitUntil:'domcontentloaded'});
- await page.locator('#ptDetailCount').waitFor();
+ await page.locator('#ptDetailCount').waitFor({state:'attached'});
  assert.equal(await page.locator('#ptDetailCount').textContent(),'4/4');
  // Auto enrichment is opt-in; use fake time and intercepted requests, not Steam.
  const basicRows=Array.from({length:5},(_,i)=>({matchId:String(200+i),sequence:String(1200+i),hero:'Axe',result:'unknown',date:'2026-12-08T12:00:00Z',itemIds:[],source:'steam-history',classification:'event-history-lobby-12-four-player'}));
@@ -305,7 +305,7 @@ try{
  const beforeParty=await page.evaluate(()=>localStorage.getItem('midway-steam-tracker-v1'));
  await page.locator('#navParty').click();
  await page.locator('#partyHub').waitFor();
- assert.ok(await page.getByText('Your party, your story.',{exact:true}).isVisible());
+ assert.ok(await page.getByText('Your teammates',{exact:true}).isVisible());
  const friend={schema:'midway-steam-runs-v1',accountId:'67890',runs:[tracked('200','Lina','win',800,3,'2026-12-08T12:00:00Z')]};
  page.once('dialog',d=>d.accept('Friend fixture'));
  await page.locator('#partyFile').setInputFiles({name:'friend.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(friend))});
