@@ -52,3 +52,5 @@ Public names and avatars are requested through Steam's official `ISteamUser/GetP
 - Dashboard: tighter section spacing, equal-height calendar/history on desktop with independent scrolling, sortable hero statistics (missing values last). Owned Antique cards keep neutral backgrounds and a green Owned badge. Augment rarity is selected directly in the value table, with no redundant card dropdown; the separate planner selector remains for selecting an augment there.
 
 - Advanced stats beta: optional public event metadata enrichment, clearly provisional (HTTP Valve CDN may lack transport integrity), bounded per-match retrieval and cache. Real production Worker behavior and multi-match coverage still require verification. Existing replay import takes precedence.
+
+- Faster sync uses separate Steam/metadata rate budgets and capability-gated 22s/16s request intervals, with existing throttling and backoff. No change to public metadata provenance.

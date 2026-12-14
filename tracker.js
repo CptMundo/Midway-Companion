@@ -38,7 +38,7 @@ function ingest(x,fromSync=false,older=false){
  }else if(previous&&(fromSync||x.mode==='details')){map.set(r.matchId,{...previous,teammates:mergeTeammates(previous.teammates,r.teammates,account)});}}
  if(fromSync&&Array.isArray(x.teamUpdates))for(const u of x.teamUpdates.slice(0,100)){const r=map.get(u?.matchId);if(r&&r.hero===u.hero&&Array.isArray(u.teamHeroes)&&u.teamHeroes.length===4&&u.teamHeroes.every(h=>h===null||typeof h==='string'&&h.length<=100)){const old=Array.isArray(r.teamHeroes)?r.teamHeroes:[];if(u.teamHeroes.filter(Boolean).length>=old.filter(Boolean).length)map.set(r.matchId,{...r,teamHeroes:u.teamHeroes,teammates:mergeTeammates(r.teammates,u.teammates,account)});}}
  if(!p.runs.length&&map.size)calendarMonth='';
- store={...store,account,profiles:{...store.profiles}};store.profiles[account]={metadataBeta:fromSync||x.mode==='details'?x.metadataBeta===1:!!p.metadataBeta,metadataEnabled:!!p.metadataEnabled,metadataAttempts:p.metadataAttempts||{},peerRecoverySupported:p.peerRecoverySupported===true||((fromSync||x.mode==='details')&&x.teammateRecovery===1),peerRecoveryAttempted:Array.isArray(p.peerRecoveryAttempted)?p.peerRecoveryAttempted:[],profileLookup:(fromSync||x.mode==='details')&&x.profileLookup?{status:x.profileLookup.status==='ok'?'ok':'failed',requested:Number(x.profileLookup.requested)||0,resolved:Number(x.profileLookup.resolved)||0,reason:/^profile-http-\d{3}$/.test(x.profileLookup.reason)?x.profileLookup.reason:'unavailable',at:Date.now()}:p.profileLookup??null,teammateProfiles:mergedPeerProfiles(p,fromSync||x.mode==='details'?x:{},new Set([...map.values()].flatMap(r=>publicTeammates(r.teammates,account).map(v=>v.id)))),runs:[...map.values()].sort((a,b)=>Date.parse(b.date)-Date.parse(a.date)),nextCursor:fromSync?(older||!p.lastSync?(typeof x.nextCursor==='string'?x.nextCursor:null):p.nextCursor??null):p.nextCursor??null,checkedAt:x.checkedAt,lastSync:fromSync?x.checkedAt??p.lastSync??null:p.lastSync??null,syncEnabled:!!p.syncEnabled,fullSyncEnabled:!!p.fullSyncEnabled,maxDetailBatch:fromSync||x.mode==='details'?(x.maxDetailBatch===10?10:4):(p.maxDetailBatch===10?10:4),detailAttempted:Array.isArray(p.detailAttempted)?p.detailAttempted:[],warnings:Array.isArray(x.warnings)?x.warnings.map(String).slice(0,30):[],coverage:x.coverage||'partial'};
+ store={...store,account,profiles:{...store.profiles}};store.profiles[account]={syncPace:fromSync||x.mode==='details'?(x.syncPace===2?2:1):(p.syncPace===2?2:1),metadataBeta:fromSync||x.mode==='details'?x.metadataBeta===1:!!p.metadataBeta,metadataEnabled:!!p.metadataEnabled,metadataAttempts:p.metadataAttempts||{},peerRecoverySupported:p.peerRecoverySupported===true||((fromSync||x.mode==='details')&&x.teammateRecovery===1),peerRecoveryAttempted:Array.isArray(p.peerRecoveryAttempted)?p.peerRecoveryAttempted:[],profileLookup:(fromSync||x.mode==='details')&&x.profileLookup?{status:x.profileLookup.status==='ok'?'ok':'failed',requested:Number(x.profileLookup.requested)||0,resolved:Number(x.profileLookup.resolved)||0,reason:/^profile-http-\d{3}$/.test(x.profileLookup.reason)?x.profileLookup.reason:'unavailable',at:Date.now()}:p.profileLookup??null,teammateProfiles:mergedPeerProfiles(p,fromSync||x.mode==='details'?x:{},new Set([...map.values()].flatMap(r=>publicTeammates(r.teammates,account).map(v=>v.id)))),runs:[...map.values()].sort((a,b)=>Date.parse(b.date)-Date.parse(a.date)),nextCursor:fromSync?(older||!p.lastSync?(typeof x.nextCursor==='string'?x.nextCursor:null):p.nextCursor??null):p.nextCursor??null,checkedAt:x.checkedAt,lastSync:fromSync?x.checkedAt??p.lastSync??null:p.lastSync??null,syncEnabled:!!p.syncEnabled,fullSyncEnabled:!!p.fullSyncEnabled,maxDetailBatch:fromSync||x.mode==='details'?(x.maxDetailBatch===10?10:4):(p.maxDetailBatch===10?10:4),detailAttempted:Array.isArray(p.detailAttempted)?p.detailAttempted:[],warnings:Array.isArray(x.warnings)?x.warnings.map(String).slice(0,30):[],coverage:x.coverage||'partial'};
  try{save()}catch(e){store=oldStore;throw Error(t('Browser storage is full or unavailable. Export a backup before importing more.','Armazenamento do navegador cheio ou indisponível. Exporta um backup antes de importar mais.'))}status=t('New imported runs: ','Novas runs importadas: ')+count;
  try{window.midwayUnlockPlayedHeroes?.()}catch{/* planner must not interrupt history sync */}
 }
@@ -126,7 +126,7 @@ function resumeAutomatic(){
 }
 
 const detailBatch=()=>profile().maxDetailBatch===10?10:4;
-const detailInterval=()=>detailBatch()===10?32000:65000;
+const detailInterval=()=>profile().syncPace===2?22000:detailBatch()===10?32000:65000;
 const requestInterval=session=>Math.max(detailInterval(),session.backoff||0);
 function retryAutomatic(session){
  if(autoDetail!==session)return;
@@ -214,7 +214,8 @@ function beginDetailsPhase(session){
  scheduleAutomatic(session);
 }
 // Each visible pass tries one public match per request, newest first. A later pass retries pending locators.
-const METADATA_INTERVAL=32000;
+// Only accelerate when the deployed Worker advertises the separate budget.
+const metadataInterval=()=>profile().syncPace===2?16000:32000;
 function metadataPending(p,now=Date.now()){
  return (p.runs||[]).filter(r=>!hasScorecard(r)&&/^[1-9]\d{0,15}$/.test(r.matchId)&&now-(p.metadataAttempts?.[r.matchId]?.at||0)>=600000);
 }
@@ -231,7 +232,7 @@ function scheduleMetadata(session){
  if(!next&&session.round===0){const queued=rows.filter(r=>!hasScorecard(r)&&['locator-requested','locator-pending'].includes(profile().metadataAttempts?.[r.matchId]?.status)&&Date.now()-profile().metadataAttempts[r.matchId].at<3600000);if(queued.length){session.round=1;session.remaining=new Set(queued.map(r=>r.matchId));session.total=queued.length;scheduleMetadata(session);return;}}
  if(!next){stopAutomatic(t('Advanced stats pass finished. Available results saved; pending matches can be retried on a later Resync.','Consulta de estatísticas avançadas concluída. Resultados disponíveis guardados; partidas pendentes podem ser repetidas num próximo Resync.'));return;}
  const readyAt=session.round===1?(profile().metadataAttempts?.[next.matchId]?.at||0)+60000:0;
- const delay=Math.max(0,readyAt-Date.now(),Math.max(METADATA_INTERVAL,session.backoff||0)-(Date.now()-lastRequestAt));session.nextRequestAt=Date.now()+delay;
+ const delay=Math.max(0,readyAt-Date.now(),Math.max(metadataInterval(),session.backoff||0)-(Date.now()-lastRequestAt));session.nextRequestAt=Date.now()+delay;
  checkpoint(session);render();
  session.timer=setTimeout(async()=>{
   if(autoDetail!==session)return;

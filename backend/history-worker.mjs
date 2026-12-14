@@ -45,15 +45,16 @@ export async function handle(request,env,provider=syncSteam,profileProvider=look
  // Origin is not authentication. Rate limits are approximate and per Cloudflare location.
  const ip=request.headers.get('CF-Connecting-IP');if(!ip)return send(403,{error:'Untrusted connection'});
  try{
-  const checks=await Promise.all([env.SYNC_LIMITER.limit({key:'ip:'+ip}),env.SYNC_LIMITER.limit({key:'account:'+body.account}),env.GLOBAL_LIMITER.limit({key:'all'})]);
-  if(checks.some(x=>!x.success))return send(429,{error:'Too many sync requests. Try again later.'});
   const metadataBeta=env.METADATA_BETA==='1'&&!!env.METADATA_LIMITER;
+  if(body.metadataMatch!=null&&!metadataBeta)return send(503,{error:'Metadata beta unavailable'});
+  // Separate budgets: metadata makes no Steam API calls. The shared global limit still applies.
+  const limiter=body.metadataMatch!=null?env.METADATA_LIMITER:env.SYNC_LIMITER;
+  const checks=await Promise.all([limiter.limit({key:'ip:'+ip}),limiter.limit({key:'account:'+body.account}),env.GLOBAL_LIMITER.limit({key:'all'}),...(body.metadataMatch!=null?[limiter.limit({key:'all'})]:[])]);
+  if(checks.some(x=>!x.success))return send(429,{error:body.metadataMatch!=null?'Metadata request limit':'Too many sync requests. Try again later.'});
   if(body.metadataMatch!=null){
-   if(!metadataBeta)return send(503,{error:'Metadata beta unavailable'});
-   if(!(await env.METADATA_LIMITER.limit({key:'all'})).success)return send(429,{error:'Metadata request limit'});
    try{const result=await metadataProvider({account:body.account,matchId:body.metadataMatch,base:request.url});return send(200,{...result,accountId:body.account,matchId:body.metadataMatch});}catch(e){return send(e?.message==='upstream-rate-limit'?429:200,{accountId:body.account,matchId:body.metadataMatch,status:'metadata-unavailable',reason:/^[a-z-]+(?:-\d+)?$/.test(e?.message||'')?e.message:'download-or-decode-failed'});}
   }
-  const result={...await provider({account:body.account,apiKey:env.STEAM_API_KEY,cursor:body.cursor??null,known:body.known??[],details:body.details??null,maxLookups:body.details!=null?10:4}),teammateRecovery:1,metadataBeta:metadataBeta?1:0};
+  const result={...await provider({account:body.account,apiKey:env.STEAM_API_KEY,cursor:body.cursor??null,known:body.known??[],details:body.details??null,maxLookups:body.details!=null?10:4}),teammateRecovery:1,metadataBeta:metadataBeta?1:0,syncPace:2};
   // Enrich only IDs the match provider actually returned. Never accept arbitrary profile lists.
   const ids=new Set();
   for(const run of [...(result.runs||[]),...(result.teamUpdates||[])])for(const peer of Array.isArray(run.teammates)?run.teammates:[])if(validPeerId(peer?.id)&&peer.id!==body.account)ids.add(peer.id);
