@@ -10,7 +10,7 @@ const opt=(v,label,selected)=>'<option value="'+e(v)+'" '+(String(v)===String(se
 const heroImage=h=>typeof icon==='function'?icon(h):'';
 const tile=(v,label,sub='')=>'<div class="party-tile"><small>'+e(label)+'</small><b>'+e(v)+'</b><small>'+e(sub)+'</small></div>';
 const empty=msg=>'<p class="party-empty">'+e(msg)+'</p>';
-let peerSort='runs',peerMin='3',peerLimit=10,comparison=null,loading=false,notice='',attemptedKey='';
+let peerSort='runs',peerMin='3',peerLimit=10,comparison=null,loading=false,notice='',attemptedKey='',teammatesExpanded=false;
 function partyData(){
  let tracker;try{tracker=JSON.parse(localStorage.getItem(TRACKER))}catch{}
  const account=window.MidwayPrivateAccount||tracker?.account||'',profile=tracker?.profiles?.[account],rows=Array.isArray(profile?.runs)?profile.runs:[];
@@ -68,7 +68,7 @@ function teammatesPanel(){
  const stats=p=>'<div class="peer-stats"><span><b>'+p.runs+'</b><small>'+t('Runs','Runs')+'</small></span><span><b class="peer-wins">'+p.wins+'</b><small>'+t('Wins','Vitórias')+'</small></span><span><b class="peer-losses">'+p.losses+'</b><small>'+t('Losses','Derrotas')+'</small></span><span><b>'+pct(p.winRate)+'</b><small>WR</small></span></div>';
  const podium=rank.length?'<div class="peer-podium">'+rank.map((p,i)=>'<article class="peer-top"><small class="peer-rank">#'+(i+1)+'</small>'+avatar(p)+'<strong>'+e(name(p))+'</strong><span>'+p.runs+' '+t('runs together','runs em conjunto')+'</span><b>'+pct(p.winRate)+' WR</b></article>').join('')+'</div>':'';
  return '<section class="party-panel peer-section"><div class="party-social-heading"><div><h3>'+t('Most played with','Com quem mais jogas')+'</h3></div><div class="party-social-summary"><span><b>'+peers.length+'</b> '+t('teammates','colegas')+'</span><span><b>'+(best?pct(best.winRate):'—')+'</b> '+t('best shared WR','melhor WR em conjunto')+'</span></div></div>'+podium+
- '<details class="party-teammate-details"><summary>'+t('All teammates','Todos os colegas')+'</summary>'+
+ '<details class="party-teammate-details" '+(teammatesExpanded?'open':'')+'><summary>'+t('All teammates','Todos os colegas')+'</summary>'+
  '<div class="topline peer-filter"><div class="toolbar"><label>'+t('Sort','Ordenar')+' <select id="peerSort">'+opt('runs',t('Most played','Mais jogados'),peerSort)+opt('winRate','Win rate',peerSort)+'</select></label><label>'+t('Minimum runs','Mínimo de runs')+' <select id="peerMin">'+[3,5,10,20].map(n=>opt(String(n),String(n),peerMin)).join('')+'</select></label></div></div>'+
  (filtered.length?'<div class="beta-teammates peer-list">'+filtered.slice(0,peerLimit).map((p,i)=>'<details class="party-person peer-card"><summary><span class="peer-identity"><small>#'+(i+1)+'</small>'+avatar(p)+'<b>'+e(name(p))+'</b></span>'+stats(p)+'</summary><div class="peer-details"><a href="https://steamcommunity.com/profiles/'+(76561197960265728n+BigInt(p.id))+'" target="_blank" rel="noopener noreferrer">'+t('Steam profile','Perfil Steam')+'</a><small>'+p.known+'/'+p.runs+' '+t('known results','resultados conhecidos')+'</small><h4>'+t('Recent shared runs','Runs recentes em conjunto')+'</h4>'+p.matches.slice(0,20).map(m=>'<div class="peer-match"><span>'+e(new Date(m.date).toLocaleDateString())+'</span><span>'+heroImage(m.hero)+' '+e(m.hero||'—')+'</span><b class="'+(m.result==='win'?'peer-wins':m.result==='loss'?'peer-losses':'')+'">'+e(m.result==='win'?t('Win','Vitória'):m.result==='loss'?t('Loss','Derrota'):t('Unknown','Desconhecido'))+'</b></div>').join('')+'</div></details>').join('')+'</div>':empty(peers.length?t('No teammates match your filter.','Nenhum colega corresponde ao filtro.'):t('No teammates with 3 shared runs yet. Sync your Dashboard for new matches.','Ainda sem colegas com 3 runs em conjunto. Sincroniza o Dashboard para novas partidas.')))+
  (filtered.length>peerLimit?'<button id="peerMore">'+t('Show more','Mostrar mais')+' ('+Math.min(peerLimit,filtered.length)+'/'+filtered.length+')</button>':'')+
@@ -79,6 +79,7 @@ function draw(el=document.getElementById('partyHub')){
  if(!el)return;const d=partyData();
  el.innerHTML='<header class="peer-heading"><h2>Party Hub</h2></header>'+teammatesPanel()+rankingsPanel(d);
  const get=id=>el.querySelector('#'+id);
+ const details=el.querySelector('.party-teammate-details');details.addEventListener('toggle',()=>{if(details.isConnected)teammatesExpanded=details.open});
  get('peerSort').onchange=ev=>{peerSort=ev.target.value;peerLimit=10;draw(el)};
  get('peerMin').onchange=ev=>{peerMin=ev.target.value;peerLimit=10;draw(el)};
  if(get('peerMore'))get('peerMore').onclick=()=>{peerLimit+=10;draw(el)};
