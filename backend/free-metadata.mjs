@@ -4,7 +4,7 @@ import {getMetadata,validMetadataId} from './metadata.mjs';
 import {PrivateAccess,validToken,randomToken} from './private-auth.mjs';
 const MINUTE=60000,HOUR=3600000,DAY=86400000;
 export const FREE_LIMITS=Object.freeze({minute:20,day:1000,month:15000});
-export const PAID_LIMITS=Object.freeze({minute:120,day:1500,month:45000});
+export const PAID_LIMITS=Object.freeze({minute:330,day:1500,month:45000});
 export function reserveBudget(previous,now,weight,limits=FREE_LIMITS){
  const minute=Math.floor(now/MINUTE),day=Math.floor(now/DAY),month=new Date(now).toISOString().slice(0,7);
  const next={minute,day,month,minuteUsed:previous?.minute===minute?previous.minuteUsed:0,dayUsed:previous?.day===day?previous.dayUsed:0,monthUsed:previous?.month===month?previous.monthUsed:0,until:Number(previous?.until)||0};
@@ -88,6 +88,7 @@ export class FreeMetadataEngine{
   if(requirePaid&&!paid)return send({status:'paid-disabled'});
   if(!validMetadataId(matchId)||typeof account!=='string'||!/^[1-9]\d{0,9}$/.test(account)||Number(account)>=4294967295)return send({status:'metadata-unavailable',reason:'invalid-request'});
   if(this.inflight.has(matchId))return send({status:'locator-pending'});
+  if(data.turbo===true&&this.inflight.size>=6)return send({status:'metadata-busy'});
   this.inflight.add(matchId);
   let retryAt=0,pauseReason='',retryScope='',paidRequests=0,providerDiagnostic='';
   const upstreamFetch=async(url,opts)=>{
@@ -127,6 +128,6 @@ export class FreeMetadataEngine{
 }
 export async function freeMetadataProvider(env,args){
  const stub=env.FREE_METADATA.get(env.FREE_METADATA.idFromName('free-metadata-v1'));
- const r=await stub.fetch('https://metadata.internal/score',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({account:args.account,matchId:args.matchId,session:args.session,run:args.run})});
+ const r=await stub.fetch('https://metadata.internal/score',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({account:args.account,matchId:args.matchId,session:args.session,run:args.run,requirePaid:args.requirePaid===true,turbo:args.turbo===true})});
  if(!r.ok)throw Error('free-storage-unavailable');return r.json();
 }
