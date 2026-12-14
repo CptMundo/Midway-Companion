@@ -44,7 +44,7 @@ await assert.rejects(()=>syncSteam({account:'123',apiKey:'fixture-key-not-real',
 console.log('Worker-compatible request options and secret-safe redirect rejection passed.');
 
 assert.throws(()=>validateDetailRequests([]));
-assert.throws(()=>validateDetailRequests(Array.from({length:5},(_,i)=>({matchId:String(i+1),sequence:String(i+10)}))));
+assert.throws(()=>validateDetailRequests(Array.from({length:11},(_,i)=>({matchId:String(i+1),sequence:String(i+10)}))));
 assert.throws(()=>validateDetailRequests([{matchId:'999',sequence:'1001'},{matchId:'999',sequence:'1002'}]));
 let detailCalls=0;
 const detailFixture=async url=>{
@@ -58,3 +58,23 @@ assert.equal(foreign.runs.length,0);
 const failedDetails=await syncSteam({account:'123',apiKey:'fixture-key-not-real',details:[{matchId:'999',sequence:'1001'},{matchId:'998',sequence:'1002'}],fetchImpl:async()=>({ok:false,status:429})});
 assert.equal(failedDetails.runs.length,0);assert.deepEqual(failedDetails.attempted,['999']);assert.equal(failedDetails.calls,1);
 console.log('Bounded detail backfill, exact identity, foreign account rejection and failure handling passed.');
+
+const tenTargets=Array.from({length:10},(_,i)=>({matchId:String(2000+i),sequence:String(3000+i)}));
+assert.equal(validateDetailRequests(tenTargets).length,10);
+const ten=await syncSteam({account:'123',apiKey:'fixture-key-not-real',details:tenTargets,fetchImpl:async url=>{
+ const seq=Number(new URL(url).searchParams.get('start_at_match_seq_num'));
+ return {ok:true,json:async()=>({result:{status:1,matches:[{...match,match_id:seq-1000,match_seq_num:seq}]}})};
+}});
+assert.equal(ten.calls,10);assert.equal(ten.runs.length,10);assert.equal(ten.maxDetailBatch,10);
+assert.equal(failedDetails.retryable,'999');
+let now=100000;
+const savedNow=Date.now;
+try{
+ Date.now=()=>now;
+ const bounded=await syncSteam({account:'123',apiKey:'fixture-key-not-real',details:tenTargets,fetchImpl:async url=>{
+  now+=6000;const seq=Number(new URL(url).searchParams.get('start_at_match_seq_num'));
+  return {ok:true,json:async()=>({result:{status:1,matches:[{...match,match_id:seq-1000,match_seq_num:seq}]}})};
+ }});
+ assert.ok(bounded.calls<10);assert.equal(bounded.runs.length,bounded.calls);assert.equal(bounded.retryable,null);
+}finally{Date.now=savedNow;}
+console.log('Ten-match batch, retryable failures and time-budget checks passed.');
