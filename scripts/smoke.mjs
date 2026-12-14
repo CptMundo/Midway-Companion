@@ -302,11 +302,17 @@ try{
  assert.equal(await continuous.evaluate(()=>sessionStorage.getItem('midway-active-sync-v1')),null);
  await continuous.close();
  // Party import is separate from the existing player's local history.
+ await page.evaluate(()=>{const k='midway-steam-tracker-v1',s=JSON.parse(localStorage.getItem(k)),p=s.profiles[s.account];if(p.runs.length<3)throw Error('Need three fixture runs');p.runs.slice(0,3).forEach((r,i)=>{r.teammates=[{id:'98765',hero:'Axe'},...(i<2?[{id:'98766',hero:'Lina'}]:[])]});p.teammateProfiles={'98765':{name:'Frequent fixture',avatar:null,at:Date.now()},'98766':{name:'Rare fixture',avatar:null,at:Date.now()}};localStorage.setItem(k,JSON.stringify(s))});
  const beforeParty=await page.evaluate(()=>localStorage.getItem('midway-steam-tracker-v1'));
  await page.locator('#navParty').click();
  await page.locator('#partyHub').waitFor();
  assert.ok(await page.getByRole('heading',{name:'Party Hub',exact:true}).isVisible());
  assert.equal(await page.locator('#partyAdvanced').evaluate(el=>el.open),false);
+ assert.equal(await page.locator('.peer-top').count(),1);
+ assert.equal(await page.locator('.peer-card').count(),1);
+ assert.ok((await page.locator('.peer-card').textContent()).includes('Frequent fixture'));
+ assert.ok(!(await page.locator('.peer-section').textContent()).includes('Rare fixture'));
+ assert.equal(await page.locator('#peerMin').inputValue(),'3');
  await page.locator('#partyAdvanced > summary').click();
  const friend={schema:'midway-steam-runs-v1',accountId:'67890',runs:[tracked('200','Lina','win',800,3,'2026-12-08T12:00:00Z')]};
  page.once('dialog',d=>d.accept('Friend fixture'));
