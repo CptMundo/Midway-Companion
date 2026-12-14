@@ -40,3 +40,5 @@
 - Metadata beta: operator confirmed one live HTTP public metadata decode; add opt-in Worker and Resync stage, validate actual deployment, losses, coverage and quotas before public release.
 
 - Faster bounded sync: separate rate budgets, 22s Steam and 16s metadata spacing, retain 429 backoff; confirm actual latency and coverage in deployed beta.
+
+- Unified Resync: remove redundant advanced-stat switch; one user-initiated sync covers all available public match data, preserving disclosure, backend capability and pacing.
