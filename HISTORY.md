@@ -83,3 +83,5 @@
 - Owner approved small-group speed configuration. Opened PR #13: ten details per 32s with negotiated capability, bounded lookup budget and adaptive retry. Existing tab and production unchanged. CI pending; PR #12 tests passed but live GC proof remains unverified.
 
 - Product brainstorming: friend-group Party Hub, leaderboard, team builder, build analysis, progression, post-match analysis and gaming-oriented redesign. Proposals only; no new app code or merge. Preserve opt-in sharing and metric coverage.
+
+- Owner approved starting V20 friends-first direction. Opened PR #14 with initial visual shell, grouped navigation, local Party Hub, leaderboards, team builder, build usage, personal records and tests. No merge; full visual review and replay acquisition pending.
