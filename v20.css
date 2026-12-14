@@ -297,3 +297,28 @@ button:focus-visible,summary:focus-visible,select:focus-visible,input:focus-visi
 .pt-advanced-breakdown h3{margin:12px 0 8px}
 @media(max-width:1050px){.pt-metric-grid,.pt-difficulty-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:500px){.pt-metric-grid,.pt-difficulty-grid{gap:6px}.pt-metric-card{padding:9px}.pt-metric-details{grid-template-columns:1fr;gap:5px}.pt-metric-details b{font-size:13px}.pt-difficulty-rate{font-size:17px}}
+
+/* Compact analytics row: use the dashboard width instead of stacking large panels. */
+.pt-performance-layout{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:10px;align-items:stretch}
+#steamTracker .pt-performance-layout>.pt-panel{min-width:0;margin:0;padding:14px}
+.pt-performance-layout #ptHeroStats{display:flex;flex-direction:column}
+.pt-performance-layout #ptHeroStats .pt-table-wrap{max-width:100%;min-width:0}
+.pt-performance-layout #ptHeroStats .pt-table{font-size:12px}
+.pt-performance-layout #ptHeroStats .pt-table th{font-size:10px}
+.pt-performance-layout #ptHeroStats .pt-table td,.pt-performance-layout #ptHeroStats .pt-table th{padding:7px 5px}
+.pt-performance-layout #ptHeroStats .pt-hero{gap:6px}
+.pt-performance-layout #ptHeroStats .pt-hero img{width:32px;height:auto;max-height:25px;object-fit:contain}
+.pt-performance-layout #ptHeroStats .pt-sort-header{gap:2px}
+.pt-performance-layout #ptPerformanceOverview .pt-metric-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.pt-performance-layout #ptPerformanceOverview .pt-metric-card{padding:9px 10px;gap:5px;border-radius:9px}
+.pt-performance-layout #ptPerformanceOverview .pt-metric-card:last-child:nth-child(odd){grid-column:1/-1}
+.pt-metric-heading{display:flex;justify-content:space-between;align-items:baseline;gap:6px;min-width:0}
+.pt-metric-heading small{font-size:11px}
+.pt-metric-heading .pt-measured{border:0;padding:0;white-space:nowrap;color:var(--muted);font-size:10px;font-variant-numeric:tabular-nums}
+.pt-performance-layout #ptPerformanceOverview .pt-metric-card>strong{font-size:clamp(17px,1.5vw,22px)}
+.pt-performance-layout #ptPerformanceOverview .pt-metric-details{gap:5px;font-size:10px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.pt-performance-layout #ptPerformanceOverview .pt-metric-details b{font-size:12px;margin-top:0}
+.pt-performance-layout #ptPerformanceOverview .pt-metric-card:last-child:nth-child(odd) .pt-metric-details{max-width:100%}
+@media(min-width:1101px){.pt-performance-layout #ptHeroStats .pt-table td:first-child{white-space:normal}.pt-performance-layout #ptHeroStats .pt-hero{min-width:100px}.pt-performance-layout #ptHeroStats .pt-hero img{flex-shrink:0}}
+@media(max-width:1100px){.pt-performance-layout{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:500px){#steamTracker .pt-performance-layout>.pt-panel{padding:10px}.pt-performance-layout #ptPerformanceOverview .pt-metric-card{padding:8px}.pt-performance-layout #ptPerformanceOverview .pt-metric-card>strong{font-size:17px}.pt-performance-layout #ptPerformanceOverview .pt-metric-details b{font-size:11px}}
