@@ -24,6 +24,8 @@
   "Passiva": "Passive",
   "✓ Histórico de partidas": "✓ From match history",
   "Boa opção": "Good option",
+  "Clica para marcar uma compra. Os preços são valores base.": "Click to mark a purchase. Prices are base values.",
+  "Stats e efeitos": "Stats & effects",
   "★ Boa opção": "★ Good option",
   "★ Recomendado": "★ Recommended",
   "Antiques adquiridos": "Antiques owned",

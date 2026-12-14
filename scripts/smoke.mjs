@@ -54,7 +54,13 @@ try{
  const runBefore=await page.evaluate(()=>JSON.parse(localStorage.getItem('midway-run-planner-v1')));
  await page.locator('[data-run-view="augments"]').click();assert.ok(await page.locator('#runAugChoice').isVisible());assert.equal(await page.locator('#runShopping').isVisible(),false);
  await page.locator('[data-run-view="souvenirs"]').click();assert.ok(await page.locator('#v17RunPicker').isVisible());assert.equal(await page.locator('#runAugments').isVisible(),false);
- await page.locator('[data-run-view="shopping"]').click();await page.locator('#optToggle').click();assert.ok(await page.locator('#optGold').isVisible());await page.locator('#optToggle').click();assert.equal(await page.locator('#optimizerBody').isVisible(),false);
+ await page.locator('[data-run-view="shopping"]').click();assert.equal(await page.locator('#optToggle,#optimizerBody,#auto').count(),0);
+ assert.ok(await page.locator('#plan .run-item-details summary').first().isVisible());
+ assert.equal(await page.locator('#plan .run-item-details').first().getAttribute('open'),null);
+ const purchase=page.locator('#plan .tree-hit.is-leaf[data-buy]').first(),purchaseKey=await purchase.getAttribute('data-buy');
+ assert.equal(await purchase.evaluate(e=>getComputedStyle(e).display),'grid');
+ await purchase.click();assert.ok(await page.locator('#plan [data-undo="'+purchaseKey+'"]').isVisible());
+ await page.locator('#plan [data-undo="'+purchaseKey+'"]').click();assert.ok(await page.locator('#plan [data-buy="'+purchaseKey+'"]').isVisible());
  assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem('midway-run-planner-v1')).pins),runBefore.pins);
  await page.locator('#catalog [data-pin="'+pinId+'"]').click();
  await page.locator('#midwayLanguage').selectOption('pt');
@@ -484,7 +490,11 @@ try{
  const first=await cards.nth(0).boundingBox(),second=await cards.nth(1).boundingBox(),third=await cards.nth(2).boundingBox(),last=await cards.nth(6).boundingBox();
  assert.ok(Math.abs(first.y-second.y)<3&&second.x>first.x&&third.y>first.y);
  assert.ok(last.width>first.width*1.8);
- assert.equal(await cards.nth(0).locator('.pt-measured').textContent(),'10/10');
+ assert.equal(await cards.nth(0).locator('.pt-measured').count(),0);
+ assert.equal(await cards.nth(0).locator('.pt-metric-heading').getAttribute('title'),'10/10 measured runs');
+ assert.equal(await cards.nth(0).locator('.pt-metric-heading').evaluate(e=>getComputedStyle(e).justifyContent),'center');
+ assert.ok(!(await overview.locator('#ptDifficultyOverview').textContent()).includes('matches with known difficulty'));
+ assert.equal(await cards.nth(0).locator('.pt-value-total b').evaluate(e=>getComputedStyle(e).whiteSpace),'nowrap');
  assert.deepEqual(await cards.nth(0).locator('.pt-metric-details b').allTextContents(),['450','900','4,500']);
  assert.equal(await cards.nth(0).locator('.pt-value-avg').textContent(),'Avg450');
  assert.equal(await cards.nth(0).locator('.pt-value-best').textContent(),'Best run900');
