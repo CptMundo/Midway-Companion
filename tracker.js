@@ -11,7 +11,7 @@ const syncEndpoint=()=>{if(location.hostname==='127.0.0.1'&&location.port==='878
 function save(){localStorage.setItem(key,JSON.stringify(store))}
 function validRun(r){return r&&/^\d{1,20}$/.test(r.matchId)&&((r.source==='steam-history'&&r.classification==='event-history-lobby-12-four-player')||(r.source==='steam-sequence'&&r.classification==='event-19-lobby-12-four-player')||(r.source==='midway-replay'&&r.classification==='dark-carnival-metadata'))&&typeof r.hero==='string'&&['win','loss','unknown'].includes(r.result)&&Number.isFinite(Date.parse(r.date))&&Array.isArray(r.itemIds)&&r.itemIds.every(Number.isSafeInteger)}
 function publicTeammates(rows,self){return [...new Map((Array.isArray(rows)?rows:[]).filter(v=>v&&typeof v.id==='string'&&/^\d{1,10}$/.test(v.id)&&Number(v.id)>0&&Number(v.id)<4294967295&&v.id!==self).slice(0,3).map(v=>[v.id,{id:v.id,hero:typeof v.hero==='string'?v.hero.slice(0,100):null}])).values()]}
-function mergeTeammates(oldRows,newRows,self){return [...new Map([...publicTeammates(oldRows,self),...publicTeammates(newRows,self)].map(v=>[v.id,v])).values()].slice(0,3)}
+function mergeTeammates(oldRows,newRows,self){const fresh=publicTeammates(newRows,self),previous=publicTeammates(oldRows,self),ids=new Set(fresh.map(v=>v.id));return [...fresh,...previous.filter(v=>!ids.has(v.id))].slice(0,3)}
 function mergedPeerProfiles(p,x,allowed){
  const now=Date.now(),profiles=Object.create(null);
  for(const [id,v] of Object.entries(p.teammateProfiles||{}))if(allowed.has(id)&&Number.isFinite(v?.at)&&now-v.at<86400000&&v.at<=now)profiles[id]=v;
@@ -33,10 +33,10 @@ function ingest(x,fromSync=false,older=false){
   const lineup=newLineup.filter(Boolean).length>=oldLineup.filter(Boolean).length&&newLineup.length?newLineup:oldLineup.length?oldLineup:null;
   const merged={...r,...(lineup?{teamHeroes:lineup}:{}),teammates:mergeTeammates(previous?.teammates,fromSync||x.mode==='details'?r.teammates:[],account)};
   map.set(r.matchId,comparison?{...merged,steamComparison:comparison}:merged);
- }}
+ }else if(previous&&(fromSync||x.mode==='details')){map.set(r.matchId,{...previous,teammates:mergeTeammates(previous.teammates,r.teammates,account)});}}
  if(fromSync&&Array.isArray(x.teamUpdates))for(const u of x.teamUpdates.slice(0,100)){const r=map.get(u?.matchId);if(r&&r.hero===u.hero&&Array.isArray(u.teamHeroes)&&u.teamHeroes.length===4&&u.teamHeroes.every(h=>h===null||typeof h==='string'&&h.length<=100)){const old=Array.isArray(r.teamHeroes)?r.teamHeroes:[];if(u.teamHeroes.filter(Boolean).length>=old.filter(Boolean).length)map.set(r.matchId,{...r,teamHeroes:u.teamHeroes,teammates:mergeTeammates(r.teammates,u.teammates,account)});}}
  if(!p.runs.length&&map.size)calendarMonth='';
- store={...store,account,profiles:{...store.profiles}};store.profiles[account]={profileLookup:(fromSync||x.mode==='details')&&x.profileLookup?{status:x.profileLookup.status==='ok'?'ok':'failed',requested:Number(x.profileLookup.requested)||0,resolved:Number(x.profileLookup.resolved)||0,reason:/^profile-http-\d{3}$/.test(x.profileLookup.reason)?x.profileLookup.reason:'unavailable',at:Date.now()}:p.profileLookup??null,teammateProfiles:mergedPeerProfiles(p,fromSync||x.mode==='details'?x:{},new Set([...map.values()].flatMap(r=>publicTeammates(r.teammates,account).map(v=>v.id)))),runs:[...map.values()].sort((a,b)=>Date.parse(b.date)-Date.parse(a.date)),nextCursor:fromSync?(older||!p.lastSync?(typeof x.nextCursor==='string'?x.nextCursor:null):p.nextCursor??null):p.nextCursor??null,checkedAt:x.checkedAt,lastSync:fromSync?x.checkedAt??p.lastSync??null:p.lastSync??null,syncEnabled:!!p.syncEnabled,fullSyncEnabled:!!p.fullSyncEnabled,maxDetailBatch:fromSync||x.mode==='details'?(x.maxDetailBatch===10?10:4):(p.maxDetailBatch===10?10:4),detailAttempted:Array.isArray(p.detailAttempted)?p.detailAttempted:[],warnings:Array.isArray(x.warnings)?x.warnings.map(String).slice(0,30):[],coverage:x.coverage||'partial'};
+ store={...store,account,profiles:{...store.profiles}};store.profiles[account]={peerRecoverySupported:p.peerRecoverySupported===true||((fromSync||x.mode==='details')&&x.teammateRecovery===1),peerRecoveryAttempted:Array.isArray(p.peerRecoveryAttempted)?p.peerRecoveryAttempted:[],profileLookup:(fromSync||x.mode==='details')&&x.profileLookup?{status:x.profileLookup.status==='ok'?'ok':'failed',requested:Number(x.profileLookup.requested)||0,resolved:Number(x.profileLookup.resolved)||0,reason:/^profile-http-\d{3}$/.test(x.profileLookup.reason)?x.profileLookup.reason:'unavailable',at:Date.now()}:p.profileLookup??null,teammateProfiles:mergedPeerProfiles(p,fromSync||x.mode==='details'?x:{},new Set([...map.values()].flatMap(r=>publicTeammates(r.teammates,account).map(v=>v.id)))),runs:[...map.values()].sort((a,b)=>Date.parse(b.date)-Date.parse(a.date)),nextCursor:fromSync?(older||!p.lastSync?(typeof x.nextCursor==='string'?x.nextCursor:null):p.nextCursor??null):p.nextCursor??null,checkedAt:x.checkedAt,lastSync:fromSync?x.checkedAt??p.lastSync??null:p.lastSync??null,syncEnabled:!!p.syncEnabled,fullSyncEnabled:!!p.fullSyncEnabled,maxDetailBatch:fromSync||x.mode==='details'?(x.maxDetailBatch===10?10:4):(p.maxDetailBatch===10?10:4),detailAttempted:Array.isArray(p.detailAttempted)?p.detailAttempted:[],warnings:Array.isArray(x.warnings)?x.warnings.map(String).slice(0,30):[],coverage:x.coverage||'partial'};
  try{save()}catch(e){store=oldStore;throw Error(t('Browser storage is full or unavailable. Export a backup before importing more.','Armazenamento do navegador cheio ou indisponível. Exporta um backup antes de importar mais.'))}status=t('New imported runs: ','Novas runs importadas: ')+count;
 }
 function replayDetails(r){
@@ -211,7 +211,8 @@ function startAutomatic(){
  const session={account:store.account,phase:'details',remaining:new Set(pending.map(r=>r.matchId)),round:0,timer:null};
  autoDetail=session;scheduleAutomatic(session);
 }
-function pendingDetails(p){return (p.runs||[]).filter(r=>r.source==='steam-history'&&/^\d{1,20}$/.test(r.sequence||''));}
+function needsPeerRecovery(r,p){return p.peerRecoverySupported===true&&r.source!=='steam-history'&&publicTeammates(r.teammates,store.account).length<3&&!(p.peerRecoveryAttempted||[]).includes(r.matchId)}
+function pendingDetails(p){return (p.runs||[]).filter(r=>/^\d{1,20}$/.test(r.sequence||'')&&(r.source==='steam-history'||needsPeerRecovery(r,p)));}
 function heroPodiums(rows){
  const groups=MidwayStats.group(rows,'hero');
  const byRate=groups.filter(g=>g.wins+g.losses>=5).sort((a,b)=>b.winRate-a.winRate||b.runs-a.runs||String(a.key).localeCompare(String(b.key)));
@@ -297,7 +298,7 @@ function render(){
  document.getElementById('ptFolderFile').onchange=e=>importReplays([...e.target.files],true);
  document.getElementById('steamImport').onclick=()=>document.getElementById('steamFile').click();
  document.getElementById('steamFile').onchange=async e=>{try{const file=e.target.files[0];if(!file)return;if(file.size>20000000)throw Error('Backup exceeds 20 MB');ingest(JSON.parse(await file.text()));heroFilter=difficultyFilter=filter='all';selectedDay=calendarMonth='';}catch(err){status=err.message}render()};
- document.getElementById('steamExport').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({schema:'midway-steam-runs-v1',accountId:store.account,...profile(),teammateProfiles:undefined,profileLookup:undefined},null,2)],{type:'application/json'}));a.download='midway-player-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
+ document.getElementById('steamExport').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({schema:'midway-steam-runs-v1',accountId:store.account,...profile(),teammateProfiles:undefined,profileLookup:undefined,peerRecoveryAttempted:undefined,peerRecoverySupported:undefined},null,2)],{type:'application/json'}));a.download='midway-player-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
  document.getElementById('ptMore')?.addEventListener('click',()=>{pageSize+=20;render()});
  for(const b of el.querySelectorAll('[data-pt-delete]'))b.onclick=()=>{if(busy||autoDetail||!confirm(t('Remove this imported match from this profile?','Remover esta partida importada deste perfil?')))return;const old=profile().runs;try{profile().runs=old.filter(r=>r.matchId!==b.dataset.ptDelete);save();render()}catch(e){profile().runs=old;status=e.message;render()}};
 }
@@ -307,6 +308,7 @@ async function startSync(older,detailMode=false,session=null){
  const account=store.account,p=profile();
  if(older&&!p.nextCursor)return;
  const pending=pendingDetails(p);if(detailMode&&!pending.length)return;
+ const peerTargets=new Set(pending.filter(r=>needsPeerRecovery(r,p)).map(r=>r.matchId));
  let tried=new Set(Array.isArray(p.detailAttempted)?p.detailAttempted:[]);
  if(detailMode&&pending.every(r=>tried.has(r.matchId)))tried=new Set();
  const targets=detailMode?pending.filter(r=>session?session.remaining.has(r.matchId):!tried.has(r.matchId)).slice(0,detailBatch()).map(r=>({matchId:r.matchId,sequence:r.sequence})):[];
@@ -323,7 +325,7 @@ async function startSync(older,detailMode=false,session=null){
    const retryId=typeof data.retryable==='string'&&targets.some(t=>t.matchId===data.retryable)?data.retryable:null;
    const failed=data.warnings?.some(w=>String(w).startsWith('Detail lookup failed'));
    const completed=data.attempted.filter(id=>id!==retryId&&!(failed&&!retryId&&id===data.attempted.at(-1)));
-   ingest(data,false);const current=profile(),old=current.detailAttempted;current.detailAttempted=[...new Set([...tried,...completed])].filter(id=>pendingDetails(current).some(r=>r.matchId===id));try{save()}catch(e){current.detailAttempted=old;throw e}
+   ingest(data,false);const current=profile(),old=current.detailAttempted,oldPeer=current.peerRecoveryAttempted;current.peerRecoveryAttempted=[...new Set([...(oldPeer||[]),...completed.filter(id=>peerTargets.has(id))])].slice(0,10000);current.detailAttempted=[...new Set([...tried,...completed])].filter(id=>pendingDetails(current).some(r=>r.matchId===id));try{save()}catch(e){current.detailAttempted=old;current.peerRecoveryAttempted=oldPeer;throw e}
    status=data.runs.length+' '+t('matches enriched','partidas enriquecidas')+(data.warnings?.length?' · '+data.warnings.join(' | '):'');return {attempted:completed,failed,retryable:!!(retryId||failed)};
   }
   ingest(data,true,older||!!session?.full);const newCount=data.runs.filter(r=>!before.has(r.matchId)).length;

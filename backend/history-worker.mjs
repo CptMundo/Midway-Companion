@@ -45,7 +45,7 @@ export async function handle(request,env,provider=syncSteam,profileProvider=look
  try{
   const checks=await Promise.all([env.SYNC_LIMITER.limit({key:'ip:'+ip}),env.SYNC_LIMITER.limit({key:'account:'+body.account}),env.GLOBAL_LIMITER.limit({key:'all'})]);
   if(checks.some(x=>!x.success))return send(429,{error:'Too many sync requests. Try again later.'});
-  const result=await provider({account:body.account,apiKey:env.STEAM_API_KEY,cursor:body.cursor??null,known:body.known??[],details:body.details??null,maxLookups:body.details!=null?10:4});
+  const result={...await provider({account:body.account,apiKey:env.STEAM_API_KEY,cursor:body.cursor??null,known:body.known??[],details:body.details??null,maxLookups:body.details!=null?10:4}),teammateRecovery:1};
   // Enrich only IDs the match provider actually returned. Never accept arbitrary profile lists.
   const ids=new Set();
   for(const run of [...(result.runs||[]),...(result.teamUpdates||[])])for(const peer of Array.isArray(run.teammates)?run.teammates:[])if(validPeerId(peer?.id)&&peer.id!==body.account)ids.add(peer.id);

@@ -24,3 +24,5 @@
 - Party polish: public profile names/avatars via official API, podium, compact expandable cards, filters and paging, collapsed optional snapshot tools. Verify live after Worker redeploy; missing/private profiles use ID fallback.
 
 - Party follow-up: three-run minimum across all automatic rankings and counts; use only public persona/avatar fields regardless of full profile visibility, with safe lookup diagnostics.
+
+- Fix legacy teammate coverage: recheck incomplete public IDs via exact sequence once per match, preserve replay results, and expose full/partial/missing coverage. Validate against actual player history after Worker deployment; never infer anonymous identities.
