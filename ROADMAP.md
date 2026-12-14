@@ -52,3 +52,6 @@
 ## Sync performance and GC feasibility
 - Trial five Steam detail records per approximately 30–32 seconds, staggered requests, adaptive throttling and shared quota controls; no changes approved or implemented yet.
 - PR #12 pending: validate isolated operator GC locator proof and real replay availability before public remote downloading.
+
+## Small-group speed optimization
+- PR #13 pending: ten detail lookups per 32s with compatible fallback and adaptive backoff. Verify tests, Worker and Pages deploy, then actual throughput. Intended users: 5–6 friends.
