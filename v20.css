@@ -447,3 +447,19 @@ body.compact #planner #compactToggle{display:inline-flex!important;align-items:c
 .pt-performance-layout #ptPerformanceOverview .pt-value-total b{color:var(--text)}
 .pt-performance-layout #ptPerformanceOverview .pt-metric-heading>small:first-child{font-size:12px;font-weight:650;color:var(--text)}
 @media(max-width:600px){.pt-performance-layout #ptPerformanceOverview .pt-metric-grid{grid-template-columns:minmax(0,1fr)}.pt-performance-layout #ptPerformanceOverview .pt-metric-details b{font-size:14px}}
+
+/* Verified Steam identity and balanced performance statistics. */
+header .steam-identity{display:inline-flex;align-items:center;gap:9px;min-width:0;max-width:230px;padding:5px 11px 5px 5px;background:#211e2d;border:1px solid #40364e;border-radius:11px;text-decoration:none;color:var(--text)}
+header .steam-identity:hover{border-color:#a28ad8;background:#2b2539}
+header .steam-identity .peer-avatar{width:36px;height:36px;flex:0 0 36px;font-size:12px}
+.steam-identity-text{display:flex;flex-direction:column;gap:3px;min-width:0;line-height:1.2}
+.steam-identity-text b{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.steam-identity-text small{font-size:10px;color:#9acdb4;white-space:nowrap}
+.pt-performance-layout #ptPerformanceOverview .pt-metric-card{padding:12px 10px;gap:12px}
+.pt-performance-layout #ptPerformanceOverview .pt-metric-details{gap:0;align-items:stretch;text-align:center}
+.pt-performance-layout #ptPerformanceOverview .pt-metric-details>span{align-items:center;justify-content:center;padding:3px 5px;gap:5px}
+.pt-performance-layout #ptPerformanceOverview .pt-metric-details>span+span{border-left:1px solid #40364e}
+.pt-performance-layout #ptPerformanceOverview .pt-metric-details b{font-size:clamp(12px,1.05vw,16px);font-weight:700;line-height:1.25}
+.pt-performance-layout #ptPerformanceOverview .pt-value-avg b{color:#f0cc8f}
+@media(max-width:700px){header .steam-identity{max-width:180px}}
+@media(max-width:600px){.pt-performance-layout #ptPerformanceOverview .pt-metric-details b{font-size:14px}}
