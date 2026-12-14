@@ -37,3 +37,17 @@ assert.equal((await handle(req({account,metadataMatch:id}),separated,unused,unus
 assert.equal(steamCalls,0);assert.deepEqual(metaKeys.sort(),['account:123','all','ip:192.0.2.1']);assert.deepEqual(globalKeys,['all']);
 assert.equal((await handle(req({account,metadataMatch:id}),{...separated,GLOBAL_LIMITER:{limit:async()=>({success:false})}},unused,unused,unused)).status,429);
 assert.equal((await handle(req({account}),separated,unused)).status,429);assert.equal(steamCalls,2);
+
+// HTTPS negotiation failure for a validated public Valve locator: retry only that same host/path over HTTP.
+const tlsMatch={...good,match_id:12346,replay_url:'https://replay193.valve.net/570/12346_456.dem.bz2'};
+const seen=[];
+const tlsFetch=async(url,opts)=>{seen.push(url);if(url.startsWith('https://replay193'))throw new TypeError('fetch failed');if(url.startsWith('http://replay193'))return new Response(packed);return new Response(JSON.stringify(tlsMatch))};
+const tlsResult=await getMetadata({account,matchId:'12346',base,cache,fetchImpl:tlsFetch,parse:()=>({matchId:'12346',source:'midway-public-metadata',stats:{damage:123}})});
+assert.equal(tlsResult.run.metadataTransport,'http');assert.deepEqual(seen.slice(1),['https://replay193.valve.net/570/12346_456.meta.bz2','http://replay193.valve.net/570/12346_456.meta.bz2']);
+await assert.rejects(()=>getMetadata({account,matchId:'12347',base,cache,fetchImpl:async()=>{throw new TypeError('secret upstream error')}}),/^Error: opendota-type-error$/);
+const badMatch={...good,match_id:12348,replay_url:'http://replay193.valve.net/570/12348_456.dem.bz2'};
+await assert.rejects(()=>getMetadata({account,matchId:'12348',base,cache,fetchImpl:async(url)=>url.startsWith('http://replay')?new Response('bad'):new Response(JSON.stringify(badMatch))}),/decompress-unknown-compression/);
+const diag=await handle(req({account,metadataMatch:id}),env,unused,unused,async()=>{throw Error('valve-download-type-error')});
+assert.equal((await diag.json()).reason,'valve-download-type-error');
+const privateError=await handle(req({account,metadataMatch:id}),env,unused,unused,async()=>{throw Error('private-token-value')});
+assert.equal((await privateError.json()).reason,'download-or-decode-failed');
