@@ -85,3 +85,5 @@
 - Product brainstorming: friend-group Party Hub, leaderboard, team builder, build analysis, progression, post-match analysis and gaming-oriented redesign. Proposals only; no new app code or merge. Preserve opt-in sharing and metric coverage.
 
 - Owner approved starting V20 friends-first direction. Opened PR #14 with initial visual shell, grouped navigation, local Party Hub, leaderboards, team builder, build usage, personal records and tests. No merge; full visual review and replay acquisition pending.
+
+- Integrated #12 and #13 after CI. Reconciled #14 conflicts by carrying V20 onto updated main as #15; closed original #14 as superseded. Combined tests retained; #15 audit passed, browser pending at checkpoint.
