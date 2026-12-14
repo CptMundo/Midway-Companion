@@ -72,7 +72,7 @@ export async function privateRoute(request,env){
   if(path.startsWith('/app/')&&request.method==='GET'){
    const file=path.slice(5)||'index.html';if(!ASSETS.has(file)||u.search)return json({error:'Not found'},404);
    if(file==='history-config.js'){
-    const script='window.MidwayHistoryEndpoint=location.origin+"/api/steam-sync";window.MidwayPrivateAccount='+JSON.stringify(member.account)+';window.MidwayPrivateMode=true;window.MidwayPrivateAdmin='+JSON.stringify(!!member.admin)+';window.MidwayPrivateDaily='+JSON.stringify({used:member.syncs,limit:member.daily})+';window.MidwayPrivateMetadataMode='+JSON.stringify(member.metadataMode||'free')+';window.MidwayPrivateMetadataIntervalMs='+JSON.stringify(member.metadataMode==='paid'&&env.PAID_METADATA_LIMITER?6000:16000)+';';
+    const script='window.MidwayHistoryEndpoint=location.origin+"/api/steam-sync";window.MidwayPrivateAccount='+JSON.stringify(member.account)+';window.MidwayPrivateMode=true;window.MidwayPrivateAdmin='+JSON.stringify(!!member.admin)+';window.MidwayPrivateDaily='+JSON.stringify({used:member.syncs,limit:member.daily})+';window.MidwayPrivateMetadataMode='+JSON.stringify(member.metadataMode||'free')+';window.MidwayPrivateMetadataIntervalMs='+JSON.stringify(member.metadataMode==='paid'&&env.PAID_METADATA_LIMITER?6000:16000)+';window.MidwayPrivateMetadataBatchSize='+JSON.stringify(member.metadataMode==='paid'&&env.PAID_METADATA_LIMITER?3:1)+';';
     return new Response(script,{headers:headers('text/javascript; charset=utf-8',APP)});
    }
    // Fixed project-controlled asset origin, no cookies or credentials forwarded, no redirects.

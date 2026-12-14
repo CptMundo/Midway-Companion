@@ -45,3 +45,13 @@ let response=await handle(metadataRequest(),privateEnv,provider,undefined,mockMe
 mode='free';response=await handle(metadataRequest(),privateEnv,provider,undefined,mockMetadata);assert.equal(response.status,200);assert.equal((await response.json()).privateSync.metadataIntervalMs,16000);assert.equal(paidChecks,3);assert.equal(freeChecks,3);assert.equal(globalChecks,2);
 mode='paid';response=await handle(metadataRequest(),{...privateEnv,PAID_METADATA_LIMITER:undefined},provider,undefined,mockMetadata);assert.equal((await response.json()).privateSync.metadataIntervalMs,16000);assert.equal(freeChecks,6);
 console.log('Paid transport capability and free fallback verified.');
+
+// Turbo is server-authorized, bounded and concurrent; no public/free batch or duplicate IDs.
+const batchReq=(ids,extra={})=>new Request(privateOrigin+'/api/steam-sync',{method:'POST',headers:{Origin:privateOrigin,'Content-Type':'application/json','CF-Connecting-IP':'192.0.2.1','X-Midway-Run':'a'.repeat(64)},body:JSON.stringify({account:'12345',metadataMatches:ids,...extra})});
+let entered=0,release;const barrier=new Promise(r=>release=r);const batchProvider=async args=>{assert.equal(args.requirePaid,true);assert.equal(args.turbo,true);entered++;if(entered===3)release();await barrier;return {status:args.matchId==='124'?'metadata-paused':'locator-pending'}};
+mode='paid';const out=await handle(batchReq(['123','124','125']),privateEnv,provider,undefined,batchProvider);assert.equal(out.status,200);const b=await out.json();assert.equal(entered,3);assert.equal(b.privateSync.metadataBatchSize,3);assert.deepEqual(b.results.map(x=>x.matchId),['123','124','125']);assert.equal(b.results[1].status,'metadata-paused');
+for(const invalid of [['123','123'],[],['1','2','3','4'],['bad']])assert.equal((await handle(batchReq(invalid),privateEnv,provider,undefined,batchProvider)).status,400);
+assert.equal((await handle(batchReq(['123'],{metadataMatch:'124'}),privateEnv,provider,undefined,batchProvider)).status,400);
+mode='free';assert.equal((await handle(batchReq(['123']),privateEnv,provider,undefined,batchProvider)).status,409);assert.equal(entered,3);
+assert.equal((await handle(req({account:'12345',metadataMatches:['123']}),env,provider,undefined,batchProvider)).status,400);
+console.log('Turbo batch concurrent execution, bounded input, paid authorization and partial results verified.');

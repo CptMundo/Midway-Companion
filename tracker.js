@@ -12,9 +12,9 @@ const publicPortal=location.hostname==='cptmundo.github.io'&&!privateMode?window
 if(privateMode){store.account=accountId(window.MidwayPrivateAccount);store.profiles={[store.account]:store.profiles[store.account]||{runs:[]}};}
 const syncEndpoint=()=>{if(publicPortal)return '';if(location.hostname==='127.0.0.1'&&location.port==='8787')return '/api/steam-sync';try{const u=new URL(window.MidwayHistoryEndpoint);if(u.protocol==='https:'&&u.pathname==='/api/steam-sync'&&!u.username&&!u.password&&!u.search&&!u.hash)return u.href}catch{}return ''};
 function save(){localStorage.setItem(key,JSON.stringify(store))}
-function refreshMetadataMode(mode,interval){if(!privateMode||!['free','paid'].includes(mode))return;window.MidwayPrivateMetadataMode=mode;window.MidwayPrivateMetadataIntervalMs=mode==='paid'&&interval===6000?6000:16000;const p=profile();if(p.metadataPausedUntil&& (p.metadataPauseMode||'free')!==mode){p.metadataPausedUntil=0;p.metadataPauseReason='';p.metadataPauseScope='';p.metadataPauseMode=mode;save()}}
+function refreshMetadataMode(mode,interval,batchSize){if(!privateMode||!['free','paid'].includes(mode))return;window.MidwayPrivateMetadataMode=mode;window.MidwayPrivateMetadataIntervalMs=mode==='paid'&&interval===6000?6000:16000;window.MidwayPrivateMetadataBatchSize=mode==='paid'&&interval===6000&&batchSize===3?3:1;const p=profile();if(p.metadataPausedUntil&& (p.metadataPauseMode||'free')!==mode){p.metadataPausedUntil=0;p.metadataPauseReason='';p.metadataPauseScope='';p.metadataPauseMode=mode;save()}}
 function pauseDetails(p){const reason=p.metadataPauseReason||'budget-or-provider';if(reason==='internal-budget'&&p.metadataPauseScope==='minute')return t('Minute budget · automatic retry while syncing','Limite por minuto · nova tentativa automática durante a sincronização')+' · '+t('Retry after','Tentar após')+' '+new Date(p.metadataPausedUntil).toLocaleString();const names={'provider-rate-limit':t('Provider rate limit','Limite do fornecedor'),'internal-budget':t('Internal budget','Orçamento interno'),'paid-protection':t('Paid protection limit','Proteção de custos'),'authorization':t('Authorization expired','Autorização expirada')};return (names[reason]||t('Budget or provider limit','Limite de orçamento ou fornecedor'))+' · '+t('Retry after','Tentar após')+' '+new Date(p.metadataPausedUntil).toLocaleString()}
-refreshMetadataMode(window.MidwayPrivateMetadataMode,window.MidwayPrivateMetadataIntervalMs);
+refreshMetadataMode(window.MidwayPrivateMetadataMode,window.MidwayPrivateMetadataIntervalMs,window.MidwayPrivateMetadataBatchSize);
 function syncFetch(url,opts,session){if(!privateMode)return fetch(url,opts);const make=()=>Array.from(crypto.getRandomValues(new Uint8Array(32)),x=>x.toString(16).padStart(2,'0')).join('');const run=session?(session.privateRun||=make()):make();if(session)checkpoint(session);return fetch(url,{...opts,credentials:'same-origin',headers:{...opts.headers,'X-Midway-Run':run}})}
 const isMetadata=r=>r?.source==='midway-public-metadata';
 const hasScorecard=r=>r?.source==='midway-replay'||isMetadata(r);
@@ -112,7 +112,7 @@ function groupTable(groups,kind){
 let autoDetail=null,lastRequestAt=0,requestStartedAt=0,requestTargetCount=0;
 const AUTO_KEY='midway-active-sync-v1';
 function checkpoint(session){
- try{sessionStorage.setItem(AUTO_KEY,JSON.stringify({account:session.account,full:!!session.full,phase:session.phase||'details',pages:session.pages||0,cursors:[...(session.cursors||[])],remaining:[...session.remaining],total:session.total||session.remaining.size,round:session.round||0,failures:session.failures||0,backoff:session.backoff||0,retrying:!!session.retrying,minuteRetries:session.minuteRetries||0,privateRun:session.privateRun||null,lastRequestAt}));}catch{}
+ try{sessionStorage.setItem(AUTO_KEY,JSON.stringify({account:session.account,full:!!session.full,phase:session.phase||'details',pages:session.pages||0,cursors:[...(session.cursors||[])],remaining:[...session.remaining],total:session.total||session.remaining.size,round:session.round||0,failures:session.failures||0,backoff:session.backoff||0,retrying:!!session.retrying,minuteRetries:session.minuteRetries||0,turboFallback:!!session.turboFallback,privateRun:session.privateRun||null,lastRequestAt}));}catch{}
 }
 function restoreAutomatic(){
  try{
@@ -120,7 +120,7 @@ function restoreAutomatic(){
   if(!x||x.account!==store.account||!syncEndpoint()||!profile().syncEnabled||!Array.isArray(x.remaining)||!Array.isArray(x.cursors)||!['refresh','older','details','metadata'].includes(x.phase))return false;
   const ids=a=>a.filter(v=>typeof v==='string'&&/^\d{1,20}$/.test(v)).slice(0,10000);
   const bounded=(v,max)=>Number.isInteger(v)&&v>=0?Math.min(v,max):0;
-  const session={account:x.account,full:!!x.full,phase:x.phase,pages:bounded(x.pages,20),cursors:new Set(ids(x.cursors)),remaining:new Set(ids(x.remaining)),total:Math.max(ids(x.remaining).length,bounded(x.total,10000)),round:bounded(x.round,1),failures:bounded(x.failures,2),backoff:bounded(x.backoff,130000),retrying:!!x.retrying,minuteRetries:bounded(x.minuteRetries,4),privateRun:typeof x.privateRun==='string'&&/^[a-f0-9]{64}$/.test(x.privateRun)?x.privateRun:null,timer:null,paused:true};
+  const session={account:x.account,full:!!x.full,phase:x.phase,pages:bounded(x.pages,20),cursors:new Set(ids(x.cursors)),remaining:new Set(ids(x.remaining)),total:Math.max(ids(x.remaining).length,bounded(x.total,10000)),round:bounded(x.round,1),failures:bounded(x.failures,2),backoff:bounded(x.backoff,130000),retrying:!!x.retrying,minuteRetries:bounded(x.minuteRetries,4),turboFallback:x.turboFallback===true,privateRun:typeof x.privateRun==='string'&&/^[a-f0-9]{64}$/.test(x.privateRun)?x.privateRun:null,timer:null,paused:true};
   lastRequestAt=Math.min(Date.now(),Math.max(0,Number(x.lastRequestAt)||0));autoDetail=session;resumeAutomatic();return true;
  }catch{return false;}
 }
@@ -225,9 +225,10 @@ function beginDetailsPhase(session){
  session.remaining=new Set(pending.map(r=>r.matchId));session.total=session.remaining.size;session.round=0;
  scheduleAutomatic(session);
 }
-// Each visible pass tries one public match per request, newest first. A later pass retries pending locators.
+// Paid Turbo uses bounded batches; free and older Workers retain single-match behavior.
 // Only accelerate when the deployed Worker advertises the separate budget.
-const metadataInterval=()=>privateMode&&window.MidwayPrivateMetadataMode==='paid'&&window.MidwayPrivateMetadataIntervalMs===6000?6000:profile().syncPace===2?16000:32000;
+const metadataInterval=()=>privateMode&&window.MidwayPrivateMetadataMode==='paid'&&window.MidwayPrivateMetadataIntervalMs===6000&&!autoDetail?.turboFallback?6000:profile().syncPace===2?16000:32000;
+const metadataBatchSize=()=>privateMode&&window.MidwayPrivateMetadataMode==='paid'&&window.MidwayPrivateMetadataBatchSize===3&&!autoDetail?.turboFallback?3:1;
 function metadataPending(p,now=Date.now()){
  return (p.runs||[]).filter(r=>!hasScorecard(r)&&/^[1-9]\d{0,15}$/.test(r.matchId)&&now-(p.metadataAttempts?.[r.matchId]?.at||0)>=600000);
 }
@@ -249,34 +250,54 @@ function scheduleMetadata(session){
  const readyAt=session.round===1?(profile().metadataAttempts?.[next.matchId]?.at||0)+60000:0;
  const quotaDelay=shortMinutePause(profile())?profile().metadataPausedUntil-Date.now()+1000:0;
  const delay=Math.max(0,readyAt-Date.now(),quotaDelay,Math.max(metadataInterval(),session.backoff||0)-(Date.now()-lastRequestAt));session.nextRequestAt=Date.now()+delay;
+ const targets=eligible.filter(r=>session.round!==1||(p.metadataAttempts?.[r.matchId]?.at||0)+60000<=session.nextRequestAt).slice(0,metadataBatchSize());
  checkpoint(session);render();
  session.timer=setTimeout(async()=>{
   if(autoDetail!==session)return;
   if(!trackerVisible()||busy){pauseAutomatic();return;}
-  busy=true;requestStartedAt=lastRequestAt=Date.now();requestTargetCount=1;checkpoint(session);render();
+  const batch=metadataBatchSize()===3,selected=targets.slice(0,batch?3:1);
+  if(!selected.length){scheduleMetadata(session);return;}
+  busy=true;requestStartedAt=lastRequestAt=Date.now();requestTargetCount=selected.length;checkpoint(session);render();
   let retry=false;
   try{
-   const response=await syncFetch(syncEndpoint(),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({account:session.account,metadataMatch:next.matchId}),signal:AbortSignal.timeout(45000)},session);
+   const ids=selected.map(r=>r.matchId);
+   const response=await syncFetch(syncEndpoint(),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({account:session.account,...(batch?{metadataMatches:ids}:{metadataMatch:ids[0]})}),signal:AbortSignal.timeout(45000)},session);
    if(response.status===429){const limit=await response.json().catch(()=>({}));if(/^Daily Resync|^Wait five minutes/.test(limit.error||'')){stopAutomatic(limit.error);return;}if(limit.reason==='upstream-rate-limit'){profile().metadataPausedUntil=Date.now()+3600000;profile().metadataPauseMode=window.MidwayPrivateMetadataMode||'free';profile().metadataPauseReason='provider-rate-limit';profile().metadataPauseScope='';save();stopAutomatic(t('Advanced stats paused by API budget or provider limits. History saved.','Estatísticas avançadas suspensas pelo limites de orçamento ou da API. Histórico guardado.'));return;}retry=true;return;}
    if(response.status>=500){retry=true;return;}
-   const x=await response.json();if(privateMode&&x.privateSync){window.MidwayPrivateDaily=x.privateSync;refreshMetadataMode(x.metadataMode||x.privateSync.metadataMode,x.privateSync.metadataIntervalMs);}
+   const x=await response.json();if(privateMode&&x.privateSync){window.MidwayPrivateDaily=x.privateSync;refreshMetadataMode(x.metadataMode||x.privateSync.metadataMode,x.privateSync.metadataIntervalMs,x.privateSync.metadataBatchSize);}
    if([401,403,409].includes(response.status)){stopAutomatic(x.error||'Sign in again');return;}
-   if(!response.ok||x.accountId!==session.account||x.matchId!==next.matchId||store.account!==session.account)throw Error('Metadata response identity mismatch');
-   if(x.status==='metadata-paused'){
-    const current=profile(),now=Date.now();const minuteReset=x.reason==='internal-budget'&&x.retryScope==='minute'&&Number.isFinite(x.retryAt)&&x.retryAt>=now-5000&&x.retryAt<=now+90000;current.metadataPausedUntil=minuteReset?Math.max(now+1000,x.retryAt):Number.isFinite(x.retryAt)&&x.retryAt>now?x.retryAt:now+3600000;current.metadataPauseMode=x.metadataMode||window.MidwayPrivateMetadataMode||'free';current.metadataPauseReason=['provider-rate-limit','internal-budget','paid-protection','authorization'].includes(x.reason)?x.reason:'budget-or-provider';current.metadataPauseScope=['minute','day','month'].includes(x.retryScope)?x.retryScope:'';save();
-    if(shortMinutePause(current)&&(session.minuteRetries||0)<4){session.minuteRetries=(session.minuteRetries||0)+1;session.retrying=true;status=t('Minute budget reached. Resuming automatically; no extra Resync needed.','Limite por minuto atingido. Retoma automática; não precisas de outro Resync.');return;}
+   const results=batch?x.results:[x];
+   if(!response.ok||x.accountId!==session.account||store.account!==session.account||!Array.isArray(results)||results.length!==ids.length||results.some((v,i)=>!v||v.accountId!==session.account||v.matchId!==ids[i])){stopAutomatic(t('Metadata response validation failed; original matches kept.','Validação da resposta falhou; partidas originais mantidas.'));return;}
+   const pauses=[];let paidDisabled=false,processed=0;
+   for(let i=0;i<results.length;i++){
+    const item=results[i],target=selected[i];
+    if(item.status==='metadata-paused'){pauses.push(item);continue;}
+    if(item.status==='paid-disabled'){paidDisabled=true;continue;}
+    if(item.status==='metadata-busy'){retry=true;continue;}
+    if(item.status==='decoded'){
+     try{
+      if(!validRun(item.run)||!isMetadata(item.run)||item.run.matchId!==target.matchId||item.run.hero!==target.hero||Math.abs(Date.parse(item.run.date)-Date.parse(target.date))>1000||(target.duration!=null&&target.duration!==item.run.duration)||(target.deaths!=null&&target.deaths!==item.run.deaths))throw Error('Metadata run identity mismatch');
+      ingest({schema:'midway-steam-runs-v1',accountId:session.account,runs:[item.run],checkedAt:new Date().toISOString(),mode:'metadata'});
+     }catch{const current=profile();current.metadataAttempts={...current.metadataAttempts,[target.matchId]:{at:Date.now(),status:'validation-failed'}};save();session.remaining.delete(target.matchId);processed++;continue;}
+    }
+    const current=profile();current.metadataAttempts={...current.metadataAttempts,[target.matchId]:{at:Date.now(),status:['decoded','locator-requested','locator-pending','locator-unavailable','public-account-unavailable','metadata-unavailable'].includes(item.status)?item.status:'metadata-unavailable',reason:typeof item.reason==='string'&&/^[a-z-]{1,80}(?:-\d{3})?$/.test(item.reason)?item.reason:null}};save();
+    session.remaining.delete(target.matchId);processed++;
+   }
+   if(processed)resetBackoff(session);
+   if(paidDisabled){stopAutomatic(t('Paid access disabled. Saved results retained.','Acesso pago desativado. Resultados guardados.'));return;}
+   if(pauses.length){
+    const isMinute=v=>v.reason==='internal-budget'&&v.retryScope==='minute';
+    // Prefer a hard stop over a short pause when mixed responses arrive together.
+    const ordered=pauses.sort((a,b)=>Number(isMinute(a))-Number(isMinute(b))||(Number(b.retryAt)||0)-(Number(a.retryAt)||0)),v=ordered[0];
+    const current=profile(),now=Date.now();const minuteReset=isMinute(v)&&Number.isFinite(v.retryAt)&&v.retryAt>=now-5000&&v.retryAt<=now+90000;current.metadataPausedUntil=minuteReset?Math.max(now+1000,v.retryAt):Number.isFinite(v.retryAt)&&v.retryAt>now?v.retryAt:now+3600000;current.metadataPauseMode=v.metadataMode||window.MidwayPrivateMetadataMode||'free';current.metadataPauseReason=['provider-rate-limit','internal-budget','paid-protection','authorization'].includes(v.reason)?v.reason:'budget-or-provider';current.metadataPauseScope=['minute','day','month'].includes(v.retryScope)?v.retryScope:'';save();
+    if(shortMinutePause(current)&&(session.minuteRetries||0)<4){session.minuteRetries=(session.minuteRetries||0)+1;session.retrying=true;retry=false;status=t('Minute budget reached. Resuming automatically; no extra Resync needed.','Limite por minuto atingido. Retoma automática; não precisas de outro Resync.');return;}
     stopAutomatic(t('Advanced stats paused by API budget or provider limits. Resync later; history saved.','Estatísticas avançadas suspensas pelo limites de orçamento ou da API. Sincroniza mais tarde; histórico guardado.'));return;
    }
    session.minuteRetries=0;
    if(profile().metadataPauseScope==='minute'){const current=profile();current.metadataPausedUntil=0;current.metadataPauseReason='';current.metadataPauseScope='';save();}
-   if(x.status==='decoded'){
-    if(!validRun(x.run)||!isMetadata(x.run)||x.run.matchId!==next.matchId||x.run.hero!==next.hero||Math.abs(Date.parse(x.run.date)-Date.parse(next.date))>1000||(next.duration!=null&&next.duration!==x.run.duration)||(next.deaths!=null&&next.deaths!==x.run.deaths))throw Error('Metadata run identity mismatch');
-    ingest({schema:'midway-steam-runs-v1',accountId:session.account,runs:[x.run],checkedAt:new Date().toISOString(),mode:'metadata'});
-   }
-   const current=profile();current.metadataAttempts={...current.metadataAttempts,[next.matchId]:{at:Date.now(),status:['decoded','locator-requested','locator-pending','locator-unavailable','public-account-unavailable','metadata-unavailable'].includes(x.status)?x.status:'metadata-unavailable',reason:typeof x.reason==='string'&&/^[a-z-]{1,80}(?:-\d{3})?$/.test(x.reason)?x.reason:null}};save();
-   session.remaining.delete(next.matchId);resetBackoff(session);
-  }catch(e){if(['TimeoutError','AbortError','TypeError'].includes(e.name))retry=true;else{session.remaining.delete(next.matchId);if(store.account===session.account){const current=profile();current.metadataAttempts={...current.metadataAttempts,[next.matchId]:{at:Date.now(),status:'validation-failed'}};try{save()}catch{}}status=t('Metadata validation failed; original match kept.','Validação da metadata falhou; partida original mantida.');}}
-  finally{busy=false;requestStartedAt=0;requestTargetCount=0;render();if(autoDetail===session){if(retry)retryAutomatic(session);else scheduleMetadata(session)}}
+   if(!retry)resetBackoff(session);
+  }catch(e){if(['TimeoutError','AbortError','TypeError'].includes(e.name))retry=true;else{stopAutomatic(t('Metadata processing stopped; saved results retained.','Processamento de metadata interrompido; resultados guardados.'));}}
+  finally{busy=false;requestStartedAt=0;requestTargetCount=0;render();if(autoDetail===session){if(retry){if(batch)session.turboFallback=true;retryAutomatic(session)}else scheduleMetadata(session)}}
  },delay);
 }
 function startAutomatic(){
@@ -306,9 +327,9 @@ function metadataQueueSummary(all,p){const missing=all.filter(r=>!hasScorecard(r
 function syncProgressMarkup(all){
  if(!busy&&!autoDetail)return '';
  const session=autoDetail,detail=session?.phase==='details'||session?.phase==='metadata',total=detail?Math.max(session.total||0,session.remaining.size):0,done=detail?Math.max(0,total-session.remaining.size):0;
- const phase=session?.phase==='metadata'?(session.round?t('Rechecking pending metadata (beta)','A rever metadata pendente (beta)'):t('Fetching advanced event stats (beta)','A consultar estatísticas avançadas (beta)')):detail?(session.round?t('Rechecking unavailable matches','A rever partidas indisponíveis'):t('Checking match details','A consultar detalhes das partidas')):session?.phase==='older'?t('Finding older matches','A procurar partidas antigas'):session||requestStartedAt?t('Finding event matches','A procurar partidas do evento'):t('Processing files','A processar ficheiros');
+ const phase=session?.phase==='metadata'?(session.round?(metadataBatchSize()===3?t('Turbo · Rechecking pending metadata','Turbo · A rever metadata pendente'):t('Rechecking pending metadata (beta)','A rever metadata pendente (beta)')):(metadataBatchSize()===3?t('Turbo · Fetching advanced event stats','Turbo · A consultar estatísticas avançadas'):t('Fetching advanced event stats (beta)','A consultar estatísticas avançadas (beta)'))):detail?(session.round?t('Rechecking unavailable matches','A rever partidas indisponíveis'):t('Checking match details','A consultar detalhes das partidas')):session?.phase==='older'?t('Finding older matches','A procurar partidas antigas'):session||requestStartedAt?t('Finding event matches','A procurar partidas do evento'):t('Processing files','A processar ficheiros');
  const count=detail&&total?done+'/'+total+' '+t('checked this pass','consultadas nesta passagem'):all.length+' '+t('matches saved','partidas guardadas')+(session?.pages?' · '+session.pages+' '+t('pages checked','páginas consultadas'):'');
- return '<div class="beta-sync"><div class="beta-sync-head"><strong>'+esc(phase)+'</strong><span>'+esc(count)+'</span></div><progress id="ptSyncProgress" aria-label="'+esc(t('Sync progress','Progresso da sincronização'))+'"'+(detail&&total?' max="'+total+'" value="'+done+'"':'')+'></progress><small id="ptSyncTiming">'+esc(syncTiming())+'</small>'+(session?.phase==='metadata'?'<small>'+esc(t('Estimated minimum for this pass: ','Estimativa mínima para esta passagem: ')+Math.ceil(session.remaining.size*metadataInterval()/60000)+' min · '+t('excludes provider delays','exclui atrasos do fornecedor'))+'</small>':'')+'</div>';
+ return '<div class="beta-sync"><div class="beta-sync-head"><strong>'+esc(phase)+'</strong><span>'+esc(count)+'</span></div><progress id="ptSyncProgress" aria-label="'+esc(t('Sync progress','Progresso da sincronização'))+'"'+(detail&&total?' max="'+total+'" value="'+done+'"':'')+'></progress><small id="ptSyncTiming">'+esc(syncTiming())+'</small>'+(session?.phase==='metadata'&&session.turboFallback?'<small>'+esc(t('Safe pace after a temporary batch error','Cadência segura após erro temporário do lote'))+'</small>':'')+(session?.phase==='metadata'?'<small>'+esc(t('Estimated minimum for this pass: ','Estimativa mínima para esta passagem: ')+Math.ceil(Math.ceil(session.remaining.size/metadataBatchSize())*metadataInterval()/60000)+' min · '+t('excludes provider delays','exclui atrasos do fornecedor'))+'</small>':'')+'</div>';
 }
 function render(){
  if(!['all','win','loss'].includes(filter))filter='all';
@@ -415,7 +436,7 @@ async function startSync(older,detailMode=false,session=null){
   const before=new Set((profile().runs||[]).map(r=>r.matchId));
   lastRequestAt=Date.now();if(session)checkpoint(session);
   const response=await syncFetch(syncEndpoint(),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(detailMode?{account,details:targets}:{account,cursor:older?p.nextCursor:null,known:[...before].slice(0,2000)}),signal:AbortSignal.timeout(90000)},session);
-  const data=await response.json();if(privateMode&&data.privateSync){window.MidwayPrivateDaily=data.privateSync;refreshMetadataMode(data.privateSync.metadataMode,data.privateSync.metadataIntervalMs);}if(!response.ok){const e=Error(data.error||'History sync failed');e.retryable=[429,502,503,504].includes(response.status)&&!/^Daily Resync|^Wait five minutes/.test(data.error||'');throw e;}
+  const data=await response.json();if(privateMode&&data.privateSync){window.MidwayPrivateDaily=data.privateSync;refreshMetadataMode(data.privateSync.metadataMode,data.privateSync.metadataIntervalMs,data.privateSync.metadataBatchSize);}if(!response.ok){const e=Error(data.error||'History sync failed');e.retryable=[429,502,503,504].includes(response.status)&&!/^Daily Resync|^Wait five minutes/.test(data.error||'');throw e;}
   if(accountId(data.accountId)!==account||store.account!==account)throw Error('History account mismatch');
   if(detailMode){
    if(data.mode!=='details'||!Array.isArray(data.attempted)||!Array.isArray(data.runs)||!data.attempted.every(id=>targets.some(t=>t.matchId===id))||!data.runs.every(r=>r.source==='steam-sequence'&&targets.some(t=>t.matchId===r.matchId&&t.sequence===r.sequence)))throw Error(t('Detail service not ready or unexpected response.','Serviço de detalhes indisponível ou resposta inesperada.'));
