@@ -27,7 +27,8 @@ const result=await handle(req({account,metadataMatch:id}),env,unused,unused,asyn
 assert.equal(result.status,200);assert.deepEqual(await result.json(),{status:'locator-pending',accountId:account,matchId:id});
 assert.equal((await handle(req({account,metadataMatch:id,known:[]}),env,unused)).status,400);
 assert.equal((await handle(req({account,metadataMatch:id}),{...env,METADATA_BETA:'0'},unused)).status,503);
-assert.equal((await handle(req({account,metadataMatch:id}),{...env,METADATA_LIMITER:{limit:async()=>({success:false})}},unused)).status,429);
+assert.equal((await handle(req({account,metadataMatch:id}),env,unused)).status,503); // No free coordinator, no direct upstream fallback.
+assert.equal((await handle(req({account,metadataMatch:id}),{...env,METADATA_LIMITER:{limit:async()=>({success:false})}},unused,unused,unused)).status,429);
 console.log('Metadata beta worker: strict locator, bounded request, cache cooldown, opt-in capability and rate limit tests passed.');
 
 // Metadata and Steam have separate per-IP/account budgets; global cap remains shared.
