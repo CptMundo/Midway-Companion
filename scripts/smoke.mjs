@@ -421,9 +421,12 @@ try{
  assert.ok(!(await page.locator('.peer-section').textContent()).includes('Rare fixture'));
  assert.equal(await page.locator('#peerMin').inputValue(),'3');
  assert.equal(await page.locator('#partyFile').count(),0);
- assert.equal(await page.locator('#versusRight').inputValue(),'98765');
- assert.ok((await page.locator('.versus-panel').textContent()).includes('3 recent shared matches'));
- assert.ok(await page.locator('#versusLoad').isDisabled());
+ assert.equal(await page.locator('#versusRight').count(),0);
+ assert.equal(await page.locator('.party-member-chip').count(),2);
+ assert.ok((await page.locator('.party-ranking-coverage').textContent()).includes('3 recent shared runs'));
+ assert.ok(await page.locator('#partyRankLoad').isDisabled());
+ assert.equal(await page.locator('#navPlanner + #navParty').count(),1);
+ assert.equal(await page.locator('#navParty + [data-v16-page="souvenirs"]').count(),1);
  assert.equal(await page.evaluate(()=>localStorage.getItem('midway-steam-tracker-v1')),beforeParty);
  await page.reload({waitUntil:'domcontentloaded'});
  await page.locator('#partyHub').waitFor();
