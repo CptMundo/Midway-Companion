@@ -73,3 +73,6 @@
 - #14 closed as superseded by #15, cleanly based on updated main with all combined tests. Final browser test is the remaining merge gate.
 
 - PR #15 merged after combined CI success. Next: hosted V20, Worker capability and friend snapshot verification; GC proof remains pending.
+
+## Continuous sync reliability
+- PR #16 pending: all pending IDs, bounded automatic second pass, hidden-tab pause and resume, tab checkpoint, explicit cancel. Validate live one-click completion; distinguish unavailable Steam data and replay-only metrics.
