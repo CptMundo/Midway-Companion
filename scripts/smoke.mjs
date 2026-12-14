@@ -207,6 +207,40 @@ try{
  const oneProfile=await one.evaluate(()=>JSON.parse(localStorage.getItem('midway-steam-tracker-v1')).profiles['45678']);
  assert.equal(oneProfile.fullSyncEnabled,true);assert.equal(oneProfile.nextCursor,null);assert.equal(oneProfile.runs.length,2);
  await one.close();
+ // New Worker capability accelerates batches; older mock above stays compatible.
+ const fast=await browser.newPage({viewport:{width:1440,height:900}});
+ await fast.route('**/*',route=>route.request().url().startsWith(url)||route.request().url().startsWith('data:')?route.continue():route.abort());
+ await fast.goto(url,{waitUntil:'domcontentloaded'});
+ const fastRows=Array.from({length:12},(_,i)=>basic(String(400+i),String(1400+i)));
+ const fastRequests=[];
+ let throttled=false;
+ await fast.route(configuredEndpoint,async route=>{
+  const req=route.request().postDataJSON();fastRequests.push(req);
+  let response={schema:'midway-steam-runs-v1',accountId:'56789',maxDetailBatch:10,checkedAt:new Date().toISOString(),warnings:[]};
+  if(!req.details)response={...response,runs:fastRows,nextCursor:null};
+  else if(!throttled){throttled=true;await route.fulfill({status:429,contentType:'application/json',headers:{'Access-Control-Allow-Origin':'*'},body:JSON.stringify({error:'Too many requests'})});return;}
+  else response={...response,mode:'details',attempted:req.details.map(r=>r.matchId),retryable:null,runs:req.details.map(d=>({...fastRows.find(r=>r.matchId===d.matchId),result:'win',duration:900,deaths:2,source:'steam-sequence',classification:'event-19-lobby-12-four-player'}))};
+  await route.fulfill({status:200,contentType:'application/json',headers:{'Access-Control-Allow-Origin':'*'},body:JSON.stringify(response)});
+ });
+ await fast.clock.install();
+ await fast.locator('#steamAccount').fill('56789');
+ fast.once('dialog',d=>d.accept());
+ await fast.locator('#ptSaveAccount').click();
+ await fast.waitForFunction(()=>document.querySelector('#ptStatus')?.textContent.includes('remaining in this pass'));
+ assert.equal(fastRequests.length,1);
+ await fast.clock.fastForward(32000);
+ await fast.waitForFunction(()=>document.querySelector('#ptStatus')?.textContent.includes('retrying more slowly'));
+ assert.equal(fastRequests[1].details.length,10);
+ await fast.clock.fastForward(30000);
+ assert.equal(fastRequests.length,2);
+ await fast.clock.fastForward(35000);
+ await fast.waitForFunction(()=>document.querySelector('#ptDetailCount')?.textContent==='10/12');
+ assert.deepEqual(fastRequests[1].details,fastRequests[2].details);
+ await fast.clock.fastForward(32000);
+ await fast.waitForFunction(()=>document.querySelector('#ptStatus')?.textContent.includes('Sync pass finished'));
+ assert.equal(fastRequests[3].details.length,2);
+ assert.equal(await fast.locator('#ptDetailCount').textContent(),'12/12');
+ await fast.close();
  // Party import is separate from the existing player's local history.
  const beforeParty=await page.evaluate(()=>localStorage.getItem('midway-steam-tracker-v1'));
  await page.locator('#navParty').click();
