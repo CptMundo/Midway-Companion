@@ -64,7 +64,7 @@ export async function handle(request,env,provider=syncSteam,profileProvider=look
   if(checks.some(x=>!x.success))return send(429,{error:metadata?'Metadata request limit':'Too many sync requests. Try again later.'});
   if(batch){
    // A transport batch is bounded to three. Each score still reserves its own paid call atomically in the Durable Object.
-   const results=await Promise.all(body.metadataMatches.map(async matchId=>{try{const result=await (metadataProvider||((args)=>freeMetadataProvider(env,args)))({account:body.account,matchId,base:request.url,session:grant.session,run,requirePaid:true,turbo:true});return {...result,accountId:body.account,matchId}}catch{return {status:'metadata-unavailable',reason:'free-storage-unavailable',accountId:body.account,matchId}}}));
+   const results=await Promise.all(body.metadataMatches.map(async matchId=>{try{const result=await (metadataProvider||((args)=>freeMetadataProvider(env,args)))({account:body.account,matchId,base:request.url,session:grant.session,run,requirePaid:true,turbo:true});return {...result,accountId:body.account,matchId}}catch{return {status:'metadata-busy',reason:'free-storage-unavailable',accountId:body.account,matchId}}}));
    return send(200,{accountId:body.account,results,privateSync:{used:grant.used,limit:grant.limit,metadataMode:grant.metadataMode,metadataIntervalMs:6000,metadataBatchSize:3}});
   }
   if(body.metadataMatch!=null){
