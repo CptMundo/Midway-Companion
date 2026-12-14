@@ -81,3 +81,5 @@ Public names and avatars are requested through Steam's official `ISteamUser/GetP
 - Run workspace: one overview and three focused views (shopping, planned augments, souvenirs). Dashboard analytics: compact sortable hero table, metric and difficulty cards, and expandable detailed tables; measured coverage remains explicit.
 
 - Collection progress: automatically recognize known Antiques and Souvenirs in the active player's saved event scorecards, with manual overrides and independent counters. Observed use is not proof of a permanent account unlock. Catalog recommendation order is independent of ownership.
+
+- Direct navigation and independent Antique Index with shared ownership tracking. Party head-to-head compares matching public scorecards from the private server cache, with coverage and paired averages, without additional OpenDota calls. Existing cache retention and public-data limitations apply.
