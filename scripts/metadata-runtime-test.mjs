@@ -36,9 +36,10 @@ try{
 // Private beta integration: real workerd and SQLite, synthetic Steam assertions and OpenDota.
 // No real identity, API key or paid request is used.
 const origin='https://private-test.workers.dev',owner=String(account),member='12',outsider='777',fakeKey='fixture-not-a-real-key';
-const nonceCounter={value:0};let requests=[],verifiedCalls=0;
+const nonceCounter={value:0};let requests=[],verifiedCalls=0,identityCalls=0;
 const pm=new Miniflare(convertV4MiniflareOptions({modules:[{type:'ESModule',path:resolve(out,bundle)}],modulesRoot:out,compatibilityDate:date,cf:false,bindings:{PRIVATE_BETA:'1',PRIVATE_ORIGIN:origin,PRIVATE_ADMIN_ID:owner,PRIVATE_ASSET_REF:'a'.repeat(40),OPENDOTA_API_KEY:fakeKey},durableObjects:{FREE_METADATA:{className:'FreeMetadataEngine',useSQLite:true}},outboundService:async request=>{
  const u=new URL(request.url);
+ if(u.hostname==='api.steampowered.com'){identityCalls++;assert.equal(u.pathname,'/ISteamUser/GetPlayerSummaries/v2/');const steamid=u.searchParams.get('steamids');return new Response(JSON.stringify({response:{players:[{steamid,personaname:'Fixture '+steamid,avatarmedium:'https://avatars.steamstatic.com/'+ 'a'.repeat(40)+'_medium.jpg'}]}}))}
  if(u.hostname==='steamcommunity.com'){verifiedCalls++;const q=new URLSearchParams(await request.text());assert.equal(u.pathname,'/openid/login');assert.equal(q.get('openid.mode'),'check_authentication');assert.equal(request.headers.get('Authorization'),null);return new Response('ns:http://specs.openid.net/auth/2.0\nis_valid:true\n')}
  if(u.hostname==='api.opendota.com'){requests.push({host:u.hostname,auth:request.headers.get('Authorization')});assert.equal(u.searchParams.has('api_key'),false);if(u.pathname==='/api/matches/'+publicMatch.match_id)return new Response(JSON.stringify(match));return new Response('not found',{status:404})}
  if(u.hostname==='replay193.valve.net'){requests.push({host:u.hostname,auth:request.headers.get('Authorization')});assert.equal(request.headers.get('Authorization'),null);return new Response(packed)}
@@ -67,12 +68,18 @@ try{
  assert.equal((await call('/admin')).status,303);
  const denied=await auth(outsider);assert.equal(denied.token,undefined);
  const {token:ownerToken,response:loginResponse}=await auth(owner);assert.ok(ownerToken);assert.equal(loginResponse.headers.get('Location'),'/app/');assert.ok(cookies(loginResponse).join(';').includes('SameSite=Lax'));assert.ok(cookies(loginResponse).join(';').includes('HttpOnly'));
+ const me=(token,extra={})=>call('/api/me',{method:'POST',headers:head(token,extra)});
+ assert.equal((await me(null)).status,401);
+ assert.equal((await me(ownerToken,{Origin:'https://evil.example'})).status,403);
+ assert.equal((await call('/api/me',{headers:head(ownerToken)})).status,405);
+ const identity=await (await me(ownerToken)).json();assert.equal(identity.account,owner);assert.equal(identity.name,'Fixture '+String(76561197960265728n+BigInt(owner)));assert.ok(identity.avatar.endsWith('_medium.jpg'));assert.equal(identityCalls,1);assert.equal(requests.length,0);
  const app=await call('/app/',{headers:head(ownerToken)});assert.equal(app.status,200);assert.ok(app.headers.get('Content-Security-Policy').includes('sha256-'));assert.ok(!app.headers.get('Content-Security-Policy').split(';')[1].includes('unsafe-inline'));
  const cfg=await call('/app/history-config.js',{headers:head(ownerToken)});const configText=await cfg.text();assert.ok(configText.includes('MidwayPrivateMode=true'));assert.ok(!configText.includes(fakeKey));assert.ok(!configText.includes(ownerToken));
  assert.equal((await call('/app/../backend/free-metadata.mjs',{headers:head(ownerToken)})).status,404);
  assert.equal((await call('/admin',{headers:head(ownerToken)})).status,200);
  assert.equal((await admin(ownerToken,{action:'add',account:member,label:'Friend',daily:'15'})).status,303);
  const {token:memberToken}=await auth(member);assert.ok(memberToken);
+ assert.equal((await (await me(memberToken)).json()).account,member);assert.equal(identityCalls,2);
  assert.equal((await call('/admin',{headers:head(memberToken)})).status,403);
  assert.equal((await admin(memberToken,{action:'settings',cap:'45000',enabled:'yes'})).status,403);
  assert.equal((await admin(memberToken,{action:'test',matchId:String(publicMatch.match_id)})).status,403);
