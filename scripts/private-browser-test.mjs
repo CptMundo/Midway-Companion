@@ -46,6 +46,8 @@ try{
  assert.ok(await page.getByRole('heading',{name:'Friends Scoreboard',exact:true}).isVisible());
  assert.equal(await page.locator('.party-award-head').first().evaluate(el=>getComputedStyle(el).justifyContent),'center');
  assert.equal(await page.locator('.party-award-head small').first().evaluate(el=>getComputedStyle(el).textAlign),'center');
+ await page.locator('[data-party-mode=best]').click();assert.equal(await page.locator('[data-party-mode=best]').getAttribute('aria-pressed'),'true');assert.equal(await page.locator('.party-award-head small').first().textContent(),'Best in one run');assert.ok((await page.locator('.party-award').first().locator('.rank-1').textContent()).includes('Fixture friend'));assert.equal(calls.length,5);
+ await page.locator('[data-party-mode=average]').click();assert.equal(await page.locator('.party-award-head small').first().textContent(),'Average damage');
  assert.equal(await page.locator('.party-award').count(),7);assert.equal(await page.locator('.party-member-chip').count(),3);assert.equal(await page.locator('.party-member-chip').first().locator('b').textContent(),'Fixture owner');assert.equal(await page.locator('.party-member-chip').first().locator('img').getAttribute('src'),avatar);assert.equal(identityCalls,1);assert.equal(await page.locator('.party-award').first().locator('.party-podium-place').count(),3);assert.ok((await page.locator('.party-award').first().locator('.rank-1').textContent()).includes('Fixture friend'));assert.ok((await page.locator('.party-ranking-coverage').textContent()).includes('4/4'));assert.equal(calls.length,5);
  assert.equal(await page.locator('.party-podium-place small').count(),0);
  assert.equal(await page.locator('.party-member-chip small').count(),0);
