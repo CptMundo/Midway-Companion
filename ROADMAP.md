@@ -30,3 +30,5 @@
 - Final layout polish: adjacent calendar/history, aligned podiums, compact footer, manual history under More, no default hero on idle planner, short public-match-data note.
 
 - Final polish: always-visible active/passive Antique effects, history-derived hero unlocks, and removal of Unknown as a Dashboard result filter.
+
+- Compact returning Dashboard, tight spacing, scrollable non-shrinking match rows, all Antiques before hero selection, source-linked skill art across augment catalog.
