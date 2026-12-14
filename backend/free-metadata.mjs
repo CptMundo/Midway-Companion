@@ -1,5 +1,5 @@
-// One globally named SQLite Durable Object coordinates free-only OpenDota requests.
-// No paid key, no IP rotation, no alternate provider without an explicit adapter.
+// One globally named SQLite Durable Object coordinates OpenDota requests and private paid protection.
+// No IP rotation, automatic paid retries, or alternate provider.
 import {getMetadata,validMetadataId} from './metadata.mjs';
 import {PrivateAccess,validToken,randomToken} from './private-auth.mjs';
 const MINUTE=60000,HOUR=3600000,DAY=86400000;
@@ -23,6 +23,18 @@ export function rateLimitUntil(headers,now){
 }
 const pause=retryAt=>({status:'metadata-paused',reason:'free-budget-paused',retryAt});
 const CACHE_MAX=512*1024,CACHE_ROWS=1000;
+// Only exact known provider messages become fixed diagnostic codes. Never persist or emit upstream bodies, URLs, or keys.
+export async function classifyOpenDota400(response){
+ if(response.status!==400||!response.body)return 'unclassified-http-400';
+ const reader=response.body.getReader(),decoder=new TextDecoder();let size=0,raw='';
+ try{
+  while(true){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>4096)return 'unclassified-http-400';raw+=decoder.decode(value,{stream:true})}
+  raw+=decoder.decode();const error=JSON.parse(raw)?.error;
+  if(error==='Invalid API key format')return 'invalid-key-format';
+  if(error==='API key invalid. Please check the API dashboard or email support@opendota.com.')return 'key-invalid-or-revoked';
+ }catch{}finally{try{await reader.cancel()}catch{}reader.releaseLock()}
+ return 'unclassified-http-400';
+}
 export class FreeMetadataEngine{
  constructor(ctx,env={}){
   this.ctx=ctx;this.env=env;this.sql=ctx.storage.sql;this.inflight=new Set();this.access=new PrivateAccess(ctx,env);
@@ -56,27 +68,29 @@ export class FreeMetadataEngine{
      const member=await a.info(data.token);
      if(!member?.admin)return new Response(null,{status:403});
      if(!validMetadataId(data.matchId))return send({status:'invalid-match'});
+     const authMethod=data.authMethod??'bearer';if(!['bearer','query'].includes(authMethod))return send({status:'invalid-auth-method'});
      if(!a.paidReady(await a.keyHash()))return send({status:'paid-disabled'});
      const run=randomToken(),grant=await a.grant(data.token,run,member.account);
      if(!grant.ok)return send({status:'test-denied',reason:grant.reason});
-     const result=await this.fetch(new Request('https://metadata.internal/score',{method:'POST',body:JSON.stringify({account:member.account,matchId:data.matchId,session:grant.session,run,requirePaid:true})}));
+     const result=await this.fetch(new Request('https://metadata.internal/score',{method:'POST',body:JSON.stringify({account:member.account,matchId:data.matchId,session:grant.session,run,requirePaid:true,authMethod})}));
      const x=await result.json();
-     return send({status:x.status,reason:x.reason,retryAt:x.retryAt,cached:!!x.cached,paidRequests:x.paidRequests||0});
+     return send({status:x.status,reason:x.reason,retryAt:x.retryAt,cached:!!x.cached,paidRequests:x.paidRequests||0,providerDiagnostic:x.providerDiagnostic,authMethod});
     }
    }catch{return new Response(null,{status:403})}
    return new Response(null,{status:404});
   }
   if(path!=='/score')return new Response(null,{status:404});
   const {account,matchId,session,run,requirePaid}=data;
+  const queryProbe=requirePaid===true&&data.authMethod==='query';
+  if(queryProbe&&account!==this.access.owner())return send({status:'metadata-unavailable',reason:'not-authorized'});
   if(this.env.PRIVATE_BETA==='1'&&!this.access.active(account,session,run))return send({status:'metadata-unavailable',reason:'not-authorized'});
   const keyHash=await this.access.keyHash(),paid=this.access.paidReady(keyHash)&&this.access.active(account,session,run);
   if(requirePaid&&!paid)return send({status:'paid-disabled'});
   if(!validMetadataId(matchId)||typeof account!=='string'||!/^[1-9]\d{0,9}$/.test(account)||Number(account)>=4294967295)return send({status:'metadata-unavailable',reason:'invalid-request'});
   if(this.inflight.has(matchId))return send({status:'locator-pending'});
   this.inflight.add(matchId);
-  let retryAt=0,pauseReason='',paidRequests=0;
-  try{
-   const result=await getMetadata({account,matchId,base:'https://metadata.internal',cache:this.cache(),sharedCache:true,fetchImpl:async(url,opts)=>{
+  let retryAt=0,pauseReason='',paidRequests=0,providerDiagnostic='';
+  const upstreamFetch=async(url,opts)=>{
     const u=new URL(url);
     if(u.hostname==='api.opendota.com'){
      if(u.protocol!=='https:'||u.username||u.password||u.searchParams.has('api_key'))throw Error('invalid-request');
@@ -84,20 +98,30 @@ export class FreeMetadataEngine{
      if(!r.allowed){retryAt=r.retryAt;pauseReason=r.reason||'internal-budget';throw Error('free-budget-paused')}
      // The secret is attached only after atomic quota reservation to the fixed HTTPS API origin.
      const headers=new Headers(opts.headers);
-     if(paid){headers.set('Authorization','Bearer '+this.env.OPENDOTA_API_KEY.trim());paidRequests++;}
-     const response=await globalThis.fetch(u.href,{...opts,headers});
+     if(paid){if(queryProbe)u.searchParams.set('api_key',this.env.OPENDOTA_API_KEY.trim());else headers.set('Authorization','Bearer '+this.env.OPENDOTA_API_KEY.trim());paidRequests++;}
+     const response=await globalThis.fetch(u.href,{...opts,headers,redirect:'manual'});
+     if(paid&&response.status===400){providerDiagnostic=await classifyOpenDota400(response);if(['invalid-key-format','key-invalid-or-revoked'].includes(providerDiagnostic))this.access.disablePaid();}
      if(paid&&[401,403].includes(response.status)){this.access.disablePaid();}
      if(response.status===429){retryAt=rateLimitUntil(response.headers,Date.now());pauseReason='provider-rate-limit';this.cooldown(retryAt,paid)}
      return response;
     }
     return globalThis.fetch(url,opts);
-   }});
+   };
+  try{
+   if(queryProbe){
+    // Explicit owner-only credential comparison: exactly one GET, no cache, no parse or Valve request.
+    const response=await upstreamFetch('https://api.opendota.com/api/matches/'+matchId+'?meta=true',{method:'GET',signal:AbortSignal.timeout(24000)});
+    if(response.status===429)throw Error('upstream-rate-limit');
+    if(response.body)try{await response.body.cancel()}catch{}
+    return send({status:response.ok?'auth-probe-accepted':'metadata-unavailable',reason:response.ok?undefined:'opendota-upstream-http-'+response.status,providerDiagnostic:providerDiagnostic||undefined,metadataMode:'paid',paidRequests});
+   }
+   const result=await getMetadata({account,matchId,base:'https://metadata.internal',cache:this.cache(),sharedCache:true,fetchImpl:upstreamFetch});
    if(result.cached)this.access.saved();return send({...result,metadataMode:paid?'paid':'free',paidRequests});
   }catch(e){
    if(['free-budget-paused','upstream-rate-limit'].includes(e?.message))return send({...pause(retryAt||Date.now()+HOUR),reason:pauseReason||'provider-rate-limit',metadataMode:paid?'paid':'free',paidRequests});
    // Stable diagnostic code only, no raw exception messages or URLs.
    const reason=/^(?:(?:opendota|locator|parse-request|valve-download|valve-body|decompress|scorecard)-(?:failed|type-error|timeout|size-limit|empty-response|unknown-compression|zstd-unavailable|match-identity-or-mode|invalid-locator|parse-job-not-returned|upstream-http-\d{3}|metadata-http-\d{3})|valve-http-\d{3}|parse-job-not-returned|decoded-identity-mismatch|scorecard-too-large|invalid-request)$/.test(e?.message||'')?e.message:'download-or-decode-failed';
-   return send({status:'metadata-unavailable',reason,metadataMode:paid?'paid':'free',paidRequests});
+   return send({status:'metadata-unavailable',reason,providerDiagnostic:providerDiagnostic||undefined,metadataMode:paid?'paid':'free',paidRequests});
   }finally{this.inflight.delete(matchId)}
  }
 }
