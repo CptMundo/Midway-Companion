@@ -67,5 +67,19 @@ function frequentTeammates(rows,self){
  }
  return [...groups.values()].map(x=>({...x,known:x.wins+x.losses,winRate:x.wins+x.losses?100*x.wins/(x.wins+x.losses):null})).sort((a,b)=>b.runs-a.runs||a.id.localeCompare(b.id));
 }
-root.MidwayPartyCore={snapshot,summary,sharedMatches,buildUsage,teamOptions,frequentTeammates};
+// Equal sample: a metric is included only when both selected players have it in the same match.
+function versus(matches,players){
+ const valid=Array.isArray(players)&&players.length===2&&players[0]!==players[1],seen=new Set(),rows=[];
+ if(valid)for(const m of Array.isArray(matches)?matches:[]){
+  if(!id(m?.matchId)||seen.has(m.matchId)||!Array.isArray(m.scores)||m.scores.length!==2)continue;
+  const scores=players.map(p=>m.scores.find(s=>s?.account===p));
+  if(scores.some(s=>!s))continue;seen.add(m.matchId);rows.push(scores);
+ }
+ const metrics={};for(const k of metricKeys){const pairs=rows.map(r=>r.map(s=>s.stats?.[k])).filter(p=>p.every(finite));const total=[0,0],best=[null,null],ahead=[0,0];let ties=0;
+  for(const pair of pairs){for(let i=0;i<2;i++){total[i]+=pair[i];best[i]=best[i]===null?pair[i]:Math.max(best[i],pair[i]);}if(pair[0]===pair[1])ties++;else ahead[pair[0]>pair[1]?0:1]++;}
+  metrics[k]={count:pairs.length,total:pairs.length?total:[null,null],average:pairs.length?total.map(v=>v/pairs.length):[null,null],best,ahead,ties};
+ }
+ return {matches:rows.length,metrics};
+}
+root.MidwayPartyCore={snapshot,summary,sharedMatches,buildUsage,teamOptions,frequentTeammates,versus};
 })(globalThis);

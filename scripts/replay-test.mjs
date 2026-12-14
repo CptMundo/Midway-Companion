@@ -16,6 +16,7 @@ const header=str(10,'dark_carnival');
 const players=[account,12,13,14].map((id,i)=>cat(integer(1,id),integer(2,i),integer(3,135),integer(15,3),integer(81,i)));
 const details=cat(integer(3,1200),fixed(4,1797000000),...players.map(p=>bytes(5,p)),integer(6,matchId),integer(16,12),integer(31,19));
 const data={event_name:'dark_carnival',won_game:1,first_form_victory:1,reached_aghanim:0,ascension_level:1,rounds_played:14,game_time:1200,player_list:{0:{deaths:3,hero_damage:1234,healing:567,boss_damage:100,damage_taken:789,gold_earned:1000,creep_kills:4,captain_kills:2,elite_kills:1,item_list:{1:{name:'item_dark_carnival_relic_example',level:1,souvenir:1,slot:-1,affix_list:{1:{name:'example_affix',level:2,bonus_pct:25}}}},ability_list:{1:{name:'example_skill',level:4}}}},round_list:{1:{round:1,encounter_name:'example_round',stars_earned:3,max_stars:3,gold_earned:100}}};
+data.player_list[1]={...data.player_list[0],hero_damage:2222,healing:888};
 const custom=cat(enc.encode('VBKV'),[0,0,0,0],kv({dark_carnival_event_metadata:data}));
 const metadata=cat(integer(2,matchId),bytes(3,bytes(5,custom)));
 const packet=bytes(3,bitMessages([[557,metadata],[558,details]]));

@@ -18,3 +18,5 @@ assert.deepEqual(C.snapshot(a),a);
 console.log('Party snapshots, coverage, unique shared matches, verified builds and role coverage passed.');
 
 {const rows=[{matchId:'1',result:'win',source:'steam-sequence',teammates:[{id:'2',hero:'Axe'},{id:'2',hero:'Axe'},{id:'4294967295'},{id:'1'}]},{matchId:'2',result:'unknown',source:'steam-history',teammates:[{id:'2'}]}];const peers=globalThis.MidwayPartyCore.frequentTeammates(rows,'1');assert.equal(peers.length,1);assert.equal(peers[0].runs,2);assert.equal(peers[0].known,1);assert.equal(peers[0].winRate,100);}
+
+{const m=[{matchId:'101',scores:[{account:'1',stats:{damage:100,deaths:3}},{account:'2',stats:{damage:200,deaths:1}}]},{matchId:'102',scores:[{account:'2',stats:{damage:50,healing:10}},{account:'1',stats:{damage:100}}]}];const v=C.versus([...m,m[0],{matchId:'103',scores:[{account:'3',stats:{damage:100}},{account:'2',stats:{damage:1}}]}],['1','2']);assert.equal(v.matches,2);assert.deepEqual(v.metrics.damage.average,[100,125]);assert.deepEqual(v.metrics.damage.ahead,[1,1]);assert.equal(v.metrics.healing.count,0);assert.deepEqual(v.metrics.healing.total,[null,null]);assert.deepEqual(v.metrics.deaths.best,[3,1]);}

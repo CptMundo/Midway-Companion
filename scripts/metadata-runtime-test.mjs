@@ -84,6 +84,17 @@ try{
  // Even with a configured secret, paid access stays OFF until the owner explicitly enables it.
  const first=await score(ownerToken,'4'.repeat(64));const firstBody=await first.json();assert.equal(firstBody.status,'decoded',JSON.stringify(firstBody));assert.deepEqual(requests,[{host:'api.opendota.com',auth:null},{host:'replay193.valve.net',auth:null}]);
  const same=await score(ownerToken,'4'.repeat(64));assert.equal((await same.json()).cached,true);assert.equal(requests.length,2);
+ const compare=(token,players=[owner,member],matches=[String(publicMatch.match_id)],extra={})=>call('/api/party-compare',{method:'POST',headers:head(token,{'Content-Type':'application/json',...extra}),body:JSON.stringify({players,matches})});
+ assert.equal((await compare(null)).status,401);
+ assert.equal((await compare(ownerToken,[owner,owner])).status,400);
+ assert.equal((await compare(ownerToken,[owner,member],Array.from({length:21},(_,i)=>String(i+1)))).status,400);
+ assert.equal((await compare(ownerToken,[owner,member],[String(publicMatch.match_id)],{Origin:'https://evil.example'})).status,403);
+ const comparison=await compare(ownerToken);assert.equal(comparison.status,200);
+ const paired=(await comparison.json()).matches;assert.equal(paired.length,1);assert.deepEqual(paired[0].scores.map(s=>s.stats.damage),[1234,2222]);
+ assert.equal((await (await compare(memberToken)).json()).matches.length,1);
+ assert.deepEqual((await (await compare(ownerToken,[owner,'777'])).json()).matches,[]);
+ assert.deepEqual((await (await compare(ownerToken,[owner,member],['999999'])).json()).matches,[]);
+ assert.equal(requests.length,2);
  assert.equal((await score(ownerToken,'5'.repeat(64))).status,429);
  assert.equal((await admin(ownerToken,{action:'settings',cap:'45001',enabled:'yes'})).status,503);
  assert.equal((await admin(ownerToken,{action:'settings',cap:'1',enabled:'yes'})).status,303);
@@ -100,6 +111,7 @@ try{
  const freeAgain=await score(ownerToken,'4'.repeat(64),'1234567895');assert.equal(freeAgain.status,200);assert.equal(requests.length,5);assert.equal(requests[4].auth,null);
  assert.equal((await admin(ownerToken,{action:'remove',account:member})).status,303);
  assert.equal((await score(memberToken,'6'.repeat(64),String(publicMatch.match_id),member)).status,403);
+ assert.equal((await compare(memberToken)).status,401);
  const logout=await call('/auth/logout',{method:'POST',headers:head(ownerToken)});assert.equal(logout.status,303);
  assert.equal((await score(ownerToken,'4'.repeat(64))).status,403);assert.equal(verifiedCalls,3);
  console.log('Private workerd: state, verified login, role and account isolation, cooldown, cache, paid cap, kill switch and revocation passed.');
