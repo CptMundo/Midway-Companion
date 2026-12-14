@@ -55,3 +55,10 @@
 
 ## Small-group speed optimization
 - PR #13 pending: ten detail lookups per 32s with compatible fallback and adaptive backoff. Verify tests, Worker and Pages deploy, then actual throughput. Intended users: 5–6 friends.
+
+## Proposed product direction — friends-first (not yet approved for implementation)
+- Foundation: merge/test faster sync and validate authorized GC replay locator; keep data coverage truthful.
+- Party Hub: voluntary profile snapshots/local comparisons, shared match IDs, group history, leaderboards; no public personal data by default.
+- Team Builder: unlocked hero inputs, role coverage, source-backed and sample-aware suggestions.
+- Build analytics, personal records/progression and post-match round/build detail depend on verified event data; avoid invented statistics.
+- Design rework: game-themed dashboard, compact profile header, simplified navigation, collapsible advanced sync/tools, meaningful time-series and responsive layouts. Keep existing storage and functions.
