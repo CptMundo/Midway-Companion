@@ -1,0 +1,14 @@
+import assert from 'node:assert/strict';
+import {locatorFromMatch,probe,requestPublicParse,fetchPublicMetadata} from './metadata-probe-core.mjs';
+const id='12345',account='123',match={match_id:12345,game_mode:19,lobby_type:12,players:[{account_id:123},{account_id:124},{account_id:125},{account_id:126}]};
+const good={...match,replay_url:'http://replay123.valve.net/570/12345_456.dem.bz2'};
+assert.equal(locatorFromMatch(good,id),'https://replay123.valve.net/570/12345_456.meta.bz2');assert.equal(locatorFromMatch(match,id),null);
+for(const replay_url of ['https://example.com/570/12345_456.dem.bz2','https://replay123.valve.net/570/98765_456.dem.bz2','https://replay123.valve.net/570/12345_456.dem.bz2?x=1','http://user@replay123.valve.net/570/12345_456.dem.bz2'])assert.throws(()=>locatorFromMatch({...match,replay_url},id));
+assert.throws(()=>locatorFromMatch({...good,game_mode:22},id));
+const json=x=>new Response(JSON.stringify(x));let gets=0,posts=0;
+const fetchImpl=async(url,opts)=>{if(opts.method==='POST'){posts++;assert.equal(url,'https://api.opendota.com/api/request/12345');return json({job:{jobId:'1'}})}gets++;return json(match)};
+assert.equal((await probe(id,account,{fetchImpl})).status,'locator-unavailable');assert.equal(posts,0);
+assert.equal((await probe(id,account,{request:true,fetchImpl,pause:async()=>{}})).status,'locator-not-yet-available');assert.equal(posts,1);assert.equal(gets,6);
+await assert.rejects(()=>probe(id,'999',{fetchImpl,request:true}),/public-account-not-found/);assert.equal(posts,1);
+await assert.rejects(()=>fetchPublicMetadata(good,id,{fetchImpl:async()=>new Response('wrong')}),/unknown-metadata-compression/);
+console.log('Public metadata probe: locator, account and request bounds passed (no live network).');

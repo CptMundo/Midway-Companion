@@ -55,11 +55,40 @@ function decodeResult(meta,details,footer,accountId){
  if(![0,1].includes(table.won_game))fail('Unknown event outcome');
  const start=required(match,4);if(!(start instanceof Uint8Array)||start.length!==4)fail('Match start time missing');
  const date=new Date(new DataView(start.buffer,start.byteOffset,4).getUint32(0,true)*1000).toISOString();
+ return {matchId:mid,date,hero,heroId:int(player,3),itemIds:[4,5,6,7,8,9].map(k=>int(player,k)).filter(x=>x!==null&&x>0),source:'midway-replay',classification:'dark-carnival-metadata',resultBasis:'event won_game',...eventScorecard(table,p)};
+}
+function eventScorecard(table,p){
  const items=arr(p.item_list).map(x=>({id:String(x.name),level:safe(x.level),slot:Number.isInteger(x.slot)?x.slot:null,souvenir:x.souvenir===1,augments:arr(x.affix_list).map(a=>({id:String(a.name),level:safe(a.level),bonusPct:safe(a.bonus_pct)}))}));
  const killParts=[p.creep_kills,p.captain_kills,p.elite_kills];
  const difficulty=safe(table.ascension_level);
  const stats={damage:safe(p.hero_damage),healing:safe(p.healing),bossDamage:safe(p.boss_damage),damageTaken:safe(p.damage_taken),goldEarned:safe(p.gold_earned),kills:killParts.every(x=>safe(x)!==null)?killParts.reduce((a,b)=>a+b,0):null,deaths:safe(p.deaths),roundsPlayed:safe(table.rounds_played),ticketsEarned:safe(p.tickets_earned),blessingPoints:safe(p.active_blessing_points)};
- return {matchId:mid,date,hero,heroId:int(player,3),result:table.won_game===1?'win':'loss',duration,deaths:stats.deaths,itemIds:[4,5,6,7,8,9].map(k=>int(player,k)).filter(x=>x!==null&&x>0),difficulty:difficulty===null?null:difficulty+1,ascensionLevel:difficulty,source:'midway-replay',classification:'dark-carnival-metadata',resultBasis:'event won_game',stats,items,souvenirs:items.filter(x=>x.souvenir).map(x=>x.id),augments:items.flatMap(x=>x.augments),abilities:arr(p.ability_list).map(a=>({id:String(a.name),level:safe(a.level)})),rounds:arr(table.round_list).map(r=>({round:safe(r.round),encounter:String(r.encounter_name),stars:Number.isInteger(r.stars_earned)?r.stars_earned:null,maxStars:safe(r.max_stars),gold:safe(r.gold_earned)})),reachedAghanim:table.reached_aghanim===1,firstFormVictory:table.first_form_victory===1};
+ return {result:table.won_game===1?'win':'loss',duration:safe(table.game_time),deaths:stats.deaths,difficulty:difficulty===null?null:difficulty+1,ascensionLevel:difficulty,stats,items,souvenirs:items.filter(x=>x.souvenir).map(x=>x.id),augments:items.flatMap(x=>x.augments),abilities:arr(p.ability_list).map(a=>({id:String(a.name),level:safe(a.level)})),rounds:arr(table.round_list).map(r=>({round:safe(r.round),encounter:String(r.encounter_name),stars:Number.isInteger(r.stars_earned)?r.stars_earned:null,maxStars:safe(r.max_stars),gold:safe(r.gold_earned)})),reachedAghanim:table.reached_aghanim===1,firstFormVictory:table.first_form_victory===1};
+}
+// Standalone public CDOTAMatchMetadataFile. No private_metadata access.
+function parsePublicMetadata(bytes,match,accountId){
+ const b=bytes instanceof Uint8Array?bytes:new Uint8Array(bytes);
+ if(!b.length||b.length>16*1024*1024)fail('Invalid public metadata size');
+ const id=account(accountId),mid=String(match?.match_id??'');
+ if(!/^\d{1,20}$/.test(mid)||match.game_mode!==19||match.lobby_type!==12||!Array.isArray(match.players)||match.players.length!==4)fail('Not a supported Midway match');
+ const md=pb(b);if(String(required(md,2))!==mid)fail('Metadata match ID does not agree');
+ const slots=match.players.map(p=>p.player_slot);
+ if(slots.some(s=>!Number.isInteger(s)||s<0||s>3)||new Set(slots).size!==4)fail('Unsupported event player slots');
+ const candidates=match.players.filter(p=>String(p.account_id)===id);
+ if(candidates.length!==1)fail('Public account not uniquely identified');
+ const player=candidates[0],hero=heroes[player.hero_id];
+ if(!hero)fail('Unsupported hero ID');
+ const publicData=pb(required(md,3));
+ const table=vbkv(required(publicData,5)).dark_carnival_event_metadata;
+ if(table?.event_name!=='dark_carnival')fail('Public metadata does not contain Midway results');
+ const row=table.player_list?.[String(player.player_slot)];
+ if(!row||!Object.hasOwn(row,'deaths'))fail('Player result missing');
+ if(safe(player.deaths)!==null&&player.deaths!==row.deaths)fail('Player slot verification failed');
+ const duration=safe(table.game_time);
+ if(duration===null||safe(match.duration)===null||duration!==match.duration)fail('Event and match duration differ');
+ if(![0,1].includes(table.won_game))fail('Unknown event outcome');
+ if(safe(match.start_time)===null||match.start_time<1)fail('Match start time missing');
+ return {matchId:mid,date:new Date(match.start_time*1000).toISOString(),hero,heroId:player.hero_id,source:'midway-public-metadata',classification:'dark-carnival-metadata',resultBasis:'event won_game',...eventScorecard(table,row)};
+
 }
 async function parse(bytes,accountId,onProgress=()=>{}){
  const b=bytes instanceof Uint8Array?bytes:new Uint8Array(bytes);if(b.length<16||b.length>256*1024*1024||utf.decode(b.subarray(0,8))!=='PBDEMS2\0')fail('Expected a Source 2 .dem file (extract .bz2 first; max 256 MB)');
@@ -76,5 +105,5 @@ async function parse(bytes,accountId,onProgress=()=>{}){
  const run=decodeResult(meta,details,footer,accountId);onProgress(100);
  return {schema:'midway-steam-runs-v1',accountId:account(accountId),checkedAt:new Date().toISOString(),runs:[run],warnings:[],coverage:'confirmed single replay; no automatic history discovery'};
 }
-root.MidwayReplay={parse};
+root.MidwayReplay={parse,parsePublicMetadata};
 })(typeof globalThis!=='undefined'?globalThis:this);
