@@ -33,8 +33,10 @@ class SteamRequestError extends Error{
  constructor(stage,reason){super('Steam '+stage+': '+reason);this.name='SteamRequestError';this.stage=stage;this.reason=reason;}
 }
 export function safeSteamError(e){return e instanceof SteamRequestError?{stage:e.stage,reason:e.reason}:null;}
+export const MAX_DETAIL_BATCH=10;
+const DETAIL_BUDGET_MS=25000;
 export function validateDetailRequests(rows){
- if(!Array.isArray(rows)||rows.length<1||rows.length>4)throw Error('Invalid detail batch');
+ if(!Array.isArray(rows)||rows.length<1||rows.length>MAX_DETAIL_BATCH)throw Error('Invalid detail batch');
  const seen=new Set();
  return rows.map(r=>{
   if(!r||typeof r.matchId!=='string'||typeof r.sequence!=='string'||!matchId(r.matchId)||!matchId(r.sequence)||seen.has(r.matchId))throw Error('Invalid detail record');
@@ -46,11 +48,11 @@ export async function syncSteam({account,apiKey,cursor=null,known=[],details=nul
  if(cursor!==null&&!matchId(cursor))throw Error('Invalid history cursor.');
  const request=fetchImpl??((url,options)=>globalThis.fetch(url,options));
  const seen=new Set(known.map(String));const warnings=[];let calls=0;
- async function api(method,params){
+ async function api(method,params,timeoutMs=15000){
   const stage=method==='GetMatchHistory'?'history':'sequence';
   const url=new URL('https://api.steampowered.com/IDOTA2Match_570/'+method+'/v1/');
   url.searchParams.set('key',apiKey);for(const [k,v] of Object.entries(params))url.searchParams.set(k,String(v));
-  let r;calls++;const signal=AbortSignal.timeout(15000);
+  let r;calls++;const signal=AbortSignal.timeout(timeoutMs);
   // Workers with older compatibility dates reject redirect:'error' before I/O.
   // Manual redirects are never followed, including on Node; do not expose the Location.
   try{r=await request(url.toString(),{signal,redirect:'manual'});}catch(e){
@@ -67,18 +69,20 @@ export async function syncSteam({account,apiKey,cursor=null,known=[],details=nul
  // Explicit backfill: validate each exact match/sequence and player before returning it.
  // No global sequence scan or arbitrary upstream URL; at most four lookups per request.
  if(details!==null){
-  const batch=validateDetailRequests(details),runs=[],attempted=[];let inspected=0;
-  for(const target of batch.slice(0,Math.min(4,maxLookups))){
+  const batch=validateDetailRequests(details),runs=[],attempted=[];let inspected=0,retryable=null;
+  const deadline=Date.now()+DETAIL_BUDGET_MS;
+  for(const target of batch.slice(0,Math.min(MAX_DETAIL_BATCH,maxLookups))){
+   const budget=deadline-Date.now();if(budget<1000)break;
    inspected++;attempted.push(target.matchId);
    try{
-    const result=await api('GetMatchHistoryBySequenceNum',{start_at_match_seq_num:target.sequence,matches_requested:1});
+    const result=await api('GetMatchHistoryBySequenceNum',{start_at_match_seq_num:target.sequence,matches_requested:1},Math.min(8000,budget));
     const exact=(Array.isArray(result.matches)?result.matches:[]).find(m=>id(m.match_id)===target.matchId&&id(m.match_seq_num)===target.sequence);
     const normalized=exact&&normalizeMatch(exact,account);
     if(normalized)runs.push(normalized);
     else warnings.push('Exact event detail unavailable for '+target.matchId);
-   }catch(e){warnings.push('Detail lookup failed ('+(safeSteamError(e)?.reason||'unexpected-error')+'); existing records retained.');break;}
+   }catch(e){const reason=safeSteamError(e)?.reason||'unexpected-error';retryable=target.matchId;warnings.push('Detail lookup failed ('+reason+'); existing records retained.');break;}
   }
-  return {schema:'midway-steam-runs-v1',mode:'details',accountId:account,checkedAt:new Date().toISOString(),runs,attempted,inspected,enriched:runs.length,calls,warnings,coverage:'partial; sequence details only'};
+  return {schema:'midway-steam-runs-v1',mode:'details',accountId:account,checkedAt:new Date().toISOString(),runs,attempted,retryable,maxDetailBatch:MAX_DETAIL_BATCH,inspected,enriched:runs.length,calls,warnings,coverage:'partial; sequence details only'};
  }
  const history=await api('GetMatchHistory',{account_id:account,game_mode:19,matches_requested:100,...(cursor?{start_at_match_id:cursor}:{})});
  if(!Array.isArray(history.matches))throw new SteamRequestError('history','missing-matches');
@@ -106,5 +110,5 @@ export async function syncSteam({account,apiKey,cursor=null,known=[],details=nul
   runs.push(run);seen.add(mid);
  }
  const nextCursor=!cutoff&&last&&Number(history.results_remaining)>0&&BigInt(last)>1n?(BigInt(last)-1n).toString():null;
- return {schema:'midway-steam-runs-v1',accountId:account,checkedAt:new Date().toISOString(),runs,nextCursor,discovered:candidates.length,eligible,enriched,inspected,calls,warnings,coverage:'partial; event candidates filtered by date, lobby, four players and account; basic records may lack details'};
+ return {schema:'midway-steam-runs-v1',accountId:account,checkedAt:new Date().toISOString(),runs,nextCursor,maxDetailBatch:MAX_DETAIL_BATCH,discovered:candidates.length,eligible,enriched,inspected,calls,warnings,coverage:'partial; event candidates filtered by date, lobby, four players and account; basic records may lack details'};
 }

@@ -29,7 +29,7 @@ export async function handle(request,env,provider=syncSteam){
  try{
   const checks=await Promise.all([env.SYNC_LIMITER.limit({key:'ip:'+ip}),env.SYNC_LIMITER.limit({key:'account:'+body.account}),env.GLOBAL_LIMITER.limit({key:'all'})]);
   if(checks.some(x=>!x.success))return send(429,{error:'Too many sync requests. Try again later.'});
-  const result=await provider({account:body.account,apiKey:env.STEAM_API_KEY,cursor:body.cursor??null,known:body.known??[],details:body.details??null,maxLookups:4});
+  const result=await provider({account:body.account,apiKey:env.STEAM_API_KEY,cursor:body.cursor??null,known:body.known??[],details:body.details??null,maxLookups:body.details!=null?10:4});
   return send(200,result);
  }catch(e){const detail=safeSteamError(e);return send(502,{error:detail?'Steam '+detail.stage+' request failed ('+detail.reason+').':'History service request failed.',...(detail||{})})}
 }
