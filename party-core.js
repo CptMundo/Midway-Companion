@@ -81,5 +81,22 @@ function versus(matches,players){
  }
  return {matches:rows.length,metrics};
 }
-root.MidwayPartyCore={snapshot,summary,sharedMatches,buildUsage,teamOptions,frequentTeammates,versus};
+// Rank by measured average, using only cached runs with at least two roster members.
+function leaderboard(matches,players,min=3){
+ const allowed=new Set(players),seen=new Set(),values=new Map(players.map(p=>[p,{runs:0,metrics:Object.fromEntries(metricKeys.map(k=>[k,[]]))}]));
+ for(const m of matches||[]){
+  if(!id(m?.matchId)||seen.has(m.matchId)||!Array.isArray(m.scores))continue;
+  const unique=new Map();for(const s of m.scores)if(allowed.has(s?.account)&&!unique.has(s.account))unique.set(s.account,s);
+  if(unique.size<2)continue;seen.add(m.matchId);
+  for(const [p,s] of unique){const a=values.get(p);a.runs++;for(const k of metricKeys)if(finite(s.stats?.[k]))a.metrics[k].push(s.stats[k]);}
+ }
+ const metrics={};
+ for(const k of metricKeys){
+  const eligible=[],unranked=[];for(const [account,p] of values){const v=p.metrics[k],total=v.reduce((a,b)=>a+b,0),r={account,count:v.length,average:v.length?total/v.length:null,best:v.length?Math.max(...v):null,total:v.length?total:null};(v.length>=min?eligible:unranked).push(r);}
+  eligible.sort((a,b)=>b.average-a.average||a.account.localeCompare(b.account));let rank=0;for(let i=0;i<eligible.length;i++){if(i===0||eligible[i].average!==eligible[i-1].average)rank=i+1;eligible[i].rank=rank;}
+  metrics[k]={ranked:eligible,unranked};
+ }
+ return {matches:seen.size,players:[...values].map(([account,v])=>({account,runs:v.runs})),metrics};
+}
+root.MidwayPartyCore={snapshot,summary,sharedMatches,buildUsage,teamOptions,frequentTeammates,versus,leaderboard};
 })(globalThis);
