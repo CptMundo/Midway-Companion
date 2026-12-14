@@ -51,6 +51,7 @@ try{
  assert.ok(await page.locator('#runOverview .run-workspace-kpi').first().isVisible());
  assert.equal(await page.locator('[data-run-view="shopping"]').getAttribute('aria-pressed'),'true');
  assert.ok(await page.locator('#plan .run-recipe').first().isVisible());
+ await page.locator('#finish').click();assert.ok(await page.locator('#finishDialog').isVisible());assert.equal(await page.locator('#privateFinishDialog').isVisible(),false);await page.locator('#cancel').click();
  const runBefore=await page.evaluate(()=>JSON.parse(localStorage.getItem('midway-run-planner-v1')));
  await page.locator('[data-run-view="augments"]').click();assert.ok(await page.locator('#runAugChoice').isVisible());assert.equal(await page.locator('#runShopping').isVisible(),false);
  await page.locator('[data-run-view="souvenirs"]').click();assert.ok(await page.locator('#v17RunPicker').isVisible());assert.equal(await page.locator('#runAugments').isVisible(),false);
@@ -434,7 +435,7 @@ try{
  assert.ok(await page.locator('.peer-section + .party-leaderboard').count());
  assert.equal(await page.locator('.party-member-chip small').count(),0);
  assert.equal(await page.locator('.party-member-chip').count(),2);
- assert.ok((await page.locator('.party-ranking-coverage').textContent()).includes('3 shared runs'));
+ assert.equal(await page.locator('.party-ranking-coverage').isVisible(),false);
  assert.ok(await page.locator('#partyRankLoad').isDisabled());
  assert.equal(await page.locator('#navPlanner + #navParty').count(),1);
  assert.equal(await page.locator('#navParty').textContent(),'Friends Scoreboard');
