@@ -243,3 +243,5 @@ button:focus-visible,summary:focus-visible,select:focus-visible,input:focus-visi
 .beta-augment .aug-rarity:focus-visible{outline:2px solid #c7b0ff;outline-offset:2px}
 .beta-augment .toolbar{padding-top:2px}
 .beta-augment [data-aug-add]{width:100%}
+
+.pt-metadata-status{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}.pt-metadata-status button{font-size:12px;padding:5px 10px}.pt-metadata-status small{color:var(--muted)}

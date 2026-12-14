@@ -1,0 +1,45 @@
+// Experimental public Midway scorecards. HTTP CDN data is explicitly provisional.
+import {Readable,Writable} from 'node:stream';
+import {pipeline} from 'node:stream/promises';
+import * as zlib from 'node:zlib';
+import unbzip from 'unbzip2-stream';
+import '../replay-parser.js';
+const MAX=4*1024*1024, API='https://api.opendota.com/api';
+export const validMetadataId=s=>typeof s==='string'&&/^[1-9]\d{0,15}$/.test(s)&&Number.isSafeInteger(Number(s));
+const publicId=s=>Number.isInteger(s)&&s>0&&s<4294967295;
+const fail=s=>{throw Error(s)};
+async function collect(stream,signal,decoder){const chunks=[];let size=0;const sink=new Writable({write(c,e,cb){size+=c.length;if(size>MAX)return cb(Error('size-limit'));chunks.push(Buffer.from(c));cb()}});if(decoder)await pipeline(stream,decoder,sink,{signal});else await pipeline(stream,sink,{signal});return Buffer.concat(chunks,size)}
+async function readResponse(r,signal){if(!r.body)fail('empty-response');if(Number(r.headers.get('content-length'))>MAX){await r.body.cancel();fail('size-limit')}return collect(Readable.fromWeb(r.body),signal)}
+export async function decodeMetadata(packed,signal=AbortSignal.timeout(8000)){if(packed.length>MAX)fail('size-limit');let decoder;if(packed.subarray(0,3).toString()==='BZh')decoder=unbzip();else if(packed.subarray(0,4).equals(Buffer.from([0x28,0xb5,0x2f,0xfd]))){if(typeof zlib.createZstdDecompress!=='function')fail('zstd-unavailable');decoder=zlib.createZstdDecompress({params:{[zlib.constants.ZSTD_d_windowLogMax]:23}})}else fail('unknown-compression');return collect(Readable.from([packed]),signal,decoder)}
+export function metadataLocator(match,id){if(!validMetadataId(id)||String(match?.match_id)!==id||match.game_mode!==19||match.lobby_type!==12||!Array.isArray(match.players)||match.players.length!==4)fail('match-identity-or-mode');if(!match.replay_url)return null;const u=new URL(match.replay_url),m=u.pathname.match(/^\/570\/([1-9]\d{0,15})_([1-9]\d{0,9})\.dem\.bz2$/);if(!['http:','https:'].includes(u.protocol)||!/^replay[1-9]\d{0,3}\.(valve\.net|dota2\.com\.cn)$/.test(u.hostname)||!m||m[1]!==id||Number(m[2])>4294967295||u.username||u.password||u.port||u.search||u.hash)fail('invalid-locator');return u.protocol+'//'+u.hostname+'/570/'+id+'_'+m[2]+'.meta.bz2'}
+const cacheRequest=(base,path)=>new Request(new URL('/__midway_metadata_beta/v1/'+path,base),{method:'GET'});
+async function cached(cache,key){try{const r=await cache?.match(key);return r?await r.json():null}catch{return null}}
+async function put(cache,key,value,ttl){try{await cache?.put(key,new Response(JSON.stringify(value),{headers:{'Content-Type':'application/json','Cache-Control':'public, max-age='+ttl}}));return !!cache}catch{return false}}
+async function jsonFetch(url,opts,fetchImpl,signal){const r=await fetchImpl(url,{...opts,redirect:'error',signal});if(!r.ok){if(r.status===429)fail('upstream-rate-limit');fail('upstream-http-'+r.status)}return JSON.parse((await readResponse(r,signal)).toString())}
+export async function getMetadata({account,matchId,base,cache=globalThis.caches?.default,fetchImpl=fetch,parse=globalThis.MidwayReplay.parsePublicMetadata}){
+ if(!validMetadataId(matchId)||!/^[1-9]\d{0,9}$/.test(account)||!publicId(Number(account)))fail('invalid-request');
+ const key=cacheRequest(base,'score/'+matchId+'/'+account),queued=cacheRequest(base,'request/'+matchId);
+ const hit=await cached(cache,key);
+ if(hit?.status==='decoded'&&hit.run?.matchId===matchId&&hit.run.source==='midway-public-metadata')return {...hit,cached:true};
+ const signal=AbortSignal.timeout(24000);
+ const match=await jsonFetch(API+'/matches/'+matchId+'?meta=true',{},fetchImpl,signal),url=metadataLocator(match,matchId);
+ if(match.players.filter(p=>String(p.account_id)===account).length!==1)return {status:'public-account-unavailable'};
+ if(!url){
+  // Best-effort per-location deduplication, not an atomic or worldwide quota.
+  if(await cached(cache,queued))return {status:'locator-pending'};
+  if(!await put(cache,queued,{pending:true},600))return {status:'locator-unavailable'};
+  const job=await jsonFetch(API+'/request/'+matchId,{method:'POST'},fetchImpl,signal);
+  if(!job?.job?.jobId)fail('parse-job-not-returned');
+  return {status:'locator-requested'};
+ }
+ // The provider's original HTTP URL is allowed ONLY for this public file, never credentials or private metadata.
+ const r=await fetchImpl(url,{redirect:'error',signal});if(!r.ok){if([403,404,410].includes(r.status))return {status:'metadata-unavailable'};fail('metadata-http-'+r.status)}
+ const bytes=await decodeMetadata(await readResponse(r,signal),signal);
+ const run=parse(bytes,match,account);
+ if(run.matchId!==matchId||run.source!=='midway-public-metadata')fail('decoded-identity-mismatch');
+ const self=match.players.find(p=>String(p.account_id)===account);
+ const itemIds=Array.from({length:6},(_,i)=>self['item_'+i]).filter(x=>Number.isSafeInteger(x)&&x>0);
+ const out={status:'decoded',run:{...run,itemIds,metadataTransport:new URL(url).protocol==='http:'?'http':'https',metadataIntegrity:'provisional',metadataVersion:1}};
+ if(JSON.stringify(out).length>512000)fail('scorecard-too-large');
+ await put(cache,key,out,3600);return out;
+}

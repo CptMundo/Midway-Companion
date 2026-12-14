@@ -369,6 +369,18 @@ try{
  assert.equal(recovered.runs.length,3);assert.equal(recovered.peerRecoveryAttempted.length,3);assert.ok(recovered.runs.every(r=>r.result==='win'&&r.teammates[0].id==='87654'));
  await recover.locator('#navParty').click();assert.equal(await recover.locator('.peer-card').count(),1);assert.ok((await recover.locator('.peer-card').textContent()).includes('87654'));
  await recover.close();
+ // Advanced metadata beta: consent, queue, provisional values, replay precedence and preservation.
+ const meta=await browser.newPage({viewport:{width:1440,height:900}});const metaErrors=[];meta.on('pageerror',e=>metaErrors.push(e.message));
+ await meta.route('**/*',route=>route.request().url().startsWith(url)||route.request().url().startsWith('data:')?route.continue():route.abort());
+ await meta.goto(url,{waitUntil:'domcontentloaded'});
+ const metaRows=[{...basic('901','1901'),source:'steam-sequence',classification:'event-19-lobby-12-four-player',result:'win',duration:900,deaths:2,teammates:[{id:'87654',hero:'Lina'}]},tracked('902','Lina','win',700,3,'2026-12-09T12:00:00Z')];
+ await meta.evaluate(runs=>localStorage.setItem('midway-steam-tracker-v1',JSON.stringify({account:'67893',profiles:{'67893':{runs,syncEnabled:true,fullSyncEnabled:true,metadataBeta:true,maxDetailBatch:10,lastSync:new Date().toISOString()}}})),metaRows);
+ await meta.reload({waitUntil:'domcontentloaded'});await meta.clock.install();const metaCalls=[];
+ await meta.route(configuredEndpoint,async route=>{const req=route.request().postDataJSON();metaCalls.push(req);assert.equal(req.metadataMatch,'901');const run={...metaRows[0],source:'midway-public-metadata',classification:'dark-carnival-metadata',metadataIntegrity:'provisional',metadataTransport:'http',stats:{damage:344,healing:87},difficulty:2,items:[],souvenirs:[],augments:[],rounds:[]};await route.fulfill({status:200,contentType:'application/json',headers:{'Access-Control-Allow-Origin':'*'},body:JSON.stringify({status:'decoded',accountId:'67893',matchId:'901',run})})});
+ meta.once('dialog',d=>d.accept());await meta.locator('#ptMetadataToggle').click();
+ await meta.waitForFunction(()=>document.querySelector('#ptMetadataCoverage')?.textContent.includes('2/2'));
+ assert.equal(metaCalls.length,1);const metaSaved=await meta.evaluate(()=>JSON.parse(localStorage.getItem('midway-steam-tracker-v1')).profiles['67893']);assert.equal(metaSaved.runs.find(r=>r.matchId==='901').stats.healing,87);assert.equal(metaSaved.runs.find(r=>r.matchId==='902').source,'midway-replay');assert.equal(metaSaved.runs.find(r=>r.matchId==='901').sequence,'1901');assert.equal(metaSaved.runs.find(r=>r.matchId==='901').teammates.length,1);
+ await meta.locator('[data-pt-match="901"] > summary').click();assert.ok((await meta.locator('[data-pt-match="901"] .pt-run-detail').textContent()).includes('HTTP'));assert.ok((await meta.locator('[data-pt-match="901"] .pt-run-detail').textContent()).includes('344'));assert.deepEqual(metaErrors,[]);await meta.close();
  // Party import is separate from the existing player's local history.
  await page.evaluate(()=>{const k='midway-steam-tracker-v1',s=JSON.parse(localStorage.getItem(k)),p=s.profiles[s.account];if(p.runs.length<3)throw Error('Need three fixture runs');p.runs.slice(0,3).forEach((r,i)=>{r.teammates=[{id:'98765',hero:'Axe'},...(i<2?[{id:'98766',hero:'Lina'}]:[])]});p.teammateProfiles={'98765':{name:'Frequent fixture',avatar:null,at:Date.now()},'98766':{name:'Rare fixture',avatar:null,at:Date.now()}};localStorage.setItem(k,JSON.stringify(s))});
  const beforeParty=await page.evaluate(()=>localStorage.getItem('midway-steam-tracker-v1'));
