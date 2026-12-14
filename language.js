@@ -15,6 +15,8 @@
   "＋ Abrir": "＋ Open",
   "+ Abrir": "+ Open",
   "Escolhe o herói": "Choose your hero",
+  "Escolhe um herói": "Choose a hero",
+  "Escolhe um herói para filtrar os Antiques.": "Choose a hero to filter Antiques.",
   "Ativa": "Active",
   "Passiva": "Passive",
   "✓ Histórico de partidas": "✓ From match history",

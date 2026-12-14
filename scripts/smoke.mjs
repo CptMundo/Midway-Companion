@@ -34,12 +34,14 @@ try{
  if(await page.locator('#heroDialog').evaluate(e=>e.open)) await page.locator('#poolSave').click();
  assert.equal(await page.locator('#manageHeroes').textContent(),'Manage heroes');
  assert.equal(await page.locator('#heroes .hero.on').count(),0);
- assert.equal(await page.locator('#catalog .item').count(),0);
- assert.ok(await page.locator('.planner-choose-hero').isVisible());
- assert.equal(await page.locator('#search').isDisabled(),true);
+ assert.equal(await page.locator('#catalog .item').count(),26);
+ assert.equal(await page.locator('#catalog [data-pin]:disabled').count(),26);
+ assert.equal(await page.locator('#search').isEnabled(),true);
  await page.locator('#heroes [data-hero="Legion Commander"]').click();
  assert.equal(await page.locator('#heroes .hero.on').count(),1);
  assert.ok(await page.locator('#catalog .item').count()>0);
+ assert.ok(await page.locator('#catalog .item').count()<26);
+ assert.equal(await page.locator('#catalog [data-pin]:disabled').count(),0);
  assert.equal(await page.locator('#catalog .item .stat-details').count(),0);
  assert.equal(await page.locator('#catalog .item .item-abilities').count(),await page.locator('#catalog .item').count());
  assert.ok(await page.locator('#catalog .effect-active').first().isVisible());
@@ -86,6 +88,10 @@ try{
  await page.waitForFunction(()=>document.querySelectorAll('[data-pt-delete]').length===2);
  assert.equal(await page.locator('.pt-kpi').nth(0).locator('b').textContent(),'2');
  assert.equal(await page.locator('#steamFilter option[value="unknown"]').count(),0);
+ assert.equal(await page.locator('#steamAccount').isVisible(),false);
+ assert.equal(await page.locator('#ptSaveAccount').textContent(),'Resync');
+ await page.locator('#ptChangeAccount').click();assert.ok(await page.locator('#steamAccount').isVisible());
+ await page.locator('#ptChangeAccount').click();assert.equal(await page.locator('#steamAccount').isVisible(),false);
  assert.ok(await page.evaluate(()=>JSON.parse(localStorage.getItem('midway-run-planner-v1')).unlocked.includes('Axe')));
  assert.ok(await page.evaluate(()=>JSON.parse(localStorage.getItem('midway-run-planner-v1')).unlocked.includes('Lina')));
  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('midway-run-planner-v1')).hero),'');
@@ -157,6 +163,8 @@ try{
  await page.waitForFunction(()=>document.querySelector('#ptDetailCount')?.textContent==='4/9');
  assert.ok(await page.locator('#ptCalendar').isVisible());
  assert.ok((await page.locator('[data-pt-day="2026-12-08"]').textContent()).includes('5'));
+ const rowSizes=await page.locator('#ptMatchHistory .pt-run').evaluateAll(els=>els.map(el=>el.getBoundingClientRect().height));
+ assert.ok(rowSizes.every(h=>h>=56));
  await page.locator('#ptAdvanced summary').click();
  assert.ok((await page.locator('.pt-kpi').nth(3).textContent()).includes('4/9 runs measured'));
  await page.unroute(configuredEndpoint);
@@ -205,6 +213,9 @@ try{
   assert.equal(saved.find(r=>r.matchId==='201').source,'steam-sequence');
   assert.ok(!saved.some(r=>r.matchId==='999'));
  }finally{await fs.rm(folder,{recursive:true,force:true});}
+ await page.locator('#navLibrary summary').click();await page.locator('[data-v16-page=augments]').click();
+ assert.ok(await page.locator('.beta-augment .skill-art[data-skill-id]').count()>=36);
+ assert.equal(await page.locator('.beta-augment').first().locator('[data-skill-id]').first().getAttribute('data-skill-id'),'hoodwink_acorn_shot');
  assert.deepEqual(errors,[]);
  // One consent starts refresh, older pages, then enrichment without further clicks.
  const one=await browser.newPage({viewport:{width:1440,height:900}});
