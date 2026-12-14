@@ -6,6 +6,8 @@ assert.throws(()=>accountId('https://steamcommunity.com/id/name'));
 const match={match_id:999,match_seq_num:1001,game_mode:19,lobby_type:12,start_time:EVENT_START+1,duration:2400,radiant_win:true,players:[{account_id:123,hero_id:104,player_slot:0,deaths:2,item_0:30},{account_id:124,hero_id:2},{account_id:125,hero_id:25},{account_id:126,hero_id:35}]};
 assert.equal(normalizeMatch(match,'123').result,'win');
 assert.equal(normalizeMatch(match,'123').difficulty,null);
+assert.deepEqual(normalizeMatch(match,'123').teammates.map(x=>x.id),['124','125','126']);
+assert.equal(normalizeMatch({...match,players:[match.players[0],{account_id:0,hero_id:2},{account_id:4294967295,hero_id:25},match.players[3]]},'123').teammates.length,1);
 assert.deepEqual(normalizeMatch(match,'123').teamHeroes,['Legion Commander','Axe','Lina','Sniper']);
 assert.equal(normalizeMatch({...match,game_mode:22},'123'),null);
 assert.equal(normalizeMatch(match,'777'),null);
@@ -16,7 +18,7 @@ assert.equal(synced.runs.length,1);assert.equal(synced.runs[0].matchId,'999');
 const knownRefresh=await syncSteam({account:'123',apiKey:'fixture-key-not-real',known:['999'],fetchImpl:fixture});
 assert.equal(knownRefresh.runs.length,0);
 assert.equal(knownRefresh.calls,1);
-assert.deepEqual(knownRefresh.teamUpdates,[{matchId:'999',hero:'Legion Commander',teamHeroes:['Legion Commander','Axe','Lina','Sniper']}]);
+assert.deepEqual(knownRefresh.teamUpdates,[{matchId:'999',hero:'Legion Commander',teamHeroes:['Legion Commander','Axe','Lina','Sniper'],teammates:[{id:'124',hero:'Axe'},{id:'125',hero:'Lina'},{id:'126',hero:'Sniper'}]}]);
 assert.equal((await syncSteam({account:'123',apiKey:'fixture-key-not-real',fetchImpl:async()=>({ok:true,json:async()=>({result:{status:1,matches:[]}})})})).warnings.length,1);
 console.log('Steam tracker fixture tests passed. Live API discovery not tested.');
 
