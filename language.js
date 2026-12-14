@@ -46,6 +46,10 @@
   "Fechar optimizer": "Close optimizer",
   "Marca as ofertas atuais para receber uma recomendação.": "Add your current shop offers for a recommendation.",
   "Gold em falta": "Gold remaining",
+  "Clica num item para marcar ou desfazer. Os preços são valores base, sem descontos ou augments. Clica no componente montado para marcar toda a receita.": "Click an item to mark or undo a purchase. Prices are base values, excluding discounts and augments. Mark a crafted component to complete its recipe.",
+  "A coleção só é atualizada quando confirmares os resultados.": "Your collection updates only when you confirm the results.",
+  "Seleciona os Antiques no catálogo.": "Select Antiques from the catalog.",
+  "Carrega em Iniciar run para minimizar o catálogo e mostrar o guia de compras.": "Select Start run to collapse the catalog and show the shopping guide.",
   "Compras": "Purchases",
   "Antiques construídos": "Antiques built",
   "objetivos": "targets",
@@ -150,7 +154,7 @@
  const memo=new WeakMap(),attrs=new WeakMap();
  function translate(v){
   const key=v.trim();let en=map.get(key);
-  if(!en){en=key.replace(/^(\d+) selecionados?$/,'$1 selected').replace(/^(\d+ \/ \d+) heróis selecionados$/,'$1 heroes selected').replace(/^(\d+) novos$/,'$1 new').replace(/^(\d+) souvenirs registados$/,'$1 souvenirs recorded');}
+  if(!en){en=key.replace(/^(\d+) selecionados?$/,'$1 selected').replace(/^(\d+ \/ \d+) heróis selecionados$/,'$1 heroes selected').replace(/^(\d+) novos$/,'$1 new').replace(/^(\d+) souvenirs registados$/,'$1 souvenirs recorded').replace(/^(\d+\/\d+) compras · (.+) total$/,'$1 purchases · $2 total').replace(/^(.+) g em falta$/,'$1 g remaining').replace(/^(.+) compras em falta$/,'$1 purchases remaining');}
   return v.replace(key,en);
  }
  function updateText(n){
