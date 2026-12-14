@@ -479,7 +479,18 @@ try{
  await overview.locator('#ptExpandHeroes').click();assert.equal(await overview.locator('#ptHeroStats tbody tr').count(),10);
  await overview.locator('#ptExpandHeroes').click();assert.equal(await overview.locator('#ptHeroStats tbody tr').count(),8);
  assert.equal(await overview.locator('#ptDifficultyOverview .pt-metric-card').count(),4);
+ const heroPanel=await overview.locator('#ptHeroStats').boundingBox(),perfPanel=await overview.locator('#ptPerformanceOverview').boundingBox();
+ assert.ok(Math.abs(heroPanel.y-perfPanel.y)<3&&perfPanel.x>heroPanel.x+heroPanel.width);
+ assert.ok(Math.abs(heroPanel.height-perfPanel.height)<3);
+ assert.equal(await overview.locator('#ptPerformanceOverview .pt-metric-card').count(),7);
+ const cards=overview.locator('#ptPerformanceOverview .pt-metric-card');
+ const first=await cards.nth(0).boundingBox(),second=await cards.nth(1).boundingBox(),third=await cards.nth(2).boundingBox(),last=await cards.nth(6).boundingBox();
+ assert.ok(Math.abs(first.y-second.y)<3&&second.x>first.x&&third.y>first.y);
+ assert.ok(last.width>first.width*1.8);
+ assert.equal(await cards.nth(0).locator('.pt-measured').textContent(),'10/10');
  await overview.setViewportSize({width:390,height:844});assert.ok(await overview.locator('#ptPerformanceOverview .pt-metric-card').first().isVisible());
+ const mobileHero=await overview.locator('#ptHeroStats').boundingBox(),mobilePerf=await overview.locator('#ptPerformanceOverview').boundingBox();
+ assert.ok(mobilePerf.y>=mobileHero.y+mobileHero.height&&Math.abs(mobileHero.x-mobilePerf.x)<3);
  assert.ok(await overview.locator('#ptPerformanceOverview').evaluate(e=>e.scrollWidth<=e.clientWidth+2));
  await overview.close();
  console.log('Browser smoke checks passed: EN/PT persistence, invalid backup preservation, valid backup recovery, mobile load.');
