@@ -81,3 +81,5 @@
 - Owner clarified intended group is at most 5–6 friends. Revised throughput recommendation for small group, retaining rate-limit protections; no application changes.
 
 - Owner approved small-group speed configuration. Opened PR #13: ten details per 32s with negotiated capability, bounded lookup budget and adaptive retry. Existing tab and production unchanged. CI pending; PR #12 tests passed but live GC proof remains unverified.
+
+- Product brainstorming: friend-group Party Hub, leaderboard, team builder, build analysis, progression, post-match analysis and gaming-oriented redesign. Proposals only; no new app code or merge. Preserve opt-in sharing and metric coverage.
