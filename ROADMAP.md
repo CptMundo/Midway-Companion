@@ -71,3 +71,5 @@
 ## Integration checkpoint
 - #12 and #13 merged; GitHub Pages deployment for #13 succeeded. Cloudflare production capability not yet verified.
 - #14 closed as superseded by #15, cleanly based on updated main with all combined tests. Final browser test is the remaining merge gate.
+
+- PR #15 merged after combined CI success. Next: hosted V20, Worker capability and friend snapshot verification; GC proof remains pending.
