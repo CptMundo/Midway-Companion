@@ -46,6 +46,7 @@ export async function handle(request,env,provider=syncSteam,profileProvider=look
   if(body.known!=null&&(!Array.isArray(body.known)||body.known.length>2000||!body.known.every(x=>typeof x==='string'&&/^\d{1,20}$/.test(x))))throw Error('Invalid match IDs');
   if(body.details!=null){body.details=validateDetailRequests(body.details);if(body.cursor!=null)throw Error('Conflicting request modes');}
   if(body.metadataMatch!=null&&(!validMetadataId(body.metadataMatch)||body.details!=null||body.cursor!=null||body.known!=null))throw Error('Invalid metadata request');
+  if(body.metadataMatches!=null&&(!isPrivate||!Array.isArray(body.metadataMatches)||body.metadataMatches.length<1||body.metadataMatches.length>3||!body.metadataMatches.every(validMetadataId)||new Set(body.metadataMatches).size!==body.metadataMatches.length||body.metadataMatch!=null||body.details!=null||body.cursor!=null||body.known!=null))throw Error('Invalid metadata batch');
  }catch{return send(400,{error:'Invalid player ID or request data'})}
  // Origin is not authentication. Rate limits are approximate and per Cloudflare location.
  const ip=request.headers.get('CF-Connecting-IP');if(!ip)return send(403,{error:'Untrusted connection'});
@@ -53,16 +54,23 @@ export async function handle(request,env,provider=syncSteam,profileProvider=look
   let grant=null;const run=request.headers.get('X-Midway-Run');
   if(isPrivate){grant=await privateRPC(env,'grant',{token:sessionToken(request),run,account:body.account});if(!grant.ok)return send(grant.code||403,{error:grant.reason||'Access denied'});}
   const metadataBeta=env.METADATA_BETA==='1'&&!!env.METADATA_LIMITER&&!!(env.FREE_METADATA||metadataProvider);
-  if(body.metadataMatch!=null&&!metadataBeta)return send(503,{error:'Metadata beta unavailable'});
+  const batch=body.metadataMatches!=null,metadata=body.metadataMatch!=null||batch;
+  if(metadata&&!metadataBeta)return send(503,{error:'Metadata beta unavailable'});
   // Separate budgets: metadata makes no Steam API calls. The shared global limit still applies.
   const paidFast=isPrivate&&grant?.metadataMode==='paid'&&!!env.PAID_METADATA_LIMITER;
-  const limiter=body.metadataMatch!=null?(paidFast?env.PAID_METADATA_LIMITER:env.METADATA_LIMITER):env.SYNC_LIMITER;
-  const checks=await Promise.all([limiter.limit({key:'ip:'+ip}),limiter.limit({key:'account:'+body.account}),env.GLOBAL_LIMITER.limit({key:'all'}),...(body.metadataMatch!=null?[limiter.limit({key:'all'})]:[])]);
-  if(checks.some(x=>!x.success))return send(429,{error:body.metadataMatch!=null?'Metadata request limit':'Too many sync requests. Try again later.'});
-  if(body.metadataMatch!=null){
-   try{const result=await (metadataProvider||((args)=>freeMetadataProvider(env,args)))({account:body.account,matchId:body.metadataMatch,base:request.url,session:grant?.session,run});return send(200,{...result,accountId:body.account,matchId:body.metadataMatch,...(grant?{privateSync:{used:grant.used,limit:grant.limit,metadataMode:grant.metadataMode,metadataIntervalMs:paidFast?6000:16000}}:{})});}catch(e){return send(e?.message==='upstream-rate-limit'?429:200,{accountId:body.account,matchId:body.metadataMatch,status:'metadata-unavailable',reason:/^(?:(?:opendota|locator|parse-request|valve-download|valve-body|decompress|scorecard)-(?:failed|type-error|timeout|size-limit|empty-response|unknown-compression|zstd-unavailable|match-identity-or-mode|invalid-locator|parse-job-not-returned|upstream-http-\d{3}|metadata-http-\d{3})|valve-http-\d{3}|upstream-rate-limit|parse-job-not-returned|decoded-identity-mismatch|scorecard-too-large|invalid-request|free-storage-unavailable)$/.test(e?.message||'')?e.message:'download-or-decode-failed'});}
+  if(batch&&!paidFast)return send(409,{error:'Turbo unavailable; reload the portal to use normal sync'});
+  const limiter=metadata?(paidFast?env.PAID_METADATA_LIMITER:env.METADATA_LIMITER):env.SYNC_LIMITER;
+  const checks=await Promise.all([limiter.limit({key:'ip:'+ip}),limiter.limit({key:'account:'+body.account}),env.GLOBAL_LIMITER.limit({key:'all'}),...(metadata?[limiter.limit({key:'all'})]:[])]);
+  if(checks.some(x=>!x.success))return send(429,{error:metadata?'Metadata request limit':'Too many sync requests. Try again later.'});
+  if(batch){
+   // A transport batch is bounded to three. Each score still reserves its own paid call atomically in the Durable Object.
+   const results=await Promise.all(body.metadataMatches.map(async matchId=>{try{const result=await (metadataProvider||((args)=>freeMetadataProvider(env,args)))({account:body.account,matchId,base:request.url,session:grant.session,run,requirePaid:true,turbo:true});return {...result,accountId:body.account,matchId}}catch{return {status:'metadata-unavailable',reason:'free-storage-unavailable',accountId:body.account,matchId}}}));
+   return send(200,{accountId:body.account,results,privateSync:{used:grant.used,limit:grant.limit,metadataMode:grant.metadataMode,metadataIntervalMs:6000,metadataBatchSize:3}});
   }
-  const result={...await provider({account:body.account,apiKey:env.STEAM_API_KEY,cursor:body.cursor??null,known:body.known??[],details:body.details??null,maxLookups:body.details!=null?10:4}),teammateRecovery:1,metadataBeta:metadataBeta?1:0,syncPace:2,...(grant?{privateSync:{used:grant.used,limit:grant.limit,metadataMode:grant.metadataMode,metadataIntervalMs:paidFast?6000:16000}}:{})};
+  if(body.metadataMatch!=null){
+   try{const result=await (metadataProvider||((args)=>freeMetadataProvider(env,args)))({account:body.account,matchId:body.metadataMatch,base:request.url,session:grant?.session,run});return send(200,{...result,accountId:body.account,matchId:body.metadataMatch,...(grant?{privateSync:{used:grant.used,limit:grant.limit,metadataMode:grant.metadataMode,metadataIntervalMs:paidFast?6000:16000,metadataBatchSize:paidFast?3:1}}:{})});}catch(e){return send(e?.message==='upstream-rate-limit'?429:200,{accountId:body.account,matchId:body.metadataMatch,status:'metadata-unavailable',reason:/^(?:(?:opendota|locator|parse-request|valve-download|valve-body|decompress|scorecard)-(?:failed|type-error|timeout|size-limit|empty-response|unknown-compression|zstd-unavailable|match-identity-or-mode|invalid-locator|parse-job-not-returned|upstream-http-\d{3}|metadata-http-\d{3})|valve-http-\d{3}|upstream-rate-limit|parse-job-not-returned|decoded-identity-mismatch|scorecard-too-large|invalid-request|free-storage-unavailable)$/.test(e?.message||'')?e.message:'download-or-decode-failed'});}
+  }
+  const result={...await provider({account:body.account,apiKey:env.STEAM_API_KEY,cursor:body.cursor??null,known:body.known??[],details:body.details??null,maxLookups:body.details!=null?10:4}),teammateRecovery:1,metadataBeta:metadataBeta?1:0,syncPace:2,...(grant?{privateSync:{used:grant.used,limit:grant.limit,metadataMode:grant.metadataMode,metadataIntervalMs:paidFast?6000:16000,metadataBatchSize:paidFast?3:1}}:{})};
   // Enrich only IDs the match provider actually returned. Never accept arbitrary profile lists.
   const ids=new Set();
   for(const run of [...(result.runs||[]),...(result.teamUpdates||[])])for(const peer of Array.isArray(run.teammates)?run.teammates:[])if(validPeerId(peer?.id)&&peer.id!==body.account)ids.add(peer.id);
