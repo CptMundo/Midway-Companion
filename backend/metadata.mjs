@@ -20,7 +20,7 @@ async function readResponse(r,signal){
  finally{signal.removeEventListener('abort',abort);try{await reader.cancel()}catch{}reader.releaseLock()}
 }
 // Stable, sanitized stage codes. Never return exception strings, upstream URLs or tokens.
-async function stage(name,fn){try{return await fn()}catch(e){const message=e?.message||'';if(message==='upstream-rate-limit')throw e;const safe=/^(size-limit|empty-response|unknown-compression|zstd-unavailable|match-identity-or-mode|invalid-locator|parse-job-not-returned|upstream-http-\d{3}|metadata-http-\d{3})$/.test(message)?message:e?.name==='TimeoutError'||e?.name==='AbortError'?'timeout':e?.name==='TypeError'?'type-error':'failed';throw Error(name+'-'+safe)}}
+async function stage(name,fn,diagnostic){try{return await fn()}catch(e){try{diagnostic?.(name,e)}catch{}const message=e?.message||'';if(message==='upstream-rate-limit')throw e;const safe=/^(size-limit|empty-response|unknown-compression|zstd-unavailable|match-identity-or-mode|invalid-locator|parse-job-not-returned|upstream-http-\d{3}|metadata-http-\d{3})$/.test(message)?message:e?.name==='TimeoutError'||e?.name==='AbortError'?'timeout':e?.name==='TypeError'?'type-error':'failed';throw Error(name+'-'+safe)}}
 // manual works on our Worker compatibility date. Non-2xx responses are rejected below;
 // redirects are never followed, including from a validated Valve host.
 async function download(url,fetchImpl,signal){
@@ -38,28 +38,28 @@ export function metadataLocator(match,id){if(!validMetadataId(id)||String(match?
 const cacheRequest=(base,path)=>new Request(new URL('/__midway_metadata_beta/v1/'+path,base),{method:'GET'});
 async function cached(cache,key){try{const r=await cache?.match(key);return r?await r.json():null}catch{return null}}
 async function put(cache,key,value,ttl){try{await cache?.put(key,new Response(JSON.stringify(value),{headers:{'Content-Type':'application/json','Cache-Control':'public, max-age='+ttl}}));return !!cache}catch{return false}}
-async function jsonFetch(url,opts,fetchImpl,signal){const r=await fetchImpl(url,{...opts,redirect:'manual',signal});if(!r.ok){if(r.status===429)fail('upstream-rate-limit');fail('upstream-http-'+r.status)}return JSON.parse((await readResponse(r,signal)).toString())}
-export async function getMetadata({account,matchId,base,cache=globalThis.caches?.default,fetchImpl=(url,options)=>globalThis.fetch(url,options),parse=globalThis.MidwayReplay.parsePublicMetadata}){
+async function jsonFetch(url,opts,fetchImpl,signal,diagnostic){const r=await fetchImpl(url,{...opts,redirect:'manual',signal});if(!r.ok){if(r.status===429)fail('upstream-rate-limit');fail('upstream-http-'+r.status)}try{return JSON.parse((await readResponse(r,signal)).toString())}catch(e){try{diagnostic?.('json-body',e)}catch{}throw e}}
+export async function getMetadata({account,matchId,base,cache=globalThis.caches?.default,fetchImpl=(url,options)=>globalThis.fetch(url,options),parse=globalThis.MidwayReplay.parsePublicMetadata,diagnostic}){
  if(!validMetadataId(matchId)||!/^[1-9]\d{0,9}$/.test(account)||!publicId(Number(account)))fail('invalid-request');
  const key=cacheRequest(base,'score/'+matchId+'/'+account),queued=cacheRequest(base,'request/'+matchId);
  const hit=await cached(cache,key);
  if(hit?.status==='decoded'&&hit.run?.matchId===matchId&&hit.run.source==='midway-public-metadata')return {...hit,cached:true};
  const signal=AbortSignal.timeout(24000);
- const match=await stage('opendota',()=>jsonFetch(API+'/matches/'+matchId+'?meta=true',{},fetchImpl,signal)),url=await stage('locator',()=>metadataLocator(match,matchId));
+ const match=await stage('opendota',()=>jsonFetch(API+'/matches/'+matchId+'?meta=true',{},fetchImpl,signal,diagnostic),diagnostic),url=await stage('locator',()=>metadataLocator(match,matchId),diagnostic);
  if(match.players.filter(p=>String(p.account_id)===account).length!==1)return {status:'public-account-unavailable'};
  if(!url){
   // Best-effort per-location deduplication, not an atomic or worldwide quota.
   if(await cached(cache,queued))return {status:'locator-pending'};
   if(!await put(cache,queued,{pending:true},600))return {status:'locator-unavailable'};
-  const job=await stage('parse-request',()=>jsonFetch(API+'/request/'+matchId,{method:'POST'},fetchImpl,signal));
+  const job=await stage('parse-request',()=>jsonFetch(API+'/request/'+matchId,{method:'POST'},fetchImpl,signal,diagnostic),diagnostic);
   if(!job?.job?.jobId)fail('parse-job-not-returned');
   return {status:'locator-requested'};
  }
  // The provider's original HTTP URL is allowed ONLY for this public file, never credentials or private metadata.
- const {r,url:downloadUrl}=await stage('valve-download',()=>download(url,fetchImpl,signal));if(!r.ok){if([403,404,410].includes(r.status))return {status:'metadata-unavailable',reason:'valve-http-'+r.status};fail('valve-http-'+r.status)}
- const packed=await stage('valve-body',()=>readResponse(r,signal));
- const bytes=await stage('decompress',()=>decodeMetadata(packed,signal));
- const run=await stage('scorecard',()=>parse(bytes,match,account));
+ const {r,url:downloadUrl}=await stage('valve-download',()=>download(url,fetchImpl,signal),diagnostic);if(!r.ok){if([403,404,410].includes(r.status))return {status:'metadata-unavailable',reason:'valve-http-'+r.status};fail('valve-http-'+r.status)}
+ const packed=await stage('valve-body',()=>readResponse(r,signal),diagnostic);
+ const bytes=await stage('decompress',()=>decodeMetadata(packed,signal),diagnostic);
+ const run=await stage('scorecard',()=>parse(bytes,match,account),diagnostic);
  if(run.matchId!==matchId||run.source!=='midway-public-metadata')fail('decoded-identity-mismatch');
  const self=match.players.find(p=>String(p.account_id)===account);
  const itemIds=Array.from({length:6},(_,i)=>self['item_'+i]).filter(x=>Number.isSafeInteger(x)&&x>0);

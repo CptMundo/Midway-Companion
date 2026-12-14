@@ -40,3 +40,14 @@ jobs:
       - run: npm install --no-save --no-package-lock playwright@1.57.0
       - run: npx playwright install --with-deps chromium
       - run: node scripts/smoke.mjs
+
+  worker-runtime:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --no-package-lock wrangler@4.173.1
+      - run: npx wrangler deploy scripts/metadata-runtime-entry.mjs --config backend/wrangler.toml --dry-run --outdir .runtime-test
+      - run: node scripts/metadata-runtime-test.mjs
