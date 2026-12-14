@@ -127,10 +127,7 @@ try{
  assert.equal(await page.locator('.pt-kpi').nth(3).locator('b').textContent(),'50.0%');
  assert.equal(await page.locator('#ptPerformanceOverview .pt-metric-card').count(),7);
  assert.equal(await page.locator('#ptDifficultyOverview .pt-metric-card').count(),2);
- assert.equal(await page.locator('#ptAdvancedBreakdown').evaluate(e=>e.open),false);
- await page.locator('#ptAdvancedBreakdown summary').click();assert.equal(await page.locator('#ptAdvancedBreakdown table').count(),2);
- assert.ok(await page.locator('#ptAdvancedBreakdown table').first().isVisible());
- await page.locator('#ptAdvancedBreakdown summary').click();
+ assert.equal(await page.locator('#ptAdvancedBreakdown').count(),0);
  await page.locator('[data-hero-sort="winRate"]').click();assert.ok((await page.locator('#ptHeroStats tbody tr').first().textContent()).includes('Axe'));
  await page.locator('[data-hero-sort="winRate"]').click();assert.ok((await page.locator('#ptHeroStats tbody tr').first().textContent()).includes('Lina'));
  assert.equal(await page.locator('[data-hero-sort="winRate"]').locator('..').getAttribute('aria-sort'),'ascending');
@@ -492,6 +489,35 @@ try{
  const mobileHero=await overview.locator('#ptHeroStats').boundingBox(),mobilePerf=await overview.locator('#ptPerformanceOverview').boundingBox();
  assert.ok(mobilePerf.y>=mobileHero.y+mobileHero.height&&Math.abs(mobileHero.x-mobilePerf.x)<3);
  assert.ok(await overview.locator('#ptPerformanceOverview').evaluate(e=>e.scrollWidth<=e.clientWidth+2));
+ // Import only exact catalog IDs from the active player's own scorecards. No additional API calls.
+ await overview.setViewportSize({width:1440,height:900});
+ await overview.evaluate(()=>{const k='midway-steam-tracker-v1',store=JSON.parse(localStorage.getItem(k)),runs=store.profiles['12345'].runs;const known=[{id:'item_dc_ballista',souvenir:false},{id:'item_dark_carnival_relic_eldwurms_heart',souvenir:true},{id:'item_dc_unknown',souvenir:false},{id:'item_dc_apex',souvenir:true}];runs[0].items=known;runs[1].items=known;runs[0].souvenirs=['item_dark_carnival_relic_eldwurms_heart'];store.profiles['99999']={runs:[{...runs[0],items:[{id:'item_dc_apex',souvenir:false}]}]};localStorage.setItem(k,JSON.stringify(store));window.midwayUnlockPlayedHeroes();});
+ await overview.locator('#navPlanner').click();if(await overview.locator('#heroDialog').evaluate(e=>e.open))await overview.locator('#poolSave').click();
+ assert.ok((await overview.locator('#stats .stat').nth(0).textContent()).includes('1 / 26'));
+ assert.ok((await overview.locator('#stats .stat').nth(1).textContent()).includes('1 / 184'));
+ assert.ok(await overview.locator('#heroes [data-hero="Sniper"]').isVisible());
+ await overview.locator('#heroes [data-hero="Sniper"]').click();
+ const cardOrder=await overview.locator('#catalog [data-pin]').evaluateAll(bs=>bs.map(b=>b.dataset.pin));
+ assert.ok(await overview.locator('#catalog .item').filter({has:overview.locator('[data-pin="ballista"]')}).locator('.owned-badge').isVisible());
+ assert.equal(await overview.locator('#catalog .item').filter({has:overview.locator('[data-pin="apex"]')}).locator('.owned-badge').count(),0);
+ assert.equal(await overview.locator('#catalog .chip.best').filter({hasText:'Boa opção'}).count(),0);
+ await overview.locator('#allTab').click();
+ await overview.locator('[data-collect="ballista"]').click();
+ assert.ok((await overview.locator('#stats .stat').nth(0).textContent()).includes('0 / 26'));
+ await overview.locator('#runTab').click();
+ assert.deepEqual(await overview.locator('#catalog [data-pin]').evaluateAll(bs=>bs.map(b=>b.dataset.pin)),cardOrder);
+ await overview.locator('#filter').selectOption('done');assert.equal(await overview.locator('#catalog [data-pin]').count(),0);
+ await overview.locator('#filter').selectOption('all');
+ await overview.locator('#allTab').click();await overview.locator('[data-collect="ballista"]').click();
+ assert.ok((await overview.locator('#stats .stat').nth(0).textContent()).includes('1 / 26'));
+ await overview.locator('#navLibrary summary').click();await overview.locator('[data-v16-page="souvenirs"]').click();
+ await overview.locator('#souvSearch').fill("Slyrak's Heart");
+ assert.ok(await overview.locator('#souvCards .souv-owned').isVisible());
+ await overview.locator('[data-v17-souv-mode="collection"]').click();
+ await overview.locator('[data-v17-own]').click();
+ assert.equal(await overview.locator('#souvCards .souv-owned').count(),0);
+ await overview.locator('[data-v17-own]').click();
+ assert.ok(await overview.locator('#souvCards .souv-owned').isVisible());
  await overview.close();
  console.log('Browser smoke checks passed: EN/PT persistence, invalid backup preservation, valid backup recovery, mobile load.');
 }finally{if(browser)await browser.close();await new Promise(resolve=>server.close(resolve))}

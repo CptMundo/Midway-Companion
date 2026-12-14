@@ -322,3 +322,12 @@ button:focus-visible,summary:focus-visible,select:focus-visible,input:focus-visi
 @media(min-width:1101px){.pt-performance-layout #ptHeroStats .pt-table td:first-child{white-space:normal}.pt-performance-layout #ptHeroStats .pt-hero{min-width:100px}.pt-performance-layout #ptHeroStats .pt-hero img{flex-shrink:0}}
 @media(max-width:1100px){.pt-performance-layout{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:500px){#steamTracker .pt-performance-layout>.pt-panel{padding:10px}.pt-performance-layout #ptPerformanceOverview .pt-metric-card{padding:8px}.pt-performance-layout #ptPerformanceOverview .pt-metric-card>strong{font-size:17px}.pt-performance-layout #ptPerformanceOverview .pt-metric-details b{font-size:11px}}
+
+/* Collection counters stay visible together, including in compact run mode. */
+header #stats .stat{min-width:96px}
+header #stats .stat small{font-size:11px;white-space:nowrap}
+body.compact header #stats .stat:nth-child(2){display:block}
+#catalogContent>.toolbar{margin-bottom:12px;gap:8px}
+#catalogContent>#catalog{margin-top:4px}
+#catalog .collection-head .owned-badge,#catalog .collection-head .chip.best{display:inline-flex;margin:3px 4px 0 0;vertical-align:middle}
+@media(max-width:500px){header #stats .stat{min-width:80px}header #stats .stat small{font-size:10px}}
