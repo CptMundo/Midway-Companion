@@ -422,8 +422,11 @@ try{
  assert.equal(await page.locator('#peerMin').inputValue(),'3');
  assert.equal(await page.locator('#partyFile').count(),0);
  assert.equal(await page.locator('#versusRight').count(),0);
+ assert.equal(await page.locator('.party-ranking-info').count(),0);
+ assert.ok(await page.locator('.peer-section + .party-leaderboard').count());
+ assert.equal(await page.locator('.party-member-chip small').count(),0);
  assert.equal(await page.locator('.party-member-chip').count(),2);
- assert.ok((await page.locator('.party-ranking-coverage').textContent()).includes('3 recent shared runs'));
+ assert.ok((await page.locator('.party-ranking-coverage').textContent()).includes('3 shared runs'));
  assert.ok(await page.locator('#partyRankLoad').isDisabled());
  assert.equal(await page.locator('#navPlanner + #navParty').count(),1);
  assert.equal(await page.locator('#navParty + [data-v16-page="souvenirs"]').count(),1);
