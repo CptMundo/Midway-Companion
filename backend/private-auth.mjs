@@ -47,13 +47,13 @@ export class PrivateAccess{
   this.sql.exec('CREATE TABLE IF NOT EXISTS sessions (hash TEXT PRIMARY KEY, account TEXT NOT NULL, expires INTEGER NOT NULL)');
   this.sql.exec('CREATE TABLE IF NOT EXISTS sync_daily (account TEXT NOT NULL, day INTEGER NOT NULL, count INTEGER NOT NULL, last INTEGER NOT NULL, PRIMARY KEY(account,day))');
   this.sql.exec('CREATE TABLE IF NOT EXISTS sync_grants (account TEXT PRIMARY KEY, session TEXT NOT NULL, run TEXT NOT NULL, expires INTEGER NOT NULL, steps INTEGER NOT NULL)');
-  this.sql.exec('CREATE TABLE IF NOT EXISTS private_settings (id INTEGER PRIMARY KEY, enabled INTEGER NOT NULL, cap INTEGER NOT NULL)');
+  this.sql.exec('CREATE TABLE IF NOT EXISTS private_settings (id INTEGER PRIMARY KEY, enabled INTEGER NOT NULL, cap INTEGER NOT NULL, key_hash TEXT NOT NULL)');
   this.sql.exec('CREATE TABLE IF NOT EXISTS paid_calls (day INTEGER NOT NULL, account TEXT NOT NULL, count INTEGER NOT NULL, PRIMARY KEY(day,account))');
   this.sql.exec('CREATE TABLE IF NOT EXISTS cache_savings (day INTEGER PRIMARY KEY, hits INTEGER NOT NULL)');
  }
  owner(){return validAccount(this.env.PRIVATE_ADMIN_ID)?this.env.PRIVATE_ADMIN_ID:null}
  member(id){if(!validAccount(id))return null;if(id===this.owner())return {account:id,label:'Owner',daily:MAX_SYNCS,admin:true};const m=this.sql.exec('SELECT account,label,daily FROM members WHERE account=?',id).toArray()[0];return m?{...m,admin:false}:null}
- settings(){return this.sql.exec('SELECT enabled,cap FROM private_settings WHERE id=1').toArray()[0]||{enabled:0,cap:PAID_MAX}}
+ settings(){return this.sql.exec('SELECT enabled,cap,key_hash FROM private_settings WHERE id=1').toArray()[0]||{enabled:0,cap:PAID_MAX,key_hash:''}}
  cleanup(now){for(const table of ['auth_challenges','auth_nonces','sessions','sync_grants'])this.sql.exec('DELETE FROM '+table+' WHERE expires<=?',now);this.sql.exec('DELETE FROM sync_daily WHERE day<?',today(now)-2);this.sql.exec('DELETE FROM paid_calls WHERE day<?',today(now)-32);this.sql.exec('DELETE FROM cache_savings WHERE day<?',today(now)-32)}
  async challenge(){const token=randomToken(),h=await hash(token),now=Date.now();this.ctx.storage.transactionSync(()=>{this.cleanup(now);if(this.sql.exec('SELECT COUNT(*) AS n FROM auth_challenges').one().n>=1000)throw Error('login-busy');this.sql.exec('INSERT INTO auth_challenges VALUES(?,?)',h,now+300000)});return token}
  async complete(state,query,origin){
@@ -93,16 +93,17 @@ export class PrivateAccess{
  active(account,session,run,now=Date.now()){return this.authHash(session,now)?.account===account&&!!this.sql.exec('SELECT account FROM sync_grants WHERE account=? AND session=? AND run=? AND expires>?',account,session,run,now).toArray().length}
  disablePaid(){this.sql.exec('UPDATE private_settings SET enabled=0 WHERE id=1')}
  paidUsed(now=Date.now()){return Number(this.sql.exec('SELECT COALESCE(SUM(count),0) AS n FROM paid_calls WHERE day>=?',today(now)-31).one().n)}
- paidReady(){return this.env.PRIVATE_BETA==='1'&&typeof this.env.OPENDOTA_API_KEY==='string'&&this.env.OPENDOTA_API_KEY.trim().length>0&&this.settings().enabled===1}
- reservePaid(account,session,run,now=Date.now()){
+ async keyHash(){const key=this.env.OPENDOTA_API_KEY;return typeof key==='string'&&key.trim()?hash(key.trim()):''}
+ paidReady(keyHash){const s=this.settings();return this.env.PRIVATE_BETA==='1'&&validToken(keyHash)&&s.enabled===1&&s.key_hash===keyHash}
+ reservePaid(account,session,run,keyHash,now=Date.now()){
   // Caller runs this inside the same transaction as the weighted quota reservation.
-  const settings=this.settings();if(!this.paidReady()||!this.active(account,session,run,now))return false;
+  const settings=this.settings();if(!this.paidReady(keyHash)||!this.active(account,session,run,now))return false;
   if(!Number.isInteger(settings.cap)||settings.cap<1||settings.cap>PAID_MAX||this.paidUsed(now)>=settings.cap)return false;
   this.sql.exec('INSERT INTO paid_calls VALUES(?,?,1) ON CONFLICT(day,account) DO UPDATE SET count=count+1',today(now),account);return true;
  }
  saved(now=Date.now()){this.sql.exec('INSERT INTO cache_savings VALUES(?,1) ON CONFLICT(day) DO UPDATE SET hits=hits+1',today(now))}
  async admin(token,action,data={}){
-  const h=validToken(token)?await hash(token):'';
+  const h=validToken(token)?await hash(token):'',keyHash=await this.keyHash();
   return this.ctx.storage.transactionSync(()=>{const now=Date.now(),m=this.authHash(h,now);if(!m?.admin)throw Error('not-authorized');this.cleanup(now);
    if(action==='add'){
     const id=String(data.account||''),daily=Number(data.daily),label=String(data.label||'').trim().slice(0,40);
@@ -115,11 +116,11 @@ export class PrivateAccess{
    }else if(action==='settings'){
     const cap=Number(data.cap),enabled=data.enabled===true?1:0;
     if(!Number.isInteger(cap)||cap<1||cap>PAID_MAX)throw Error('invalid-cap');
-    if(enabled&&(this.env.PRIVATE_BETA!=='1'||!this.env.OPENDOTA_API_KEY?.trim()))throw Error('key-not-configured');
-    this.sql.exec('INSERT INTO private_settings VALUES(1,?,?) ON CONFLICT(id) DO UPDATE SET enabled=excluded.enabled,cap=excluded.cap',enabled,cap);
+    if(enabled&&(this.env.PRIVATE_BETA!=='1'||!keyHash))throw Error('key-not-configured');
+    this.sql.exec('INSERT INTO private_settings VALUES(1,?,?,?) ON CONFLICT(id) DO UPDATE SET enabled=excluded.enabled,cap=excluded.cap,key_hash=excluded.key_hash',enabled,cap,enabled?keyHash:'');
    }else if(action!=='view')throw Error('invalid-action');
    const s=this.settings(),members=[this.member(this.owner()),...this.sql.exec('SELECT account,label,daily FROM members ORDER BY label').toArray()].filter(Boolean).map(x=>({...x,syncs:this.sql.exec('SELECT count FROM sync_daily WHERE account=? AND day=?',x.account,today(now)).toArray()[0]?.count||0,calls:Number(this.sql.exec('SELECT COALESCE(SUM(count),0) AS n FROM paid_calls WHERE account=? AND day>=?',x.account,today(now)-31).one().n)}));
-   return {members,cap:s.cap,enabled:s.enabled===1,keyConfigured:!!this.env.OPENDOTA_API_KEY?.trim(),used:this.paidUsed(now),cacheHits:Number(this.sql.exec('SELECT COALESCE(SUM(hits),0) AS n FROM cache_savings WHERE day>=?',today(now)-31).one().n)};
+   return {members,cap:s.cap,enabled:this.paidReady(keyHash),keyConfigured:!!keyHash,used:this.paidUsed(now),cacheHits:Number(this.sql.exec('SELECT COALESCE(SUM(hits),0) AS n FROM cache_savings WHERE day>=?',today(now)-31).one().n)};
   });
  }
  async info(token){const m=await this.auth(token);if(!m)return null;return {...m,syncs:this.sql.exec('SELECT count FROM sync_daily WHERE account=? AND day=?',m.account,today(Date.now())).toArray()[0]?.count||0}}

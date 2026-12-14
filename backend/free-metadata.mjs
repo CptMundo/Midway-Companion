@@ -32,7 +32,7 @@ export class FreeMetadataEngine{
  }
  state(id=1){const row=this.sql.exec('SELECT payload FROM budget WHERE id=?',id).toArray()[0];return row?JSON.parse(row.payload):{}}
  saveState(s,id=1){this.sql.exec('INSERT INTO budget(id,payload) VALUES(?,?) ON CONFLICT(id) DO UPDATE SET payload=excluded.payload',id,JSON.stringify(s))}
- reserve(weight,paid,account,session,run){return this.ctx.storage.transactionSync(()=>{const now=Date.now(),id=paid?2:1,r=reserveBudget(this.state(id),now,weight,paid?PAID_LIMITS:FREE_LIMITS);if(!r.allowed)return r;if(paid&&!this.access.reservePaid(account,session,run,now))return {allowed:false,retryAt:now+HOUR};if(!paid&&this.env.PRIVATE_BETA==='1'&&!this.access.active(account,session,run,now))return {allowed:false,retryAt:now+HOUR};this.saveState(r.state,id);return r})}
+ reserve(weight,paid,account,session,run,keyHash){return this.ctx.storage.transactionSync(()=>{const now=Date.now(),id=paid?2:1,r=reserveBudget(this.state(id),now,weight,paid?PAID_LIMITS:FREE_LIMITS);if(!r.allowed)return r;if(paid&&!this.access.reservePaid(account,session,run,keyHash,now))return {allowed:false,retryAt:now+HOUR};if(!paid&&this.env.PRIVATE_BETA==='1'&&!this.access.active(account,session,run,now))return {allowed:false,retryAt:now+HOUR};this.saveState(r.state,id);return r})}
  cooldown(until,paid){this.ctx.storage.transactionSync(()=>{const id=paid?2:1,s=this.state(id);this.saveState({...s,until:Math.max(Number(s.until)||0,until)},id)})}
  cache(){
   return {match:async key=>{const row=this.sql.exec('SELECT payload FROM cache WHERE key=? AND expires>?',new URL(key.url).pathname,Date.now()).toArray()[0];return row?new Response(row.payload):undefined},
@@ -58,7 +58,7 @@ export class FreeMetadataEngine{
   if(path!=='/score')return new Response(null,{status:404});
   const {account,matchId,session,run}=data;
   if(this.env.PRIVATE_BETA==='1'&&!this.access.active(account,session,run))return send({status:'metadata-unavailable',reason:'not-authorized'});
-  const paid=this.access.paidReady()&&this.access.active(account,session,run);
+  const keyHash=await this.access.keyHash(),paid=this.access.paidReady(keyHash)&&this.access.active(account,session,run);
   if(!validMetadataId(matchId)||typeof account!=='string'||!/^[1-9]\d{0,9}$/.test(account)||Number(account)>=4294967295)return send({status:'metadata-unavailable',reason:'invalid-request'});
   if(this.inflight.has(matchId))return send({status:'locator-pending'});
   this.inflight.add(matchId);
@@ -68,7 +68,7 @@ export class FreeMetadataEngine{
     const u=new URL(url);
     if(u.hostname==='api.opendota.com'){
      if(u.protocol!=='https:'||u.username||u.password||u.searchParams.has('api_key'))throw Error('invalid-request');
-     const r=this.reserve(opts.method==='POST'?10:1,paid,account,session,run);
+     const r=this.reserve(opts.method==='POST'?10:1,paid,account,session,run,keyHash);
      if(!r.allowed){retryAt=r.retryAt;throw Error('free-budget-paused')}
      // The secret is attached only after atomic quota reservation to the fixed HTTPS API origin.
      const headers=new Headers(opts.headers);
