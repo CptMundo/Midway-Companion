@@ -82,3 +82,6 @@
 - No replay download required of players. Operator-only GC feasibility and automatic event scorecard enrichment remain the priority; preserve unknown fields until verified. Validate Cloudflare deployment and existing-match lineup refresh after merge.
 
 - PR #16 merged after final CI success; verify hosted dashboard and Worker lineup updates, then continue automatic event-source research.
+
+## Event scorecard validation
+- PR #17 pending: operator-only authenticated locator plus bounded download/parser proof; label Most deaths. Verify CI then test one real recent public event match with authorized operator. HTTPS CDN support and event availability remain uncertain. No player replay requirement; hosted automated enrichment only after positive live proof.
