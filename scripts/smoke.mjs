@@ -55,8 +55,8 @@ try{
  await page.locator('[data-run-view="augments"]').click();assert.ok(await page.locator('#runAugChoice').isVisible());assert.equal(await page.locator('#runShopping').isVisible(),false);
  await page.locator('[data-run-view="souvenirs"]').click();assert.ok(await page.locator('#v17RunPicker').isVisible());assert.equal(await page.locator('#runAugments').isVisible(),false);
  await page.locator('[data-run-view="shopping"]').click();assert.equal(await page.locator('#optToggle,#optimizerBody,#auto').count(),0);
- assert.ok(await page.locator('#plan .run-item-details summary').first().isVisible());
- assert.equal(await page.locator('#plan .run-item-details').first().getAttribute('open'),null);
+ assert.ok(await page.locator('#plan .run-item-details h4').first().isVisible());
+ assert.ok(await page.locator('#plan .run-item-stats').first().isVisible());
  const purchase=page.locator('#plan .tree-hit.is-leaf[data-buy]').first(),purchaseKey=await purchase.getAttribute('data-buy');
  assert.equal(await purchase.evaluate(e=>getComputedStyle(e).display),'grid');
  await purchase.click();assert.ok(await page.locator('#plan [data-undo="'+purchaseKey+'"]').isVisible());
@@ -486,6 +486,10 @@ try{
  assert.ok(Math.abs(heroPanel.y-perfPanel.y)<3&&perfPanel.x>heroPanel.x+heroPanel.width);
  assert.ok(Math.abs(heroPanel.height-perfPanel.height)<3);
  assert.equal(await overview.locator('#ptPerformanceOverview .pt-metric-card').count(),7);
+ assert.ok(!(await overview.locator('#ptEventOverview').textContent()).includes('Tracked event matches'));
+ assert.equal(await overview.locator('#ptEventOverview .pt-kpi').first().evaluate(el=>getComputedStyle(el).textAlign),'center');
+ assert.ok(await overview.getByRole('heading',{name:'Best win rate',exact:true}).isVisible());
+ assert.equal(await overview.locator('.beta-podiums h3').first().evaluate(el=>getComputedStyle(el).textAlign),'center');
  const cards=overview.locator('#ptPerformanceOverview .pt-metric-card');
  const first=await cards.nth(0).boundingBox(),second=await cards.nth(1).boundingBox(),third=await cards.nth(2).boundingBox(),last=await cards.nth(6).boundingBox();
  assert.ok(Math.abs(first.y-second.y)<3&&second.x>first.x&&third.y>first.y);
