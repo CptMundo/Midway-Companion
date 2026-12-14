@@ -1,3 +1,4 @@
+import {validMetadataId} from './metadata.mjs';
 import {validToken,validAccount,steamLogin} from './private-auth.mjs';
 const PUBLIC='https://cptmundo.github.io/Midway-Companion/';
 const SESSION='__Host-midway_session',STATE='__Host-midway_state';
@@ -58,6 +59,20 @@ export async function privateRoute(request,env){
   if(path==='/auth/logout'&&request.method==='POST'){await privateRPC(env,'logout',{token});return redirect('/login',[cookie(SESSION,'',0),cookie(STATE,'',0)])}
   const {member}=await privateRPC(env,'info',{token});
   if(!member)return path.startsWith('/app/')||path==='/admin'?redirect('/login'):json({error:'Sign in required'},401);
+  if(path==='/api/party-compare'){
+   if(request.method!=='POST')return json({error:'Method not allowed'},405);
+   if(!request.headers.get('Content-Type')?.startsWith('application/json'))return json({error:'Invalid request'},400);
+   const ip=request.headers.get('CF-Connecting-IP'),limiter=env.PAID_METADATA_LIMITER||env.METADATA_LIMITER;
+   if(!ip||!limiter||!env.GLOBAL_LIMITER)return json({error:'Comparison protection unavailable'},503);
+   const checks=await Promise.all([limiter.limit({key:'party-ip:'+ip}),limiter.limit({key:'party-account:'+member.account}),env.GLOBAL_LIMITER.limit({key:'all'})]);
+   if(checks.some(x=>!x.success))return json({error:'Comparison rate limit'},429);
+   const reader=request.body?.getReader();if(!reader)return json({error:'Invalid request'},400);
+   let size=0,raw='';const decoder=new TextDecoder();
+   try{for(;;){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>4096)return json({error:'Invalid request'},400);raw+=decoder.decode(value,{stream:true})}raw+=decoder.decode()}finally{try{await reader.cancel()}catch{}reader.releaseLock()}
+   let data;try{data=JSON.parse(raw)}catch{return json({error:'Invalid request'},400)}
+   if(!data||!Array.isArray(data.players)||data.players.length!==2||!data.players.every(validAccount)||new Set(data.players).size!==2||!Array.isArray(data.matches)||!data.matches.length||data.matches.length>20||!data.matches.every(validMetadataId)||new Set(data.matches).size!==data.matches.length)return json({error:'Invalid comparison'},400);
+   return json(await privateRPC(env,'party-compare',{token,players:data.players,matches:data.matches}));
+  }
   if(path==='/admin'){
    if(!member.admin)return json({error:'Forbidden'},403);
    if(request.method==='GET'){const d=await privateRPC(env,'admin',{token,action:'view'});return adminPage(member,d)}
