@@ -51,10 +51,10 @@
 
 ## Sync performance and GC feasibility
 - Trial five Steam detail records per approximately 30–32 seconds, staggered requests, adaptive throttling and shared quota controls; no changes approved or implemented yet.
-- PR #12 pending: validate isolated operator GC locator proof and real replay availability before public remote downloading.
+- PR #12 merged: validate isolated operator GC locator proof and real replay availability before public remote downloading.
 
 ## Small-group speed optimization
-- PR #13 pending: ten detail lookups per 32s with compatible fallback and adaptive backoff. Verify tests, Worker and Pages deploy, then actual throughput. Intended users: 5–6 friends.
+- PR #13 merged: ten detail lookups per 32s with compatible fallback and adaptive backoff. Verify tests, Worker and Pages deploy, then actual throughput. Intended users: 5–6 friends.
 
 ## Proposed product direction — friends-first (not yet approved for implementation)
 - Foundation: merge/test faster sync and validate authorized GC replay locator; keep data coverage truthful.
@@ -64,6 +64,10 @@
 - Design rework: game-themed dashboard, compact profile header, simplified navigation, collapsible advanced sync/tools, meaningful time-series and responsive layouts. Keep existing storage and functions.
 
 ## V20 approved — implementation started
-- PR #14 pending: Midnight Carnival shell and Party Hub MVP, opt-in local snapshots, shared matches, measured leaderboards, team suggestions, builds and records. See V20_PLAN.md on friends-first-v20 branch.
+- PR #14 superseded by PR #15: Midnight Carnival shell and Party Hub MVP, opt-in local snapshots, shared matches, measured leaderboards, team suggestions, builds and records. See V20_PLAN.md on v20-integrated branch.
 - Next: integrate/test PRs #12/#13/#14 with overlap reconciliation; verify Worker, Pages and real browser/friend profiles. Complete actual GC locator/download proof before remote replay retrieval.
 - Iterate redesign per screen, advanced post-match analysis and achievement mapping; evaluate group snapshot refresh with consent, do not promise full event data.
+
+## Integration checkpoint
+- #12 and #13 merged; GitHub Pages deployment for #13 succeeded. Cloudflare production capability not yet verified.
+- #14 closed as superseded by #15, cleanly based on updated main with all combined tests. Final browser test is the remaining merge gate.
