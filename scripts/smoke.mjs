@@ -482,6 +482,14 @@ try{
  assert.ok(Math.abs(first.y-second.y)<3&&second.x>first.x&&third.y>first.y);
  assert.ok(last.width>first.width*1.8);
  assert.equal(await cards.nth(0).locator('.pt-measured').textContent(),'10/10');
+ assert.deepEqual(await cards.nth(0).locator('.pt-metric-details b').allTextContents(),['450','900','4,500']);
+ assert.equal(await cards.nth(0).locator('.pt-value-avg').textContent(),'Avg450');
+ assert.equal(await cards.nth(0).locator('.pt-value-best').textContent(),'Best run900');
+ assert.equal(await cards.nth(0).locator('.pt-value-total').textContent(),'Total4,500');
+ assert.equal(await cards.nth(5).locator('.pt-value-best').textContent(),'Most deaths3');
+ assert.deepEqual(await cards.nth(6).locator('.pt-metric-details b').allTextContents(),['—','—','—']);
+ const valueBounds=await cards.nth(0).locator('.pt-metric-details span').evaluateAll(nodes=>nodes.map(n=>({x:n.offsetLeft,y:n.offsetTop})));
+ assert.ok(valueBounds.every(v=>v.y===valueBounds[0].y)&&valueBounds[0].x<valueBounds[1].x&&valueBounds[1].x<valueBounds[2].x);
  await overview.setViewportSize({width:390,height:844});assert.ok(await overview.locator('#ptPerformanceOverview .pt-metric-card').first().isVisible());
  const mobileHero=await overview.locator('#ptHeroStats').boundingBox(),mobilePerf=await overview.locator('#ptPerformanceOverview').boundingBox();
  assert.ok(mobilePerf.y>=mobileHero.y+mobileHero.height&&Math.abs(mobileHero.x-mobilePerf.x)<3);
