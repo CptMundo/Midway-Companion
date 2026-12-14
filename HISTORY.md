@@ -99,3 +99,5 @@
 - Verified V20.1 Pages published; main browser CI infrastructure failure (Microsoft apt 403 before test) retried. Explained max-per-run metric and GC live proof next steps; no code changes.
 
 - Main browser CI retry passed. PR #17 adds Most deaths terminology and end-to-end operator-only replay locator/download/parser validation. Live authorized GC session and HTTPS replay access unverified; no public automatic download yet.
+
+- Created PR #18 for souvenir library redesign and localized rarity/hero-pool presentation; database unchanged. PR #17 CI passed. Clarified one-time operator Steam authorization and live replay proof still needed. No merge.
