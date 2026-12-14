@@ -20,7 +20,7 @@ PRIVATE_BETA = "1"
 PRIVATE_ORIGIN = "https://midway-history-sync.victor-emmanuel-silva97.workers.dev"
 PRIVATE_ADMIN_ID = "66656292"
 # Pin the authenticated app to a reviewed Git commit. Update intentionally with each frontend release.
-PRIVATE_ASSET_REF = "2ac6dc654589e2bb6a17e35cc763833ed4118fbf"
+PRIVATE_ASSET_REF = "635b62922c37716840d05fe78ab80bb6f0f07f7d"
 
 [[ratelimits]]
 name = "METADATA_LIMITER"
