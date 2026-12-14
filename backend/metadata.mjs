@@ -53,7 +53,11 @@ export async function getMetadata({account,matchId,base,cache=globalThis.caches?
   // Best-effort per-location deduplication, not an atomic or worldwide quota.
   if(await cached(cache,queued))return {status:'locator-pending'};
   if(!await put(cache,queued,{pending:true},600))return {status:'locator-unavailable'};
-  const job=await stage('parse-request',()=>jsonFetch(API+'/request/'+matchId,{method:'POST'},fetchImpl,signal,diagnostic),diagnostic);
+  let job;try{job=await stage('parse-request',()=>jsonFetch(API+'/request/'+matchId,{method:'POST'},fetchImpl,signal,diagnostic),diagnostic)}catch(e){
+   // A local reservation denial guarantees that the POST was never dispatched. Do not falsely mark it queued.
+   if(e?.message==='free-budget-paused')try{await cache?.delete?.(queued)}catch{}
+   throw e;
+  }
   if(!job?.job?.jobId)fail('parse-job-not-returned');
   return {status:'locator-requested'};
  }
