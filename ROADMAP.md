@@ -48,3 +48,5 @@
 - Correct hosted metadata fetch compatibility (manual redirects with rejection and bound global fetch); verify known real match after redeployment.
 
 - Add actual workerd integration regression rather than only Node mocks; determine remaining hosted metadata error before redeploying.
+
+- workerd integration passed with mocked upstreams; temporary read-only remote dev probe to isolate actual network/body failure without production deployment.

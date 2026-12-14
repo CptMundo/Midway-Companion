@@ -1,0 +1,5 @@
+name = "midway-history-sync"
+main = "metadata-live-diagnostic.mjs"
+compatibility_date = "2026-12-13"
+workers_dev = true
+preview_urls = false
