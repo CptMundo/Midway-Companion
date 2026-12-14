@@ -434,6 +434,6 @@ body.compact #planner #compactToggle{display:inline-flex!important;align-items:c
 #partyHub .party-rank-more{font-size:11px;color:var(--muted)}
 #partyHub .party-rank-more summary{cursor:pointer;color:#c9b8f4}
 #partyHub .party-rank-row{grid-template-columns:20px 24px minmax(0,1fr) auto}
-@media(max-width:1350px){#partyHub .party-award,#partyHub .party-award:nth-child(n+5){grid-column:span 4}#partyHub .party-award:last-child{grid-column:span 12}}
-@media(max-width:1050px){#partyHub .party-award,#partyHub .party-award:nth-child(n+5){grid-column:span 6}#partyHub .party-award:last-child{grid-column:span 12}}
-@media(max-width:650px){#partyHub .party-award,#partyHub .party-award:nth-child(n+5){grid-column:span 12}#partyHub .party-awards{gap:8px}#partyHub .peer-section .peer-top{grid-template-columns:22px 44px minmax(0,1fr) auto;padding:10px}#partyHub .party-podium-place strong{font-size:15px}}
+@media(max-width:1350px){#partyHub .party-award{grid-column:span 4}#partyHub .party-award:nth-child(n+4){grid-column:span 6}}
+@media(max-width:1050px){#partyHub .party-award,#partyHub .party-award:nth-child(n+4){grid-column:span 6}#partyHub .party-award:last-child{grid-column:span 12}}
+@media(max-width:650px){#partyHub .party-award,#partyHub .party-award:nth-child(n+4){grid-column:span 12}#partyHub .party-awards{gap:8px}#partyHub .peer-section .peer-top{grid-template-columns:22px 44px minmax(0,1fr) auto;padding:10px}#partyHub .party-podium-place strong{font-size:15px}}
