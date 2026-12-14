@@ -40,6 +40,10 @@ try{
  await page.locator('#heroes [data-hero="Legion Commander"]').click();
  assert.equal(await page.locator('#heroes .hero.on').count(),1);
  assert.ok(await page.locator('#catalog .item').count()>0);
+ assert.equal(await page.locator('#catalog .item .stat-details').count(),0);
+ assert.equal(await page.locator('#catalog .item .item-abilities').count(),await page.locator('#catalog .item').count());
+ assert.ok(await page.locator('#catalog .effect-active').first().isVisible());
+ assert.ok(await page.locator('#catalog .effect-passive').first().isVisible());
  await page.locator('#midwayLanguage').selectOption('pt');
  assert.equal(await page.locator('#manageHeroes').textContent(),'Gerir heróis');
  await page.reload({waitUntil:'domcontentloaded'});
@@ -81,6 +85,10 @@ try{
  await importFile();
  await page.waitForFunction(()=>document.querySelectorAll('[data-pt-delete]').length===2);
  assert.equal(await page.locator('.pt-kpi').nth(0).locator('b').textContent(),'2');
+ assert.equal(await page.locator('#steamFilter option[value="unknown"]').count(),0);
+ assert.ok(await page.evaluate(()=>JSON.parse(localStorage.getItem('midway-run-planner-v1')).unlocked.includes('Axe')));
+ assert.ok(await page.evaluate(()=>JSON.parse(localStorage.getItem('midway-run-planner-v1')).unlocked.includes('Lina')));
+ assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('midway-run-planner-v1')).hero),'');
  assert.ok(await page.locator('#ptCalendar').isVisible());
  assert.equal(await page.locator('.pt-chart').count(),0);
  assert.ok((await page.locator('[data-pt-day="2026-12-04"]').textContent()).includes('100.0% WR'));

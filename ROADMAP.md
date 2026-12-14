@@ -28,3 +28,5 @@
 - Fix legacy teammate coverage: recheck incomplete public IDs via exact sequence once per match, preserve replay results, and expose full/partial/missing coverage. Validate against actual player history after Worker deployment; never infer anonymous identities.
 
 - Final layout polish: adjacent calendar/history, aligned podiums, compact footer, manual history under More, no default hero on idle planner, short public-match-data note.
+
+- Final polish: always-visible active/passive Antique effects, history-derived hero unlocks, and removal of Unknown as a Dashboard result filter.
