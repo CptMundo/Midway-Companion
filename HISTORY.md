@@ -75,3 +75,5 @@
 - 2026-12-14: Created PR #11 for consent-based one-click history pagination and automatic Steam detail enrichment. Real OpenDota event lookup succeeded but lacked GC data, metadata and replay locator; generic combat stats differed from event scorecard. Remote download still blocked. PR #11 open; CI pending.
 
 - PR #11 merged at f594588255af15fa7f2da480cb1910f2b3de32b0 after passing audit and browser tests. One-click history/pagination/details confirmed in main. Hosted validation pending; remote replay acquisition still unresolved.
+
+- Owner confirms live automatic detail enrichment progressing. Created PR #12 operator-only GC locator diagnostic, offline fixtures; pending live validation. Discussed increasing throughput to about ten matches/min with adaptive throttling, no speed code changes yet.
