@@ -79,3 +79,5 @@ Public names and avatars are requested through Steam's official `ISteamUser/GetP
 - Turbo paid sync: authenticated batches of up to three matches, with a six-second minimum interval and target of up to 30 match checks/minute. Partial successes are saved before quota pauses, temporary batch errors fall back to safe sequential pace, and all configured financial and longer quotas stay in force. This is a query-rate target, not a guarantee that the provider can return every scorecard.
 
 - Run workspace: one overview and three focused views (shopping, planned augments, souvenirs). Dashboard analytics: compact sortable hero table, metric and difficulty cards, and expandable detailed tables; measured coverage remains explicit.
+
+- Collection progress: automatically recognize known Antiques and Souvenirs in the active player's saved event scorecards, with manual overrides and independent counters. Observed use is not proof of a permanent account unlock. Catalog recommendation order is independent of ownership.
