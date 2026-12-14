@@ -242,6 +242,9 @@ try{
  fast.once('dialog',d=>d.accept());
  await fast.locator('#ptSaveAccount').click();
  await fast.waitForFunction(()=>document.querySelector('#ptStatus')?.textContent.includes('remaining in this pass'));
+ assert.equal(await fast.locator('#ptSyncProgress').getAttribute('max'),'12');
+ assert.equal(await fast.locator('#ptSyncProgress').getAttribute('value'),'0');
+ assert.ok((await fast.locator('#ptSyncTiming').textContent()).includes('Next request in'));
  assert.equal(fastRequests.length,1);
  await fast.clock.fastForward(32000);
  await fast.waitForFunction(()=>document.querySelector('#ptStatus')?.textContent.includes('retrying more slowly'));
@@ -250,11 +253,13 @@ try{
  assert.equal(fastRequests.length,2);
  await fast.clock.fastForward(35000);
  await fast.waitForFunction(()=>document.querySelector('#ptDetailCount')?.textContent==='10/12');
+ await fast.waitForFunction(()=>document.querySelector('#ptSyncProgress')?.getAttribute('value')==='10');
  assert.deepEqual(fastRequests[1].details,fastRequests[2].details);
  await fast.clock.fastForward(32000);
  await fast.waitForFunction(()=>document.querySelector('#ptStatus')?.textContent.includes('Sync pass finished'));
  assert.equal(fastRequests[3].details.length,2);
  assert.equal(await fast.locator('#ptDetailCount').textContent(),'12/12');
+ assert.equal(await fast.locator('#ptSyncProgress').count(),0);
  await fast.close();
  // All pending matches, including those previously checked without results, are queued.
  // Hiding the page and reloading preserve the same consent and bounded pass.

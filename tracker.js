@@ -94,10 +94,10 @@ function groupTable(groups,kind){
  if(!groups.length)return '<p class="notice">'+t('No runs yet.','Ainda sem runs.')+'</p>';
  return '<div class="pt-table-wrap"><table class="pt-table"><thead><tr><th>'+t(kind==='hero'?'Hero':'Difficulty',kind==='hero'?'Herói':'Dificuldade')+'</th><th>'+t('Runs','Runs')+'</th><th>'+t('Wins','Vitórias')+'</th><th>WR</th><th>'+t('Avg damage','Dano médio')+'</th><th>'+t('Avg healing','Cura média')+'</th></tr></thead><tbody>'+groups.map(g=>'<tr><td>'+(kind==='hero'?'<span class="pt-hero">'+heroIcon(g.key)+esc(g.key)+'</span>':esc(g.key==null?t('Unknown','Desconhecida'):'D'+g.key))+'</td><td>'+g.runs+'</td><td>'+(g.wins+g.losses?g.wins:'—')+'</td><td>'+percent(g.winRate)+'</td><td>'+nf(g.metrics.damage.average)+'</td><td>'+nf(g.metrics.healing.average)+'</td></tr>').join('')+'</tbody></table></div>';
 }
-let autoDetail=null,lastRequestAt=0;
+let autoDetail=null,lastRequestAt=0,requestStartedAt=0,requestTargetCount=0;
 const AUTO_KEY='midway-active-sync-v1';
 function checkpoint(session){
- try{sessionStorage.setItem(AUTO_KEY,JSON.stringify({account:session.account,full:!!session.full,phase:session.phase||'details',pages:session.pages||0,cursors:[...(session.cursors||[])],remaining:[...session.remaining],round:session.round||0,failures:session.failures||0,backoff:session.backoff||0,retrying:!!session.retrying,lastRequestAt}));}catch{}
+ try{sessionStorage.setItem(AUTO_KEY,JSON.stringify({account:session.account,full:!!session.full,phase:session.phase||'details',pages:session.pages||0,cursors:[...(session.cursors||[])],remaining:[...session.remaining],total:session.total||session.remaining.size,round:session.round||0,failures:session.failures||0,backoff:session.backoff||0,retrying:!!session.retrying,lastRequestAt}));}catch{}
 }
 function restoreAutomatic(){
  try{
@@ -105,7 +105,7 @@ function restoreAutomatic(){
   if(!x||x.account!==store.account||!syncEndpoint()||!profile().syncEnabled||!Array.isArray(x.remaining)||!Array.isArray(x.cursors)||!['refresh','older','details'].includes(x.phase))return false;
   const ids=a=>a.filter(v=>typeof v==='string'&&/^\d{1,20}$/.test(v)).slice(0,10000);
   const bounded=(v,max)=>Number.isInteger(v)&&v>=0?Math.min(v,max):0;
-  const session={account:x.account,full:!!x.full,phase:x.phase,pages:bounded(x.pages,20),cursors:new Set(ids(x.cursors)),remaining:new Set(ids(x.remaining)),round:bounded(x.round,1),failures:bounded(x.failures,2),backoff:bounded(x.backoff,130000),retrying:!!x.retrying,timer:null,paused:true};
+  const session={account:x.account,full:!!x.full,phase:x.phase,pages:bounded(x.pages,20),cursors:new Set(ids(x.cursors)),remaining:new Set(ids(x.remaining)),total:Math.max(ids(x.remaining).length,bounded(x.total,10000)),round:bounded(x.round,1),failures:bounded(x.failures,2),backoff:bounded(x.backoff,130000),retrying:!!x.retrying,timer:null,paused:true};
   lastRequestAt=Math.min(Date.now(),Math.max(0,Number(x.lastRequestAt)||0));autoDetail=session;resumeAutomatic();return true;
  }catch{return false;}
 }
@@ -143,9 +143,9 @@ function scheduleAutomatic(session){
  if(!trackerVisible()){pauseAutomatic();return;}
  clearTimeout(session.timer);session.paused=false;
  const remaining=pendingDetails(profile()).filter(r=>session.remaining.has(r.matchId));
- if(!remaining.length){const pending=pendingDetails(profile());if(pending.length&&(session.round||0)<1){session.round=1;session.remaining=new Set(pending.map(r=>r.matchId));session.backoff=Math.max(session.backoff||0,130000);session.retrying=true;scheduleAutomatic(session);return;}
+ if(!remaining.length){const pending=pendingDetails(profile());if(pending.length&&(session.round||0)<1){session.round=1;session.remaining=new Set(pending.map(r=>r.matchId));session.total=session.remaining.size;session.backoff=Math.max(session.backoff||0,130000);session.retrying=true;scheduleAutomatic(session);return;}
   stopAutomatic(pending.length?pending.length+' '+t('matches still unavailable after two passes. Progress saved; try again later.','partidas ainda indisponíveis após duas consultas. Progresso guardado; tenta mais tarde.'):session.full?t('Sync pass finished. Available history and details saved; advanced event stats may still be missing.','Sincronização concluída. Histórico e detalhes disponíveis guardados; podem faltar estatísticas avançadas.'):t('Detail pass finished. All eligible Steam details saved.','Consulta de detalhes concluída. Todos os detalhes Steam elegíveis guardados.'));return;}
- const delay=Math.max(0,requestInterval(session)-(Date.now()-lastRequestAt));
+ const delay=Math.max(0,requestInterval(session)-(Date.now()-lastRequestAt));session.nextRequestAt=Date.now()+delay;
  status=(session.retrying?t('API busy; retrying more slowly. ','API ocupada; a repetir mais devagar. '):'')+t('Automatic details: ','Detalhes automáticos: ')+remaining.length+' '+t('remaining in this pass.','por consultar nesta passagem.')+(session.round?' · '+t('Second pass','Segunda passagem'):'');
  checkpoint(session);render();
  session.timer=setTimeout(async()=>{
@@ -181,7 +181,7 @@ function scheduleHistory(session){
  const older=session.phase==='older',cursor=profile().nextCursor;
  if(older&&!cursor){beginDetailsPhase(session);return;}
  if(older&&(session.cursors.has(cursor)||session.pages>=20)){stopAutomatic(t('History page limit reached. Saved progress retained; resume with Load older matches.','Limite de páginas atingido. Progresso guardado; retoma com Carregar partidas antigas.'));return;}
- const delay=Math.max(0,requestInterval(session)-(Date.now()-lastRequestAt));
+ const delay=Math.max(0,requestInterval(session)-(Date.now()-lastRequestAt));session.nextRequestAt=Date.now()+delay;
  status=(session.retrying?t('API busy; retrying more slowly. ','API ocupada; a repetir mais devagar. '):'')+(older?t('Finding older event matches…','A procurar partidas antigas do evento…'):t('Finding your event matches…','A procurar as tuas partidas do evento…'));
  checkpoint(session);render();
  session.timer=setTimeout(async()=>{
@@ -201,14 +201,14 @@ function scheduleHistory(session){
 function beginDetailsPhase(session){
  session.phase='details';
  const pending=pendingDetails(profile());
- session.remaining=new Set(pending.map(r=>r.matchId));session.round=0;
+ session.remaining=new Set(pending.map(r=>r.matchId));session.total=session.remaining.size;session.round=0;
  scheduleAutomatic(session);
 }
 function startAutomatic(){
  if(autoDetail||busy||!syncEndpoint()||!store.account||!trackerVisible())return;
  const p=profile(),pending=pendingDetails(p);if(!pending.length)return;
  if(!confirm(t('Retrieve all missing Steam details automatically? Sync resumes when you return to the tracker. You can stop at any time.','Consultar automaticamente todos os detalhes Steam em falta? A sincronização retoma ao voltares ao tracker. Podes parar a qualquer momento.')))return;
- const session={account:store.account,phase:'details',remaining:new Set(pending.map(r=>r.matchId)),round:0,timer:null};
+ const session={account:store.account,phase:'details',remaining:new Set(pending.map(r=>r.matchId)),total:pending.length,round:0,timer:null};
  autoDetail=session;scheduleAutomatic(session);
 }
 function needsPeerRecovery(r,p){return p.peerRecoverySupported===true&&r.source!=='steam-history'&&publicTeammates(r.teammates,store.account).length<3&&!(p.peerRecoveryAttempted||[]).includes(r.matchId)}
@@ -218,6 +218,21 @@ function heroPodiums(rows){
  const byRate=groups.filter(g=>g.wins+g.losses>=5).sort((a,b)=>b.winRate-a.winRate||b.runs-a.runs||String(a.key).localeCompare(String(b.key)));
  const podium=(title,gs,rate)=>'<section class="pt-panel"><h3>'+esc(title)+'</h3><div class="beta-podium">'+gs.slice(0,3).map((g,i)=>'<div class="beta-podium-item"><b>#'+(i+1)+'</b>'+heroIcon(g.key)+'<strong>'+esc(g.key)+'</strong><span>'+esc(rate?percent(g.winRate):g.runs+' '+t('runs','runs'))+'</span>'+(rate?'<small>'+g.wins+'/'+(g.wins+g.losses)+' '+t('known wins','vitórias conhecidas')+'</small>':'')+'</div>').join('')+'</div>'+(!gs.length?'<p class="notice">'+t('Not enough results yet.','Ainda sem resultados suficientes.')+'</p>':'')+'</section>';
  return rows.length?'<div class="pt-split pt-analytics beta-podiums">'+podium(t('Most played heroes','Heróis mais jogados'),groups,false)+podium(t('Best win rate · 5+ known results','Melhor taxa de vitória · 5+ resultados'),byRate,true)+'</div>':'';
+}
+function syncTiming(){
+ const session=autoDetail;
+ if(busy&&requestStartedAt){const seconds=Math.max(0,Math.floor((Date.now()-requestStartedAt)/1000));return t('Waiting for Steam response','À espera da resposta Steam')+(requestTargetCount?' · '+requestTargetCount+' '+t('matches in this batch','partidas neste lote'):'')+' · '+seconds+'s';}
+ if(busy)return t('Processing locally…','A processar localmente…');
+ if(session?.paused)return t('Paused · return to Dashboard to resume','Em pausa · volta ao Dashboard para retomar');
+ if(session){const seconds=Math.max(0,Math.ceil(((session.nextRequestAt||0)-Date.now())/1000));return seconds?(session.retrying?t('Retry after ','Nova tentativa em '):t('Next request in ','Próximo pedido em '))+seconds+'s · '+t('Steam request limit','limite de pedidos Steam'):t('Preparing next request…','A preparar próximo pedido…');}
+ return '';
+}
+function syncProgressMarkup(all){
+ if(!busy&&!autoDetail)return '';
+ const session=autoDetail,detail=session?.phase==='details',total=detail?Math.max(session.total||0,session.remaining.size):0,done=detail?Math.max(0,total-session.remaining.size):0;
+ const phase=detail?(session.round?t('Rechecking unavailable matches','A rever partidas indisponíveis'):t('Checking match details','A consultar detalhes das partidas')):session?.phase==='older'?t('Finding older matches','A procurar partidas antigas'):session||requestStartedAt?t('Finding event matches','A procurar partidas do evento'):t('Processing files','A processar ficheiros');
+ const count=detail&&total?done+'/'+total+' '+t('checked this pass','consultadas nesta passagem'):all.length+' '+t('matches saved','partidas guardadas')+(session?.pages?' · '+session.pages+' '+t('pages checked','páginas consultadas'):'');
+ return '<div class="beta-sync"><div class="beta-sync-head"><strong>'+esc(phase)+'</strong><span>'+esc(count)+'</span></div><progress id="ptSyncProgress" aria-label="'+esc(t('Sync progress','Progresso da sincronização'))+'"'+(detail&&total?' max="'+total+'" value="'+done+'"':'')+'></progress><small id="ptSyncTiming">'+esc(syncTiming())+'</small></div>';
 }
 function render(){
  const el=document.getElementById('steamTracker');if(!el)return;
@@ -235,7 +250,7 @@ function render(){
  const availableMetrics=metrics.filter(([,v])=>v.count>0),knownDifficulty=rows.filter(r=>r.difficulty!=null);
  const lock=busy||autoDetail?'disabled':'';
  el.innerHTML='<section class="pt-connect"><div class="pt-connect-title"><div><div class="eyebrow">MIDWAY OF MADNESS</div><h2>'+t('Player Dashboard','Dashboard do jogador')+'</h2><p>'+t('Your event history, in one place.','O teu histórico do evento, num só sítio.')+'</p></div><span class="pt-local">'+t('Stored locally','Guardado localmente')+'</span></div><div class="pt-connect-controls"><label>'+t('Steam ID or Dota Friend ID','Steam ID ou Dota Friend ID')+'<input class="pt-profile-input" id="steamAccount" inputmode="numeric" placeholder="7656119… / 123456789" value="'+esc(store.account?String(76561197960265728n+BigInt(store.account)):'')+'" '+lock+'></label><button class="primary" id="ptSaveAccount" '+lock+'>'+(autoDetail?t('Syncing…','A sincronizar…'):syncEndpoint()?(all.length?t('Sync event matches','Sincronizar partidas'):t('Import event matches','Importar partidas do evento')):t('Save ID','Guardar ID'))+'</button>'+(autoDetail?'<button id="ptStopSync">'+t('Stop','Parar')+'</button>':'')+'</div><p class="pt-id-help">'+t('Find your 17-digit Steam ID in ','Encontra o Steam ID de 17 dígitos em ')+'<a href="https://store.steampowered.com/account/" target="_blank" rel="noopener noreferrer">'+t('Steam Account Details','Detalhes da conta Steam')+'</a>'+t(', or use your Dota Friend ID. No password or API key required.',' ou usa o Dota Friend ID. Sem password nem chave API.')+'</p>'+
- ((busy||autoDetail)?'<div class="beta-sync" role="status"><span>'+t('Syncing your matches…','A sincronizar partidas…')+'</span><progress aria-label="'+t('Sync progress','Progresso da sincronização')+'"></progress></div>':'')+
+ syncProgressMarkup(all)+
  (!busy&&!autoDetail&&/^(Sync failed|Falha de sincronização|Sync stopped|Sincronização interrompida)/.test(status)?'<p class="notice" role="alert">'+t('Could not finish syncing. Try again.','Não foi possível concluir. Tenta novamente.')+'</p>':'')+
  '<span hidden id="ptDetailCount">'+detailed+'/'+all.length+'</span><p hidden id="ptStatus">'+esc(status)+'</p>'+
  (!syncEndpoint()?'<p class="notice">'+t('Online history service unavailable.','Serviço de histórico indisponível.')+'</p>':'')+
@@ -313,7 +328,7 @@ async function startSync(older,detailMode=false,session=null){
  if(detailMode&&pending.every(r=>tried.has(r.matchId)))tried=new Set();
  const targets=detailMode?pending.filter(r=>session?session.remaining.has(r.matchId):!tried.has(r.matchId)).slice(0,detailBatch()).map(r=>({matchId:r.matchId,sequence:r.sequence})):[];
  if(!p.syncEnabled){if(!confirm(t('Send your Steam account ID to the history service and refresh on future visits? Only public match data is requested.','Enviar o teu ID Steam ao serviço de histórico e atualizar em visitas futuras? Apenas dados públicos são consultados.'))){status=t('Steam ID saved. History sync was not enabled.','Steam ID guardado. A sincronização não foi ativada.');render();return;}store.profiles[account]={...p,syncEnabled:true};try{save()}catch(e){store.profiles[account]=p;status=e.message;render();return}}
- busy=true;status=detailMode?t('Retrieving match details…','A consultar detalhes das partidas…'):t('Retrieving Steam history…','A consultar o histórico Steam…');render();
+ busy=true;requestStartedAt=Date.now();requestTargetCount=targets.length;status=detailMode?t('Retrieving match details…','A consultar detalhes das partidas…'):t('Retrieving Steam history…','A consultar o histórico Steam…');render();
  try{
   const before=new Set((profile().runs||[]).map(r=>r.matchId));
   lastRequestAt=Date.now();if(session)checkpoint(session);
@@ -331,13 +346,14 @@ async function startSync(older,detailMode=false,session=null){
   ingest(data,true,older||!!session?.full);const newCount=data.runs.filter(r=>!before.has(r.matchId)).length;
   status=newCount+' '+t('new Steam matches · partial coverage','novas partidas Steam · cobertura parcial')+(data.warnings?.length?' · '+data.warnings.join(' | '):'');return {nextCursor:profile().nextCursor};
  }catch(e){status=t('Sync failed: ','Falha de sincronização: ')+e.message;if(e.retryable||['TimeoutError','AbortError','TypeError'].includes(e.name))return {retryable:true,attempted:[]};}
- finally{busy=false;render()}
+ finally{busy=false;requestStartedAt=0;requestTargetCount=0;render()}
 }
 window.midwayRenderSteamTracker=()=>{render();if(!autoChecked&&document.getElementById('steamTracker')){autoChecked=true;if(restoreAutomatic())return;const p=profile();if(syncEndpoint()&&store.account&&p.syncEnabled&&(!p.lastSync||Date.now()-Date.parse(p.lastSync)>900000)){if(p.fullSyncEnabled)beginFullSync(false);else startSync(false)}}else resumeAutomatic();};
 
 function refreshWhenVisible(){const p=profile();if(!document.hidden&&trackerVisible()&&!busy&&!autoDetail&&syncEndpoint()&&store.account&&p.syncEnabled&&(!p.lastSync||Date.now()-Date.parse(p.lastSync)>900000))startSync(false)}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pauseAutomatic();else {resumeAutomatic();refreshWhenVisible()}});
 setInterval(refreshWhenVisible,60000);
+setInterval(()=>{const node=document.getElementById('ptSyncTiming');if(node)node.textContent=syncTiming()},1000);
 document.getElementById('midwayLanguage')?.addEventListener('change',()=>setTimeout(render,0));
 window.midwayRenderSteamTracker();
 })();
