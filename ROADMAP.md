@@ -22,3 +22,5 @@
 - GC live access remains disabled. Browser/device and live synchronization checks required before release claim.
 
 - Party polish: public profile names/avatars via official API, podium, compact expandable cards, filters and paging, collapsed optional snapshot tools. Verify live after Worker redeploy; missing/private profiles use ID fallback.
+
+- Party follow-up: three-run minimum across all automatic rankings and counts; use only public persona/avatar fields regardless of full profile visibility, with safe lookup diagnostics.

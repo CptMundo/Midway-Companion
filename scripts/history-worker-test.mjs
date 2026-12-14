@@ -28,10 +28,10 @@ const summaries=await lookupPublicProfiles(['12','13','14','4294967295','0','12'
  {steamid:'76561197960265742',communityvisibilitystate:3,personaname:'Other',avatar:'https://evil.test/a.jpg'},
  {steamid:'76561197960265743',communityvisibilitystate:3,personaname:'Not requested'}]}}));
 });
-assert.deepEqual(summaries,[{id:'12',name:'Public name',avatar:'https://avatars.steamstatic.com/0123456789abcdef0123456789abcdef01234567_medium.jpg'},{id:'13',name:null,avatar:null},{id:'14',name:'Other',avatar:null}]);
+assert.deepEqual(summaries,[{id:'12',name:'Public name',avatar:'https://avatars.steamstatic.com/0123456789abcdef0123456789abcdef01234567_medium.jpg'},{id:'13',name:'Private',avatar:null},{id:'14',name:'Other',avatar:null}]);
 const matchProvider=async()=>({runs:[{teammates:[{id:'12'},{id:'12'},{id:'0'},{id:'12345'}]}],teamUpdates:[{teammates:[{id:'13'}]}]});
 const named=await handle(req({account:'12345',teammateIds:['99']}),env,matchProvider,async ids=>{assert.deepEqual(ids,['12','13']);return summaries.slice(0,2)});
-assert.equal(named.status,200);assert.equal((await named.json()).teammateProfiles.length,2);
+assert.equal(named.status,200);const namedBody=await named.json();assert.equal(namedBody.teammateProfiles.length,2);assert.deepEqual(namedBody.profileLookup,{status:'ok',requested:2,resolved:2});
 const fallback=await handle(req({account:'12345'}),env,matchProvider,async()=>{throw Error('network')});
-assert.equal(fallback.status,200);assert.equal((await fallback.json()).runs.length,1);
+assert.equal(fallback.status,200);const fallbackBody=await fallback.json();assert.equal(fallbackBody.runs.length,1);assert.equal(fallbackBody.profileLookup.status,'failed');assert.equal(fallbackBody.profileLookup.reason,'unavailable');
 console.log('Public profile lookup: public-only fields, bounded IDs, fallback verified.');

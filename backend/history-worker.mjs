@@ -12,11 +12,11 @@ export async function lookupPublicProfiles(ids,apiKey,fetchImpl=(url,options)=>g
  const url=new URL('https://api.steampowered.com/ISteamUser/GetPlayerSummaries/v2/');
  url.searchParams.set('key',apiKey);url.searchParams.set('steamids',[...steamIds.keys()].join(','));
  const response=await fetchImpl(url.href,{signal:AbortSignal.timeout(5000),redirect:'manual'});
- if(!response.ok)throw Error('Profile lookup unavailable');
+ if(!response.ok)throw Error('profile-http-'+response.status);
  const players=(await response.json())?.response?.players;
  if(!Array.isArray(players))throw Error('Invalid profile response');
  const publicData=new Map();
- for(const p of players){const id=steamIds.get(p?.steamid);if(!id||p.communityvisibilitystate!==3||typeof p.personaname!=='string'||!p.personaname.trim())continue;publicData.set(id,{id,name:p.personaname.trim().slice(0,128),avatar:safeAvatar(p.avatarmedium)||safeAvatar(p.avatarfull)||safeAvatar(p.avatar)});}
+ for(const p of players){const id=steamIds.get(p?.steamid);if(!id||typeof p.personaname!=='string'||!p.personaname.trim())continue;publicData.set(id,{id,name:p.personaname.trim().slice(0,128),avatar:safeAvatar(p.avatarmedium)||safeAvatar(p.avatarfull)||safeAvatar(p.avatar)});}
  return wanted.map(id=>publicData.get(id)||{id,name:null,avatar:null});
 }
 export async function handle(request,env,provider=syncSteam,profileProvider=lookupPublicProfiles){
@@ -49,7 +49,7 @@ export async function handle(request,env,provider=syncSteam,profileProvider=look
   // Enrich only IDs the match provider actually returned. Never accept arbitrary profile lists.
   const ids=new Set();
   for(const run of [...(result.runs||[]),...(result.teamUpdates||[])])for(const peer of Array.isArray(run.teammates)?run.teammates:[])if(validPeerId(peer?.id)&&peer.id!==body.account)ids.add(peer.id);
-  if(ids.size){try{const profiles=await profileProvider([...ids].slice(0,100),env.STEAM_API_KEY);return send(200,{...result,teammateProfiles:profiles});}catch{/* optional lookup must never interrupt match sync */}}
+  if(ids.size){try{const profiles=await profileProvider([...ids].slice(0,100),env.STEAM_API_KEY);return send(200,{...result,teammateProfiles:profiles,profileLookup:{status:'ok',requested:Math.min(ids.size,100),resolved:profiles.filter(p=>p.name).length}});}catch(e){const reason=/^profile-http-\d{3}$/.test(e?.message)?e.message:'unavailable';return send(200,{...result,profileLookup:{status:'failed',reason,requested:Math.min(ids.size,100)}});}}
   return send(200,result);
  }catch(e){const detail=safeSteamError(e);return send(502,{error:detail?'Steam '+detail.stage+' request failed ('+detail.reason+').':'History service request failed.',...(detail||{})})}
 }
