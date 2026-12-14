@@ -26,6 +26,8 @@ jobs:
       - run: node --check scripts/gc-probe.mjs
       - run: node scripts/gc-probe-test.mjs
       - run: node scripts/gc-replay-validation-test.mjs
+      - run: node scripts/metadata-probe-test.mjs
+      - run: node --check scripts/metadata-probe.mjs
   browser:
     runs-on: ubuntu-24.04
     steps:

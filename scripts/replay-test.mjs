@@ -26,3 +26,13 @@ assert.equal(r.matchId,String(matchId));assert.equal(r.hero,'Dawnbreaker');asser
 await assert.rejects(()=>globalThis.MidwayReplay.parse(file,'777'),/did not play/);
 await assert.rejects(()=>globalThis.MidwayReplay.parse(file.subarray(0,20),String(account)));
 console.log('Replay parser tests passed (synthetic fixtures, no real account data).');
+
+const publicMatch={match_id:matchId,game_mode:19,lobby_type:12,start_time:1797000000,duration:1200,players:[account,12,13,14].map((id,i)=>({account_id:id,player_slot:i,hero_id:135,deaths:3}))};
+const standalone=globalThis.MidwayReplay.parsePublicMetadata(metadata,publicMatch,String(account));
+assert.equal(standalone.source,'midway-public-metadata');assert.deepEqual(standalone.stats,r.stats);assert.deepEqual(standalone.items,r.items);assert.equal(standalone.result,r.result);assert.equal(standalone.difficulty,r.difficulty);
+assert.throws(()=>globalThis.MidwayReplay.parsePublicMetadata(metadata,{...publicMatch,match_id:456},String(account)),/match ID/);
+assert.throws(()=>globalThis.MidwayReplay.parsePublicMetadata(metadata,publicMatch,'777'),/not uniquely identified/);
+assert.throws(()=>globalThis.MidwayReplay.parsePublicMetadata(metadata,{...publicMatch,duration:1201},String(account)),/duration differ/);
+assert.throws(()=>globalThis.MidwayReplay.parsePublicMetadata(metadata,{...publicMatch,players:publicMatch.players.map((p,i)=>({...p,player_slot:0}))},String(account)),/slots/);
+assert.throws(()=>globalThis.MidwayReplay.parsePublicMetadata(metadata,{...publicMatch,players:publicMatch.players.map((p,i)=>({...p,deaths:4}))},String(account)),/slot verification/);
+console.log('Public metadata scorecard fixture checks passed; real CDN data not verified.');
