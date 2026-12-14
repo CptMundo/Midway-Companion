@@ -20,3 +20,5 @@
 - Automatic teammate ranking prepared; deploy history Worker separately and verify real public response; add public persona names only after confirming permitted scope.
 - Skill and souvenir augment catalog; planner notes. Verify official names, art, item and skill socket/stacking rules before claiming complete build validation.
 - GC live access remains disabled. Browser/device and live synchronization checks required before release claim.
+
+- Party polish: public profile names/avatars via official API, podium, compact expandable cards, filters and paging, collapsed optional snapshot tools. Verify live after Worker redeploy; missing/private profiles use ID fallback.

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {handle} from '../backend/history-worker.mjs';
+import {handle,lookupPublicProfiles} from '../backend/history-worker.mjs';
 const allow={limit:async()=>({success:true})};
 const env={STEAM_API_KEY:'fixture-secret-not-real',SYNC_LIMITER:allow,GLOBAL_LIMITER:allow};
 const req=(data,origin='https://cptmundo.github.io')=>new Request('https://example.test/api/steam-sync',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json','CF-Connecting-IP':'192.0.2.1'},body:JSON.stringify(data)});
@@ -19,3 +19,19 @@ const detailResponse=await handle(req({account:'12345',details:[{matchId:'1',seq
 });
 assert.equal(detailResponse.status,200);assert.equal((await detailResponse.json()).mode,'details');
 console.log('Hosted history endpoint fixture checks passed. Steam live data not tested.');
+
+const summaries=await lookupPublicProfiles(['12','13','14','4294967295','0','12'],'fixture-secret',async(url,options)=>{
+ const u=new URL(url);assert.equal(u.hostname,'api.steampowered.com');assert.equal(u.pathname,'/ISteamUser/GetPlayerSummaries/v2/');assert.equal(u.searchParams.get('steamids'),'76561197960265740,76561197960265741,76561197960265742');assert.equal(options.redirect,'manual');
+ return new Response(JSON.stringify({response:{players:[
+ {steamid:'76561197960265740',communityvisibilitystate:3,personaname:'Public name',avatarmedium:'https://avatars.steamstatic.com/0123456789abcdef0123456789abcdef01234567_medium.jpg',realname:'discard'},
+ {steamid:'76561197960265741',communityvisibilitystate:1,personaname:'Private'},
+ {steamid:'76561197960265742',communityvisibilitystate:3,personaname:'Other',avatar:'https://evil.test/a.jpg'},
+ {steamid:'76561197960265743',communityvisibilitystate:3,personaname:'Not requested'}]}}));
+});
+assert.deepEqual(summaries,[{id:'12',name:'Public name',avatar:'https://avatars.steamstatic.com/0123456789abcdef0123456789abcdef01234567_medium.jpg'},{id:'13',name:null,avatar:null},{id:'14',name:'Other',avatar:null}]);
+const matchProvider=async()=>({runs:[{teammates:[{id:'12'},{id:'12'},{id:'0'},{id:'12345'}]}],teamUpdates:[{teammates:[{id:'13'}]}]});
+const named=await handle(req({account:'12345',teammateIds:['99']}),env,matchProvider,async ids=>{assert.deepEqual(ids,['12','13']);return summaries.slice(0,2)});
+assert.equal(named.status,200);assert.equal((await named.json()).teammateProfiles.length,2);
+const fallback=await handle(req({account:'12345'}),env,matchProvider,async()=>{throw Error('network')});
+assert.equal(fallback.status,200);assert.equal((await fallback.json()).runs.length,1);
+console.log('Public profile lookup: public-only fields, bounded IDs, fallback verified.');

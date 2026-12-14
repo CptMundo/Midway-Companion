@@ -3,7 +3,23 @@
 import {accountId,syncSteam,safeSteamError,validateDetailRequests} from '../scripts/steam-core.mjs';
 const origin='https://cptmundo.github.io';
 const maxBody=64000;
-export async function handle(request,env,provider=syncSteam){
+const validPeerId=id=>typeof id==='string'&&/^\d{1,10}$/.test(id)&&Number(id)>0&&Number(id)<4294967295&&String(Number(id))===id;
+const safeAvatar=value=>{try{const u=new URL(value);return u.protocol==='https:'&&!u.username&&!u.password&&!u.port&&!u.search&&!u.hash&&['avatars.steamstatic.com','avatars.akamai.steamstatic.com','avatars.cloudflare.steamstatic.com','steamcdn-a.akamaihd.net'].includes(u.hostname)&&/^\/(?:steamcommunity\/public\/images\/avatars\/[a-f0-9]{2}\/)?[a-f0-9]{40}(?:_medium|_full)?\.jpg$/i.test(u.pathname)?u.href:null}catch{return null}};
+export async function lookupPublicProfiles(ids,apiKey,fetchImpl=(url,options)=>globalThis.fetch(url,options)){
+ const wanted=[...new Set(ids.filter(validPeerId))].slice(0,100);
+ if(!wanted.length)return [];
+ const steamIds=new Map(wanted.map(id=>[String(76561197960265728n+BigInt(id)),id]));
+ const url=new URL('https://api.steampowered.com/ISteamUser/GetPlayerSummaries/v2/');
+ url.searchParams.set('key',apiKey);url.searchParams.set('steamids',[...steamIds.keys()].join(','));
+ const response=await fetchImpl(url.href,{signal:AbortSignal.timeout(5000),redirect:'manual'});
+ if(!response.ok)throw Error('Profile lookup unavailable');
+ const players=(await response.json())?.response?.players;
+ if(!Array.isArray(players))throw Error('Invalid profile response');
+ const publicData=new Map();
+ for(const p of players){const id=steamIds.get(p?.steamid);if(!id||p.communityvisibilitystate!==3||typeof p.personaname!=='string'||!p.personaname.trim())continue;publicData.set(id,{id,name:p.personaname.trim().slice(0,128),avatar:safeAvatar(p.avatarmedium)||safeAvatar(p.avatarfull)||safeAvatar(p.avatar)});}
+ return wanted.map(id=>publicData.get(id)||{id,name:null,avatar:null});
+}
+export async function handle(request,env,provider=syncSteam,profileProvider=lookupPublicProfiles){
  const allowed=request.headers.get('Origin')===origin;
  const headers={'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','Vary':'Origin',...(allowed?{'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Methods':'POST, OPTIONS','Access-Control-Allow-Headers':'Content-Type','Access-Control-Max-Age':'600'}:{})};
  const send=(code,data)=>new Response(JSON.stringify(data),{status:code,headers});
@@ -30,6 +46,10 @@ export async function handle(request,env,provider=syncSteam){
   const checks=await Promise.all([env.SYNC_LIMITER.limit({key:'ip:'+ip}),env.SYNC_LIMITER.limit({key:'account:'+body.account}),env.GLOBAL_LIMITER.limit({key:'all'})]);
   if(checks.some(x=>!x.success))return send(429,{error:'Too many sync requests. Try again later.'});
   const result=await provider({account:body.account,apiKey:env.STEAM_API_KEY,cursor:body.cursor??null,known:body.known??[],details:body.details??null,maxLookups:body.details!=null?10:4});
+  // Enrich only IDs the match provider actually returned. Never accept arbitrary profile lists.
+  const ids=new Set();
+  for(const run of [...(result.runs||[]),...(result.teamUpdates||[])])for(const peer of Array.isArray(run.teammates)?run.teammates:[])if(validPeerId(peer?.id)&&peer.id!==body.account)ids.add(peer.id);
+  if(ids.size){try{const profiles=await profileProvider([...ids].slice(0,100),env.STEAM_API_KEY);return send(200,{...result,teammateProfiles:profiles});}catch{/* optional lookup must never interrupt match sync */}}
   return send(200,result);
  }catch(e){const detail=safeSteamError(e);return send(502,{error:detail?'Steam '+detail.stage+' request failed ('+detail.reason+').':'History service request failed.',...(detail||{})})}
 }
