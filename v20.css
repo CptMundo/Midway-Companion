@@ -210,3 +210,36 @@ button:focus-visible,summary:focus-visible,select:focus-visible,input:focus-visi
 .skill-art{display:inline-grid;place-items:center;position:relative;width:42px;height:42px;flex:0 0 42px;background:#352c43;border:1px solid #554464;border-radius:7px;overflow:hidden;color:#c8b6e5;font-weight:700}
 .skill-art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#211b2c}
 @media(max-width:600px){#steamTracker .pt-connect-compact{grid-template-columns:1fr;padding:12px}.pt-connect-compact .pt-connect-controls{justify-content:flex-start}.pt-connect-compact .pt-connect-title h2{font-size:18px}.pt-activity-layout .pt-run-summary{gap:5px;padding:8px}.pt-activity-layout .pt-run-summary .pt-hero img{width:34px;flex-basis:34px}.pt-activity-layout .pt-run-result{font-size:11px}.pt-activity-layout .pt-run-duration{font-size:10px}}
+
+/* Dashboard rhythm, aligned activity panels and quieter collection status. */
+#steamTracker{gap:8px}
+#steamTracker>.pt-connect,#steamTracker>.pt-panel,#steamTracker>.pt-split>.pt-panel,#steamTracker>.pt-activity-layout>.pt-panel{margin-bottom:0}
+#steamTracker>.pt-split,#steamTracker>.pt-activity-layout{margin-top:0;gap:10px}
+#steamTracker .pt-connect-compact{margin-bottom:0}
+@media(min-width:1001px){
+ .pt-activity-layout{align-items:stretch}
+ .pt-activity-layout>#ptCalendar,.pt-activity-layout>#ptMatchHistory{align-self:stretch;min-height:0}
+ .pt-activity-layout>#ptMatchHistory{display:flex;flex-direction:column}
+ .pt-activity-layout #ptMatchHistory .pt-run-list{contain:size;flex:1 1 0;min-height:0;max-height:none;margin-top:4px}
+ .pt-activity-layout #ptMatchHistory>.topline,.pt-activity-layout #ptMore{flex:0 0 auto}
+}
+.pt-sort-header{display:inline-flex;align-items:center;gap:4px;background:none;border:0;padding:3px 0;color:inherit;font:inherit;white-space:nowrap;cursor:pointer}
+.pt-sort-header:hover,.pt-sort-header:focus-visible{color:#d9c6ff}
+.pt-sort-header span{color:#a393bf;font-size:12px}
+.pt-table th[aria-sort="ascending"] .pt-sort-header,.pt-table th[aria-sort="descending"] .pt-sort-header{color:#dcc5ff}
+#catalog .grid .item.acquired,#catalog.collection-mode .grid .item.acquired,.has-pins:not(.compact) .catalog-panel #catalog.collection-mode .grid .item.acquired{background:#1d2530;border:1px solid var(--line);box-shadow:none}
+#catalog .grid .item.acquired.pinned{background:#26243a;border-color:#b29ae9;box-shadow:inset 0 2px #917ac8}
+#catalog .item.acquired .name{color:var(--text)}
+#catalog .item.acquired .recipe,#catalog .item.acquired .item-stats{border-color:var(--line)}
+#catalog .item.acquired .item-stats{color:inherit}
+#catalog .item.acquired .actions button:not(.on),#catalog .item.acquired select{background:#30283f;border-color:#66548e;color:#e9e0ff}
+#catalog .item.acquired .variant-panel,#catalog .item.acquired .variant-option:not([aria-pressed=true]){background:#171b26;border-color:var(--line)}
+#catalog .item.acquired .variant-option[aria-pressed=true]{background:#30283f;border-color:#66548e}
+#catalog .item.acquired .variant-note{color:var(--muted)}
+#catalog .item.acquired .recipe-audit-note{background:#29261f;border-color:#665638}
+#catalog .item.acquired .owned-badge{background:#253c32;border-color:#559771;color:#a9e5c1}
+.beta-augment .aug-rarity{font:inherit;cursor:pointer;border:1px solid transparent;box-shadow:none;min-width:0;padding:6px 2px}
+.beta-augment .aug-rarity[aria-pressed=true]{border-color:currentColor;box-shadow:inset 0 0 0 1px currentColor}
+.beta-augment .aug-rarity:focus-visible{outline:2px solid #c7b0ff;outline-offset:2px}
+.beta-augment .toolbar{padding-top:2px}
+.beta-augment [data-aug-add]{width:100%}

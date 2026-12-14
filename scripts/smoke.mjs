@@ -101,6 +101,7 @@ try{
  assert.ok((await page.locator('[data-pt-day="2026-12-05"]').textContent()).includes('0.0% WR'));
  const calBox=await page.locator('#ptCalendar').boundingBox(),histBox=await page.locator('#ptMatchHistory').boundingBox();
  assert.ok(Math.abs(calBox.y-histBox.y)<3&&histBox.x>calBox.x);
+ assert.ok(Math.abs(calBox.height-histBox.height)<3);
  await page.locator('[data-pt-day="2026-12-04"]').scrollIntoViewIfNeeded();
  const scrollBefore=await page.evaluate(()=>window.scrollY);
  await page.locator('[data-pt-day="2026-12-04"]').click();
@@ -113,6 +114,9 @@ try{
  assert.ok(await page.locator('[data-pt-match="100"] .pt-run-detail').isVisible());
  await page.locator('[data-pt-match="100"] > summary').click();
  assert.equal(await page.locator('.pt-kpi').nth(3).locator('b').textContent(),'50.0%');
+ await page.locator('[data-hero-sort="winRate"]').click();assert.ok((await page.locator('#ptHeroStats tbody tr').first().textContent()).includes('Axe'));
+ await page.locator('[data-hero-sort="winRate"]').click();assert.ok((await page.locator('#ptHeroStats tbody tr').first().textContent()).includes('Lina'));
+ assert.equal(await page.locator('[data-hero-sort="winRate"]').locator('..').getAttribute('aria-sort'),'ascending');
  await importFile();
  await page.waitForFunction(()=>document.querySelector('#steamFile').value==='');
  assert.equal(await page.locator('[data-pt-delete]').count(),2);
@@ -165,6 +169,7 @@ try{
  assert.ok((await page.locator('[data-pt-day="2026-12-08"]').textContent()).includes('5'));
  const rowSizes=await page.locator('#ptMatchHistory .pt-run').evaluateAll(els=>els.map(el=>el.getBoundingClientRect().height));
  assert.ok(rowSizes.every(h=>h>=56));
+ const crowdedCal=await page.locator('#ptCalendar').boundingBox(),crowdedHist=await page.locator('#ptMatchHistory').boundingBox();assert.ok(Math.abs(crowdedCal.height-crowdedHist.height)<3);
  await page.locator('#ptAdvanced summary').click();
  assert.ok((await page.locator('.pt-kpi').nth(3).textContent()).includes('4/9 runs measured'));
  await page.unroute(configuredEndpoint);
@@ -216,6 +221,8 @@ try{
  await page.locator('#navLibrary summary').click();await page.locator('[data-v16-page=augments]').click();
  assert.ok(await page.locator('.beta-augment .skill-art[data-skill-id]').count()>=36);
  assert.equal(await page.locator('.beta-augment').first().locator('[data-skill-id]').first().getAttribute('data-skill-id'),'hoodwink_acorn_shot');
+ const augmentCard=page.locator('.beta-augment').first();assert.equal(await augmentCard.locator('select').count(),0);
+ await augmentCard.locator('[data-aug-tier="2"]').first().click();assert.equal(await augmentCard.locator('[data-aug-tier="2"]').first().getAttribute('aria-pressed'),'true');assert.equal(await augmentCard.locator('[data-aug-tier="0"]').first().getAttribute('aria-pressed'),'false');
  assert.deepEqual(errors,[]);
  // One consent starts refresh, older pages, then enrichment without further clicks.
  const one=await browser.newPage({viewport:{width:1440,height:900}});
