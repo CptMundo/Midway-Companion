@@ -463,3 +463,10 @@ header .steam-identity .peer-avatar{width:36px;height:36px;flex:0 0 36px;font-si
 .pt-performance-layout #ptPerformanceOverview .pt-value-avg b{color:#f0cc8f}
 @media(max-width:700px){header .steam-identity{max-width:180px}}
 @media(max-width:600px){.pt-performance-layout #ptPerformanceOverview .pt-metric-details b{font-size:14px}}
+
+/* Friends Scoreboard: center each award title and its metric description as one group. */
+#partyHub .party-award-head{display:flex;justify-content:center;align-items:center;text-align:center;gap:9px;min-height:44px;padding:0 2px 5px}
+#partyHub .party-award-head>div{min-width:0;display:flex;flex-direction:column;align-items:center;gap:4px}
+#partyHub .party-award-head h3{margin:0;line-height:1.25;text-align:center}
+#partyHub .party-award-head small{display:block;line-height:1.25;text-align:center}
+#partyHub .party-award-icon{align-self:center}

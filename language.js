@@ -8,6 +8,7 @@
   "← Editar plano": "← Edit plan",
   "← Voltar ao menu": "← Back to menu",
   "Antique Index": "Antique Index",
+  "Classificação de amigos": "Friends Scoreboard",
   "↔ Largura total": "↔ Full width",
   "↓ Voltar à run": "↓ Return to run",
   "↑ Catálogo": "↑ Catalog",

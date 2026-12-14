@@ -185,7 +185,9 @@ try{
  assert.ok(rowSizes.every(h=>h>=56));
  const crowdedCal=await page.locator('#ptCalendar').boundingBox(),crowdedHist=await page.locator('#ptMatchHistory').boundingBox();assert.ok(Math.abs(crowdedCal.height-crowdedHist.height)<3);
  await page.locator('#ptAdvanced summary').click();
- assert.ok((await page.locator('.pt-kpi').nth(3).textContent()).includes('4/9 runs measured'));
+ assert.equal(await page.locator('.pt-kpi').nth(3).getAttribute('title'),'4/9 runs measured');
+ assert.ok(!(await page.locator('.pt-grid').first().textContent()).includes('runs measured'));
+ assert.ok(!(await page.locator('.beta-podiums').textContent()).includes('known wins'));
  await page.unroute(configuredEndpoint);
  let batches=[];
  await page.route(configuredEndpoint,async route=>{
@@ -412,7 +414,7 @@ try{
  const beforeParty=await page.evaluate(()=>localStorage.getItem('midway-steam-tracker-v1'));
  await page.locator('#navParty').click();
  await page.locator('#partyHub').waitFor();
- assert.ok(await page.getByRole('heading',{name:'Party Hub',exact:true}).isVisible());
+ assert.ok(await page.getByRole('heading',{name:'Friends Scoreboard',exact:true}).isVisible());
  assert.equal(await page.locator('#partyAdvanced').count(),0);
  assert.equal(await page.locator('.peer-top').count(),1);
  assert.equal(await page.locator('.peer-card').count(),1);
@@ -429,6 +431,7 @@ try{
  assert.ok((await page.locator('.party-ranking-coverage').textContent()).includes('3 shared runs'));
  assert.ok(await page.locator('#partyRankLoad').isDisabled());
  assert.equal(await page.locator('#navPlanner + #navParty').count(),1);
+ assert.equal(await page.locator('#navParty').textContent(),'Friends Scoreboard');
  assert.equal(await page.locator('#navParty + [data-v16-page="souvenirs"]').count(),1);
  assert.equal(await page.evaluate(()=>localStorage.getItem('midway-steam-tracker-v1')),beforeParty);
  await page.reload({waitUntil:'domcontentloaded'});
