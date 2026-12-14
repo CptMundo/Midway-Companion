@@ -20,12 +20,18 @@ PRIVATE_BETA = "1"
 PRIVATE_ORIGIN = "https://midway-history-sync.victor-emmanuel-silva97.workers.dev"
 PRIVATE_ADMIN_ID = "66656292"
 # Pin the authenticated app to a reviewed Git commit. Update intentionally with each frontend release.
-PRIVATE_ASSET_REF = "fa0219fa2c963f8e9a02da665c910199780d3299"
+PRIVATE_ASSET_REF = "f95b0659492475f0f2f9b04273ddfbd24442040b"
 
 [[ratelimits]]
 name = "METADATA_LIMITER"
 namespace_id = "1003"
 simple = { limit = 4, period = 60 }
+
+# Paid metadata has its own bounded transport quota; free traffic remains unchanged.
+[[ratelimits]]
+name = "PAID_METADATA_LIMITER"
+namespace_id = "1004"
+simple = { limit = 12, period = 60 }
 
 # SQLite Durable Objects are available on Workers Free. Never upgrade the account for this project.
 [[durable_objects.bindings]]

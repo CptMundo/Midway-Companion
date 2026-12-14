@@ -35,3 +35,13 @@ assert.equal(named.status,200);const namedBody=await named.json();assert.equal(n
 const fallback=await handle(req({account:'12345'}),env,matchProvider,async()=>{throw Error('network')});
 assert.equal(fallback.status,200);const fallbackBody=await fallback.json();assert.equal(fallbackBody.runs.length,1);assert.equal(fallbackBody.profileLookup.status,'failed');assert.equal(fallbackBody.profileLookup.reason,'unavailable');
 console.log('Public profile lookup: public-only fields, bounded IDs, fallback verified.');
+
+// A fast transport budget is granted only by the authenticated server-side paid state.
+const privateOrigin='https://fixture.workers.dev';let mode='paid',paidChecks=0,freeChecks=0,globalChecks=0;
+const privateEnv={...env,PRIVATE_BETA:'1',PRIVATE_ORIGIN:privateOrigin,METADATA_BETA:'1',METADATA_LIMITER:{limit:async()=>{freeChecks++;return {success:true}}},PAID_METADATA_LIMITER:{limit:async()=>{paidChecks++;return {success:true}}},GLOBAL_LIMITER:{limit:async()=>{globalChecks++;return {success:true}}},FREE_METADATA:{idFromName:()=>1,get:()=>({fetch:async()=>new Response(JSON.stringify({ok:true,session:'fixture',used:1,limit:15,metadataMode:mode}))})}};
+const metadataRequest=()=>new Request(privateOrigin+'/api/steam-sync',{method:'POST',headers:{Origin:privateOrigin,'Content-Type':'application/json','CF-Connecting-IP':'192.0.2.1','X-Midway-Run':'a'.repeat(64)},body:JSON.stringify({account:'12345',metadataMatch:'123'})});
+const mockMetadata=async()=>({status:'locator-pending'});
+let response=await handle(metadataRequest(),privateEnv,provider,undefined,mockMetadata);assert.equal(response.status,200);assert.equal((await response.json()).privateSync.metadataIntervalMs,6000);assert.equal(paidChecks,3);assert.equal(freeChecks,0);
+mode='free';response=await handle(metadataRequest(),privateEnv,provider,undefined,mockMetadata);assert.equal(response.status,200);assert.equal((await response.json()).privateSync.metadataIntervalMs,16000);assert.equal(paidChecks,3);assert.equal(freeChecks,3);assert.equal(globalChecks,2);
+mode='paid';response=await handle(metadataRequest(),{...privateEnv,PAID_METADATA_LIMITER:undefined},provider,undefined,mockMetadata);assert.equal((await response.json()).privateSync.metadataIntervalMs,16000);assert.equal(freeChecks,6);
+console.log('Paid transport capability and free fallback verified.');

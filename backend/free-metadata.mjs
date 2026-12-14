@@ -4,7 +4,7 @@ import {getMetadata,validMetadataId} from './metadata.mjs';
 import {PrivateAccess,validToken,randomToken} from './private-auth.mjs';
 const MINUTE=60000,HOUR=3600000,DAY=86400000;
 export const FREE_LIMITS=Object.freeze({minute:20,day:1000,month:15000});
-const PAID_LIMITS={minute:30,day:1500,month:45000};
+export const PAID_LIMITS=Object.freeze({minute:120,day:1500,month:45000});
 export function reserveBudget(previous,now,weight,limits=FREE_LIMITS){
  const minute=Math.floor(now/MINUTE),day=Math.floor(now/DAY),month=new Date(now).toISOString().slice(0,7);
  const next={minute,day,month,minuteUsed:previous?.minute===minute?previous.minuteUsed:0,dayUsed:previous?.day===day?previous.dayUsed:0,monthUsed:previous?.month===month?previous.monthUsed:0,until:Number(previous?.until)||0};

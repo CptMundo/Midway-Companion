@@ -73,3 +73,5 @@ Public names and avatars are requested through Steam's official `ISteamUser/GetP
 - Authentication diagnostics: the Admin test reports recognized OpenDota key errors without exposing response bodies or secrets. Optional Query parameter mode sends only one explicit GET for comparison, not a scorecard or bulk sync. Bearer remains the normal method; URLs can be recorded by infrastructure. Invalid key errors disable paid access. Do not increase the budget until live verification succeeds.
 
 - Metadata synchronization automatically resumes the same active queue after a short, confirmed internal minute-budget pause. It never raises the budget or begins a new Resync automatically. Long quotas, provider pauses and financial/authorization limits still stop the queue. Requires Worker deploy and private app refresh.
+
+- Paid metadata fast sync: up to 10 match checks/minute when authenticated paid access and dedicated limiter are enabled. Free pace, global limiter, long budgets and configured financial cap are preserved. Pending/unavailable reasons and minimum pacing estimate are displayed; processing at OpenDota can still take longer.

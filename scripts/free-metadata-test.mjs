@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {reserveBudget,rateLimitUntil,FREE_LIMITS} from '../backend/free-metadata.mjs';
+import {reserveBudget,rateLimitUntil,FREE_LIMITS,PAID_LIMITS} from '../backend/free-metadata.mjs';
 import {getMetadata} from '../backend/metadata.mjs';
 const now=Date.UTC(2026,11,14,10,0,0);
 let s={};for(let i=0;i<2;i++){const r=reserveBudget(s,now,10);assert.equal(r.allowed,true);s=r.state}
@@ -7,6 +7,7 @@ assert.equal(reserveBudget(s,now,1).allowed,false);assert.equal(reserveBudget(s,
 assert.equal(reserveBudget({...s,dayUsed:FREE_LIMITS.day},now+60000,1).retryAt,Date.UTC(2026,11,15));assert.equal(reserveBudget({...s,dayUsed:FREE_LIMITS.day},now+60000,1).retryScope,'day');
 assert.equal(reserveBudget({...s,monthUsed:FREE_LIMITS.month},now+60000,1).retryAt,Date.UTC(2027,0,1));assert.equal(reserveBudget({...s,monthUsed:FREE_LIMITS.month},now+60000,1).retryScope,'month');
 assert.equal(reserveBudget({...s,until:now+3600000},now+60000,1).retryAt,now+3600000);
+let paidState={};for(let i=0;i<10;i++){const r=reserveBudget(paidState,now,11,PAID_LIMITS);assert.equal(r.allowed,true);paidState=r.state}assert.equal(reserveBudget(paidState,now,11,PAID_LIMITS).retryScope,'minute');assert.equal(PAID_LIMITS.day,1500);assert.equal(PAID_LIMITS.month,45000);
 assert.equal(rateLimitUntil(new Headers(),now),now+3600000);
 assert.equal(rateLimitUntil(new Headers({'Retry-After':'7200'}),now),now+7200000);
 assert.equal(rateLimitUntil(new Headers({'x-rate-limit-remaining-day':'0'}),now),Date.UTC(2026,11,15,0,1));
