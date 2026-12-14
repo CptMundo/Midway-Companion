@@ -21,13 +21,15 @@ async function readResponse(r,signal){
 }
 // Stable, sanitized stage codes. Never return exception strings, upstream URLs or tokens.
 async function stage(name,fn){try{return await fn()}catch(e){const message=e?.message||'';if(message==='upstream-rate-limit')throw e;const safe=/^(size-limit|empty-response|unknown-compression|zstd-unavailable|match-identity-or-mode|invalid-locator|parse-job-not-returned|upstream-http-\d{3}|metadata-http-\d{3})$/.test(message)?message:e?.name==='TimeoutError'||e?.name==='AbortError'?'timeout':e?.name==='TypeError'?'type-error':'failed';throw Error(name+'-'+safe)}}
+// manual works on our Worker compatibility date. Non-2xx responses are rejected below;
+// redirects are never followed, including from a validated Valve host.
 async function download(url,fetchImpl,signal){
  let r;
- try{r=await fetchImpl(url,{redirect:'error',signal})}
+ try{r=await fetchImpl(url,{redirect:'manual',signal})}
  catch(e){
   // Known public Valve host/path was validated by metadataLocator. Only retry HTTPS transport failure over HTTP, never send credentials or follow redirects.
   if(new URL(url).protocol!=='https:'||signal.aborted)throw e;
-  const alternate=new URL(url);alternate.protocol='http:';url=alternate.href;r=await fetchImpl(url,{redirect:'error',signal});
+  const alternate=new URL(url);alternate.protocol='http:';url=alternate.href;r=await fetchImpl(url,{redirect:'manual',signal});
  }
  return {r,url};
 }
@@ -36,8 +38,8 @@ export function metadataLocator(match,id){if(!validMetadataId(id)||String(match?
 const cacheRequest=(base,path)=>new Request(new URL('/__midway_metadata_beta/v1/'+path,base),{method:'GET'});
 async function cached(cache,key){try{const r=await cache?.match(key);return r?await r.json():null}catch{return null}}
 async function put(cache,key,value,ttl){try{await cache?.put(key,new Response(JSON.stringify(value),{headers:{'Content-Type':'application/json','Cache-Control':'public, max-age='+ttl}}));return !!cache}catch{return false}}
-async function jsonFetch(url,opts,fetchImpl,signal){const r=await fetchImpl(url,{...opts,redirect:'error',signal});if(!r.ok){if(r.status===429)fail('upstream-rate-limit');fail('upstream-http-'+r.status)}return JSON.parse((await readResponse(r,signal)).toString())}
-export async function getMetadata({account,matchId,base,cache=globalThis.caches?.default,fetchImpl=fetch,parse=globalThis.MidwayReplay.parsePublicMetadata}){
+async function jsonFetch(url,opts,fetchImpl,signal){const r=await fetchImpl(url,{...opts,redirect:'manual',signal});if(!r.ok){if(r.status===429)fail('upstream-rate-limit');fail('upstream-http-'+r.status)}return JSON.parse((await readResponse(r,signal)).toString())}
+export async function getMetadata({account,matchId,base,cache=globalThis.caches?.default,fetchImpl=(url,options)=>globalThis.fetch(url,options),parse=globalThis.MidwayReplay.parsePublicMetadata}){
  if(!validMetadataId(matchId)||!/^[1-9]\d{0,9}$/.test(account)||!publicId(Number(account)))fail('invalid-request');
  const key=cacheRequest(base,'score/'+matchId+'/'+account),queued=cacheRequest(base,'request/'+matchId);
  const hit=await cached(cache,key);
