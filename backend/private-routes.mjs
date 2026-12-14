@@ -38,7 +38,7 @@ function adminPage(info,d,test=null){
  '<section><h2>Provider status &amp; single-match test</h2><div class="metrics"><div class="metric"><small>Free OpenDota</small><span>'+esc(pause(d.freePausedUntil))+'</span></div><div class="metric"><small>Paid OpenDota</small><span>'+esc(pause(d.paidPausedUntil))+'</span></div></div><p class="muted">Test a single match belonging to your verified account. Uses one daily Resync, the same five-minute cooldown and the existing paid-call cap; it does not start a bulk sync or change settings. Stop any active sync before testing.</p><form class="controls" method="post" action="/admin"><input type="hidden" name="action" value="test"><label>Match ID<input name="matchId" inputmode="numeric" pattern="[1-9][0-9]{0,15}" maxlength="16" required></label><label>Authentication<select name="authMethod"><option value="bearer">Bearer · scorecard test</option><option value="query">Query parameter · one GET only</option></select></label><button class="primary" '+(!d.enabled?'disabled':'')+'>Test API · one match</button></form><small>'+(!d.enabled?'Configure a key and explicitly enable paid access first.':'Only this match is queried. Requests may be billable; cache hits cost no upstream calls. Query authentication is a one-request diagnostic only; credentials in URLs may be recorded by infrastructure. Prefer Bearer.')+'</small>'+testMessage+'</section>'+
  '<section><h2>Users · '+d.members.length+'/10</h2><div class="table-wrap"><table><thead><tr><th>Player</th><th>Resyncs today (UTC)</th><th>Paid calls (rolling)</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div><form method="post" action="/admin" class="controls"><input type="hidden" name="action" value="add"><label>Dota Friend ID<input name="account" inputmode="numeric" pattern="[0-9]{1,10}" required></label><label>Name<input name="label" maxlength="40" required></label><label>Daily Resyncs<input name="daily" type="number" min="1" max="15" value="15" required></label><button class="primary">Add / update</button></form><small>Only verified Steam accounts on this list may synchronize. Removing a player revokes access and the active session.</small></section><form method="post" action="/auth/logout"><button>Sign out</button></form>',200,'same-origin');
 }
-export async function privateRoute(request,env){
+export async function privateRoute(request,env,profileProvider){
  const u=new URL(request.url),origin=privateOrigin(env),path=u.pathname;
  if(!origin||u.origin!==origin||env.PRIVATE_BETA!=='1')return json({error:'Private beta unavailable'},503);
  const token=sessionToken(request);
@@ -59,6 +59,18 @@ export async function privateRoute(request,env){
   if(path==='/auth/logout'&&request.method==='POST'){await privateRPC(env,'logout',{token});return redirect('/login',[cookie(SESSION,'',0),cookie(STATE,'',0)])}
   const {member}=await privateRPC(env,'info',{token});
   if(!member)return path.startsWith('/app/')||path==='/admin'?redirect('/login'):json({error:'Sign in required'},401);
+  if(path==='/api/me'){
+   if(request.method!=='POST')return json({error:'Method not allowed'},405);
+   const ip=request.headers.get('CF-Connecting-IP');
+   if(!ip||!env.SYNC_LIMITER||!env.GLOBAL_LIMITER||!env.STEAM_API_KEY||!profileProvider)return json({error:'Profile unavailable'},503);
+   const checks=await Promise.all([env.SYNC_LIMITER.limit({key:'identity-ip:'+ip}),env.SYNC_LIMITER.limit({key:'identity-account:'+member.account}),env.GLOBAL_LIMITER.limit({key:'all'})]);
+   if(checks.some(x=>!x.success))return json({error:'Profile rate limit'},429);
+   try{
+    const profiles=await profileProvider([member.account],env.STEAM_API_KEY);
+    const p=profiles.find(p=>p.id===member.account&&typeof p.name==='string'&&p.name.trim());
+    return json({account:member.account,name:p?.name??null,avatar:p?.avatar??null});
+   }catch{return json({error:'Profile unavailable'},502)}
+  }
   if(path==='/api/party-compare'){
    if(request.method!=='POST')return json({error:'Method not allowed'},405);
    if(!request.headers.get('Content-Type')?.startsWith('application/json'))return json({error:'Invalid request'},400);
