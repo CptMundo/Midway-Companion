@@ -437,3 +437,13 @@ body.compact #planner #compactToggle{display:inline-flex!important;align-items:c
 @media(max-width:1350px){#partyHub .party-award{grid-column:span 4}#partyHub .party-award:nth-child(n+4){grid-column:span 6}}
 @media(max-width:1050px){#partyHub .party-award,#partyHub .party-award:nth-child(n+4){grid-column:span 6}#partyHub .party-award:last-child{grid-column:span 12}}
 @media(max-width:650px){#partyHub .party-award,#partyHub .party-award:nth-child(n+4){grid-column:span 12}#partyHub .party-awards{gap:8px}#partyHub .peer-section .peer-top{grid-template-columns:22px 44px minmax(0,1fr) auto;padding:10px}#partyHub .party-podium-place strong{font-size:15px}}
+
+/* Performance cards: three equally readable statistics, without a separate total row. */
+.pt-performance-layout #ptPerformanceOverview .pt-metric-card{padding:10px;gap:8px;min-width:0}
+.pt-performance-layout #ptPerformanceOverview .pt-metric-details{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;align-items:start;font-size:10px;line-height:1.3}
+.pt-performance-layout #ptPerformanceOverview .pt-metric-details>span{display:flex;flex-direction:column;gap:3px;min-width:0}
+.pt-performance-layout #ptPerformanceOverview .pt-metric-details b{font-size:clamp(12px,1vw,15px);line-height:1.25;margin:0;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.pt-performance-layout #ptPerformanceOverview .pt-value-avg b{color:#e9cb91}
+.pt-performance-layout #ptPerformanceOverview .pt-value-total b{color:var(--text)}
+.pt-performance-layout #ptPerformanceOverview .pt-metric-heading>small:first-child{font-size:12px;font-weight:650;color:var(--text)}
+@media(max-width:600px){.pt-performance-layout #ptPerformanceOverview .pt-metric-grid{grid-template-columns:minmax(0,1fr)}.pt-performance-layout #ptPerformanceOverview .pt-metric-details b{font-size:14px}}
