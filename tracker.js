@@ -18,7 +18,7 @@ function ingest(x,fromSync=false,older=false){
   const comparison=r.source==='midway-replay'?(previous?.source==='steam-sequence'&&['win','loss'].includes(previous.result)?{result:previous.result,duration:previous.duration??null,deaths:previous.deaths??null}:previous?.steamComparison??r.steamComparison):null;
   map.set(r.matchId,comparison?{...r,steamComparison:comparison}:r);
  }}
- store={...store,account,profiles:{...store.profiles}};store.profiles[account]={runs:[...map.values()].sort((a,b)=>Date.parse(b.date)-Date.parse(a.date)),nextCursor:fromSync?(older||!p.lastSync?(typeof x.nextCursor==='string'?x.nextCursor:null):p.nextCursor??null):p.nextCursor??null,checkedAt:x.checkedAt,lastSync:fromSync?x.checkedAt??p.lastSync??null:p.lastSync??null,syncEnabled:!!p.syncEnabled,fullSyncEnabled:!!p.fullSyncEnabled,detailAttempted:Array.isArray(p.detailAttempted)?p.detailAttempted:[],warnings:Array.isArray(x.warnings)?x.warnings.map(String).slice(0,30):[],coverage:x.coverage||'partial'};
+ store={...store,account,profiles:{...store.profiles}};store.profiles[account]={runs:[...map.values()].sort((a,b)=>Date.parse(b.date)-Date.parse(a.date)),nextCursor:fromSync?(older||!p.lastSync?(typeof x.nextCursor==='string'?x.nextCursor:null):p.nextCursor??null):p.nextCursor??null,checkedAt:x.checkedAt,lastSync:fromSync?x.checkedAt??p.lastSync??null:p.lastSync??null,syncEnabled:!!p.syncEnabled,fullSyncEnabled:!!p.fullSyncEnabled,maxDetailBatch:fromSync||x.mode==='details'?(x.maxDetailBatch===10?10:4):(p.maxDetailBatch===10?10:4),detailAttempted:Array.isArray(p.detailAttempted)?p.detailAttempted:[],warnings:Array.isArray(x.warnings)?x.warnings.map(String).slice(0,30):[],coverage:x.coverage||'partial'};
  try{save()}catch(e){store=oldStore;throw Error(t('Browser storage is full or unavailable. Export a backup before importing more.','Armazenamento do navegador cheio ou indisponível. Exporta um backup antes de importar mais.'))}status=t('New imported runs: ','Novas runs importadas: ')+count;
 }
 function replayDetails(r){
@@ -58,7 +58,18 @@ function groupTable(groups,kind){
  return '<div class="pt-table-wrap"><table class="pt-table"><thead><tr><th>'+t(kind==='hero'?'Hero':'Difficulty',kind==='hero'?'Herói':'Dificuldade')+'</th><th>'+t('Runs','Runs')+'</th><th>'+t('Wins','Vitórias')+'</th><th>WR</th><th>'+t('Avg damage','Dano médio')+'</th><th>'+t('Avg healing','Cura média')+'</th></tr></thead><tbody>'+groups.map(g=>'<tr><td>'+(kind==='hero'?'<span class="pt-hero">'+heroIcon(g.key)+esc(g.key)+'</span>':esc(g.key==null?t('Unknown','Desconhecida'):'D'+g.key))+'</td><td>'+g.runs+'</td><td>'+(g.wins+g.losses?g.wins:'—')+'</td><td>'+percent(g.winRate)+'</td><td>'+nf(g.metrics.damage.average)+'</td><td>'+nf(g.metrics.healing.average)+'</td></tr>').join('')+'</tbody></table></div>';
 }
 let autoDetail=null,lastRequestAt=0;
-const DETAIL_INTERVAL=65000;
+const detailBatch=()=>profile().maxDetailBatch===10?10:4;
+const detailInterval=()=>detailBatch()===10?32000:65000;
+const requestInterval=session=>Math.max(detailInterval(),session.backoff||0);
+function retryAutomatic(session){
+ if(autoDetail!==session)return;
+ session.failures=(session.failures||0)+1;
+ if(session.failures>=3){stopAutomatic(t('Sync stopped after repeated errors. Saved progress retained.','Sincronização interrompida após erros repetidos. Progresso guardado.'));return;}
+ session.backoff=65000*2**(session.failures-1);
+ session.retrying=true;scheduleAutomatic(session);
+}
+function resetBackoff(session){session.failures=0;session.backoff=0;session.retrying=false;}
+
 function stopAutomatic(message){
  if(!autoDetail)return;
  clearTimeout(autoDetail.timer);autoDetail=null;
@@ -71,16 +82,18 @@ function scheduleAutomatic(session){
  if(store.account!==session.account||!trackerVisible()){stopAutomatic(t('Automatic details paused. Resume in the tracker.','Detalhes automáticos em pausa. Retoma no tracker.'));return;}
  const remaining=pendingDetails(profile()).filter(r=>session.remaining.has(r.matchId));
  if(!remaining.length){stopAutomatic(session.full?t('Sync pass finished. Available history and details saved; advanced event stats may still be missing.','Sincronização concluída. Histórico e detalhes disponíveis guardados; podem faltar estatísticas avançadas.'):t('Detail pass finished. Unavailable records remain unchanged.','Consulta de detalhes concluída. Registos indisponíveis mantidos.'));return;}
- const delay=Math.max(0,DETAIL_INTERVAL-(Date.now()-lastRequestAt));
- status=t('Automatic details: ','Detalhes automáticos: ')+remaining.length+' '+t('remaining in this pass.','por consultar nesta passagem.');
+ const delay=Math.max(0,requestInterval(session)-(Date.now()-lastRequestAt));
+ status=(session.retrying?t('API busy; retrying more slowly. ','API ocupada; a repetir mais devagar. '):'')+t('Automatic details: ','Detalhes automáticos: ')+remaining.length+' '+t('remaining in this pass.','por consultar nesta passagem.');
  render();
  session.timer=setTimeout(async()=>{
   if(autoDetail!==session)return;
   if(!trackerVisible()||store.account!==session.account||busy){stopAutomatic(t('Automatic details paused.','Detalhes automáticos em pausa.'));return;}
   const result=await startSync(false,true,session);
   if(autoDetail!==session)return;
-  if(!result||!result.attempted.length||result.failed){stopAutomatic(t('Automatic details stopped: ','Detalhes automáticos interrompidos: ')+status);return;}
-  for(const id of result.attempted)session.remaining.delete(id);
+  for(const id of result?.attempted||[])session.remaining.delete(id);
+  if(result?.retryable){retryAutomatic(session);return;}
+  if(!result||!result.attempted?.length||result.failed){stopAutomatic(t('Automatic details stopped: ','Detalhes automáticos interrompidos: ')+status);return;}
+  resetBackoff(session);
   scheduleAutomatic(session);
  },delay);
 }
@@ -101,16 +114,17 @@ function scheduleHistory(session){
  const older=session.phase==='older',cursor=profile().nextCursor;
  if(older&&!cursor){beginDetailsPhase(session);return;}
  if(older&&(session.cursors.has(cursor)||session.pages>=20)){stopAutomatic(t('History page limit reached. Saved progress retained; resume with Load older matches.','Limite de páginas atingido. Progresso guardado; retoma com Carregar partidas antigas.'));return;}
- const delay=Math.max(0,DETAIL_INTERVAL-(Date.now()-lastRequestAt));
- status=older?t('Finding older event matches…','A procurar partidas antigas do evento…'):t('Finding your event matches…','A procurar as tuas partidas do evento…');
+ const delay=Math.max(0,requestInterval(session)-(Date.now()-lastRequestAt));
+ status=(session.retrying?t('API busy; retrying more slowly. ','API ocupada; a repetir mais devagar. '):'')+(older?t('Finding older event matches…','A procurar partidas antigas do evento…'):t('Finding your event matches…','A procurar as tuas partidas do evento…'));
  render();
  session.timer=setTimeout(async()=>{
   if(autoDetail!==session)return;
   if(!trackerVisible()||store.account!==session.account||busy){stopAutomatic(t('Sync paused.','Sincronização em pausa.'));return;}
-  if(older)session.cursors.add(cursor);
   const result=await startSync(older,false,session);
   if(autoDetail!==session)return;
+  if(result?.retryable){retryAutomatic(session);return;}
   if(!result){stopAutomatic(t('Sync stopped: ','Sincronização interrompida: ')+status);return;}
+  resetBackoff(session);if(older)session.cursors.add(cursor);
   session.pages++;
   if(result.nextCursor){session.phase='older';scheduleAutomatic(session);}
   else beginDetailsPhase(session);
@@ -149,7 +163,7 @@ function render(){
  '<p class="pt-profile-state">'+(store.account?t('✓ Steam ID saved · '+all.length+' matches tracked · '+verified.length+' replay verified','✓ Steam ID guardado · '+all.length+' partidas registadas · '+verified.length+' confirmadas por replay'):t('Step 1: enter your Steam ID or Friend ID.','Passo 1: introduz o Steam ID ou Friend ID.'))+'</p><details '+(!store.account?'open':'')+'><summary>'+t('How to set up your tracker','Como configurar o tracker')+'</summary><ol><li>'+t('Open ','Abre ')+'<a href="https://store.steampowered.com/account/" target="_blank" rel="noopener noreferrer">Steam Account Details</a>'+t(' and copy the 17-digit Steam ID under your account name. Alternatively, copy your numeric Dota Friend ID from your in-game profile.',' e copia o Steam ID de 17 dígitos por baixo do nome da conta. Em alternativa, copia o Dota Friend ID numérico do teu perfil no jogo.')+'</li><li>'+t('Paste it above and select Save & sync history. Keep the tracker visible during the automatic pass.','Cola o ID acima e seleciona Guardar e sincronizar histórico. Mantém o tracker visível durante a consulta automática.')+'</li><li>'+t('Optional: for missing advanced event statistics, download Midway replays from Dota 2 match history (Show Event Games).','Opcional: para estatísticas avançadas em falta, descarrega replays Midway no histórico do Dota 2 (Show Event Games).')+'</li><li>'+t('In Steam Library, right-click Dota 2 → Manage → Browse local files. Open game/dota/replays and select one or more .dem files here.','Na biblioteca Steam, botão direito no Dota 2 → Manage → Browse local files. Abre game/dota/replays e seleciona um ou vários ficheiros .dem aqui.')+'</li></ol><p>'+t('No player API key or password required. Replay files stay on your device; sync sends only account and match IDs to the history service.','Sem chave API ou password do jogador. Os replays ficam no dispositivo; a sincronização envia apenas os IDs da conta e das partidas ao serviço.')+'</p></details>'+
  '<div class="toolbar"><button id="steamImport" '+(busy||autoDetail?'disabled':'')+'>'+t('Import backup','Importar backup')+'</button><input id="steamFile" type="file" accept="application/json" hidden><button id="steamExport" '+(!all.length||busy||autoDetail?'disabled':'')+'>'+t('Export backup','Exportar backup')+'</button></div><p role="status" class="notice" id="ptStatus">'+esc(status)+(p.checkedAt?' · '+esc(p.checkedAt):'')+'</p></div>'+
  (all.length?'':'<section class="pt-start"><h3>'+(syncEndpoint()?t('Sync your first matches','Sincroniza as primeiras partidas'):t('Import your first match','Importa a tua primeira partida'))+'</h3><p>'+(syncEndpoint()?t('Save your Steam ID and sync your event history above. Replays are optional and add detailed performance stats.','Guarda o teu Steam ID e sincroniza o histórico acima. Os replays são opcionais e acrescentam estatísticas detalhadas.'):t('Import a replay to start your dashboard.','Importa um replay para iniciar o dashboard.'))+'</p><div class="pt-steps"><span>1 · '+t('Save Steam ID','Guardar Steam ID')+'</span><span>2 · '+(syncEndpoint()?t('Sync history','Sincronizar histórico'):t('Download Replay in Dota 2','Descarregar replay no Dota 2'))+'</span><span>3 · '+(syncEndpoint()?t('Explore your stats','Consultar estatísticas'):t('Import files','Importar ficheiros'))+'</span></div>'+(syncEndpoint()?'<div class="toolbar"><button class="primary" id="ptStartSync" '+(busy||autoDetail?'disabled':'')+'>'+t('Sync Steam history','Sincronizar histórico Steam')+'</button></div><small>'+t('Optional: add replay details','Opcional: acrescenta detalhes dos replays')+'</small>':'')+'<div id="ptDrop" class="pt-drop" tabindex="0" role="button">'+t('Drop .dem files here or click to browse','Arrasta os ficheiros .dem para aqui ou clica para procurar')+'</div><div class="toolbar"><button id="ptFirstImport" '+(busy||autoDetail?'disabled':'')+'>'+t('Import my replays','Importar os meus replays')+'</button><button id="ptFirstBackup" '+(busy||autoDetail?'disabled':'')+'>'+t('Already have a JSON backup?','Já tens um backup JSON?')+'</button></div><p class="notice">'+t('Steam Library → Dota 2 → Manage → Browse local files → game/dota/replays. All files stay on your device.','Biblioteca Steam → Dota 2 → Manage → Browse local files → game/dota/replays. Os ficheiros ficam no teu dispositivo.')+'</p></section>')+
- (all.length?'<div class="pt-panel"><div class="topline"><h3>'+t('Steam / replay detail coverage','Cobertura de detalhes Steam / replay')+'</h3><b id="ptDetailCount">'+detailed+'/'+all.length+'</b></div><progress aria-label="'+t('Match detail coverage','Cobertura dos detalhes')+'" value="'+detailed+'" max="'+all.length+'" style="width:100%;accent-color:#a99aef"></progress><p class="notice">'+pending.length+' '+t('matches eligible for Steam detail lookup. Improve match details retrieves up to four per request; some fields still require replays.','partidas elegíveis para consulta de detalhes Steam. Melhorar detalhes consulta até quatro por pedido; alguns campos continuam a exigir replays.')+'</p><p class="notice" id="ptReplayCoverage">'+verified.length+'/'+all.length+' '+t('event replays verified','replays do evento verificados')+' · '+compared.length+' '+t('Steam outcomes compared','resultados Steam comparados')+' · '+mismatch+' '+t('disagreements','divergências')+'</p><div class="toolbar"><button class="primary" id="ptAutoDetails" '+(!autoDetail&&(!syncEndpoint()||busy||!pending.length)?'disabled':'')+'>'+(autoDetail?t('Stop automatic details','Parar detalhes automáticos'):t('Complete details automatically','Completar detalhes automaticamente'))+'</button></div><p class="notice">'+t('One pass, up to four per batch, at least 65 seconds between requests. Stops on errors or when the tracker is hidden; unavailable fields may still require replays.','Uma passagem, até quatro por lote, pelo menos 65 segundos entre pedidos. Para em caso de erro ou ao ocultar o tracker; campos indisponíveis podem exigir replays.')+'</p></div>':'')+
+ (all.length?'<div class="pt-panel"><div class="topline"><h3>'+t('Steam / replay detail coverage','Cobertura de detalhes Steam / replay')+'</h3><b id="ptDetailCount">'+detailed+'/'+all.length+'</b></div><progress aria-label="'+t('Match detail coverage','Cobertura dos detalhes')+'" value="'+detailed+'" max="'+all.length+'" style="width:100%;accent-color:#a99aef"></progress><p class="notice">'+pending.length+' '+t('matches eligible for Steam detail lookup. Current batch limit: ','partidas elegíveis para consulta de detalhes Steam. Limite atual por lote: ')+detailBatch()+t('. Some fields still require replays.','. Alguns campos continuam a exigir replays.')+'</p><p class="notice" id="ptReplayCoverage">'+verified.length+'/'+all.length+' '+t('event replays verified','replays do evento verificados')+' · '+compared.length+' '+t('Steam outcomes compared','resultados Steam comparados')+' · '+mismatch+' '+t('disagreements','divergências')+'</p><div class="toolbar"><button class="primary" id="ptAutoDetails" '+(!autoDetail&&(!syncEndpoint()||busy||!pending.length)?'disabled':'')+'>'+(autoDetail?t('Stop automatic details','Parar detalhes automáticos'):t('Complete details automatically','Completar detalhes automaticamente'))+'</button></div><p class="notice">'+t('Up to ','Até ')+detailBatch()+t(' per batch, at least ',' por lote, pelo menos ')+detailInterval()/1000+t(' seconds between requests. Automatically slows on errors; pauses when hidden.',' segundos entre pedidos. Abranda automaticamente em caso de erros; pausa ao ocultar o tracker.')+'</p></div>':'')+
  '<div class="pt-panel"><div class="topline"><h3>'+t('Event overview','Resumo do evento')+'</h3><small>'+all.length+' '+t('matches tracked','partidas registadas')+' · '+verified.length+' '+t('replays verified','replays verificados')+'</small></div>'+controls+
  '<div class="pt-grid">'+card(summary.runs,t('Total runs','Total de runs'))+card(known?summary.wins:'—',t('Victories','Vitórias'),coverage(known,summary.runs))+card(known?summary.losses:'—',t('Defeats','Derrotas'),coverage(known,summary.runs))+card(percent(summary.winRate),t('Win rate','Taxa de vitória'),coverage(known,summary.runs)+(summary.unknown?' · '+t(summary.unknown+' unknown results',summary.unknown+' resultados desconhecidos'):''))+card(time(m.duration.total),t('Play time','Tempo de jogo'),coverage(m.duration.count,summary.runs))+card(souvenirMeasured?distinctSouvenirs:'—',t('Unique souvenirs seen','Souvenirs únicos encontrados'),coverage(souvenirMeasured,summary.runs))+'</div>'+
  '<p class="notice">'+t('Tracked matches only; complete event coverage is not guaranteed. Steam-only matches are provisional; detailed metrics count only available measurements. Manual runs remain separate.','Apenas partidas registadas; o histórico completo não é garantido. Partidas apenas Steam são provisórias; as métricas detalhadas contam apenas valores disponíveis. Runs manuais ficam separadas.')+(all.length>verified.length?' '+(all.length-verified.length)+' '+t('Steam-only candidates.','candidatas apenas Steam.'):'')+(p.lastSync?' · '+t('Last sync: ','Última sincronização: ')+esc(new Date(p.lastSync).toLocaleString()):'')+'</p></div>'+
@@ -216,23 +230,26 @@ async function startSync(older,detailMode=false,session=null){
  const pending=pendingDetails(p);if(detailMode&&!pending.length)return;
  let tried=new Set(Array.isArray(p.detailAttempted)?p.detailAttempted:[]);
  if(detailMode&&pending.every(r=>tried.has(r.matchId)))tried=new Set();
- const targets=detailMode?pending.filter(r=>session?session.remaining.has(r.matchId):!tried.has(r.matchId)).slice(0,4).map(r=>({matchId:r.matchId,sequence:r.sequence})):[];
+ const targets=detailMode?pending.filter(r=>session?session.remaining.has(r.matchId):!tried.has(r.matchId)).slice(0,detailBatch()).map(r=>({matchId:r.matchId,sequence:r.sequence})):[];
  if(!p.syncEnabled){if(!confirm(t('Send your Steam account ID to the history service and refresh on future visits? Only public match data is requested.','Enviar o teu ID Steam ao serviço de histórico e atualizar em visitas futuras? Apenas dados públicos são consultados.'))){status=t('Steam ID saved. History sync was not enabled.','Steam ID guardado. A sincronização não foi ativada.');render();return;}store.profiles[account]={...p,syncEnabled:true};try{save()}catch(e){store.profiles[account]=p;status=e.message;render();return}}
  busy=true;status=detailMode?t('Retrieving match details…','A consultar detalhes das partidas…'):t('Retrieving Steam history…','A consultar o histórico Steam…');render();
  try{
   const before=new Set((profile().runs||[]).map(r=>r.matchId));
   lastRequestAt=Date.now();
   const response=await fetch(syncEndpoint(),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(detailMode?{account,details:targets}:{account,cursor:older?p.nextCursor:null,known:[...before].slice(0,2000)}),signal:AbortSignal.timeout(90000)});
-  const data=await response.json();if(!response.ok)throw Error(data.error||'History sync failed');
+  const data=await response.json();if(!response.ok){const e=Error(data.error||'History sync failed');e.retryable=[429,502,503,504].includes(response.status);throw e;}
   if(accountId(data.accountId)!==account||store.account!==account)throw Error('History account mismatch');
   if(detailMode){
    if(data.mode!=='details'||!Array.isArray(data.attempted)||!Array.isArray(data.runs)||!data.attempted.every(id=>targets.some(t=>t.matchId===id))||!data.runs.every(r=>r.source==='steam-sequence'&&targets.some(t=>t.matchId===r.matchId&&t.sequence===r.sequence)))throw Error(t('Detail service not ready or unexpected response.','Serviço de detalhes indisponível ou resposta inesperada.'));
-   ingest(data,false);const current=profile(),old=current.detailAttempted;current.detailAttempted=[...new Set([...tried,...data.attempted])].filter(id=>pendingDetails(current).some(r=>r.matchId===id));try{save()}catch(e){current.detailAttempted=old;throw e}
-   status=data.runs.length+' '+t('matches enriched','partidas enriquecidas')+(data.warnings?.length?' · '+data.warnings.join(' | '):'');return {attempted:data.attempted,failed:data.warnings?.some(w=>String(w).startsWith('Detail lookup failed'))};
+   const retryId=typeof data.retryable==='string'&&targets.some(t=>t.matchId===data.retryable)?data.retryable:null;
+   const failed=data.warnings?.some(w=>String(w).startsWith('Detail lookup failed'));
+   const completed=data.attempted.filter(id=>id!==retryId&&!(failed&&!retryId&&id===data.attempted.at(-1)));
+   ingest(data,false);const current=profile(),old=current.detailAttempted;current.detailAttempted=[...new Set([...tried,...completed])].filter(id=>pendingDetails(current).some(r=>r.matchId===id));try{save()}catch(e){current.detailAttempted=old;throw e}
+   status=data.runs.length+' '+t('matches enriched','partidas enriquecidas')+(data.warnings?.length?' · '+data.warnings.join(' | '):'');return {attempted:completed,failed,retryable:!!(retryId||failed)};
   }
   ingest(data,true,older||!!session?.full);const newCount=data.runs.filter(r=>!before.has(r.matchId)).length;
   status=newCount+' '+t('new Steam matches · partial coverage','novas partidas Steam · cobertura parcial')+(data.warnings?.length?' · '+data.warnings.join(' | '):'');return {nextCursor:profile().nextCursor};
- }catch(e){status=t('Sync failed: ','Falha de sincronização: ')+e.message}
+ }catch(e){status=t('Sync failed: ','Falha de sincronização: ')+e.message;if(e.retryable||['TimeoutError','AbortError','TypeError'].includes(e.name))return {retryable:true,attempted:[]};}
  finally{busy=false;render()}
 }
 window.midwayRenderSteamTracker=()=>{render();if(!autoChecked&&document.getElementById('steamTracker')){autoChecked=true;const p=profile();if(syncEndpoint()&&store.account&&p.syncEnabled&&(!p.lastSync||Date.now()-Date.parse(p.lastSync)>900000)){if(p.fullSyncEnabled)beginFullSync(false);else startSync(false)}}};
