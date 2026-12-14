@@ -5,7 +5,7 @@ const env={STEAM_API_KEY:'fixture-secret-not-real',SYNC_LIMITER:allow,GLOBAL_LIM
 const req=(data,origin='https://cptmundo.github.io')=>new Request('https://example.test/api/steam-sync',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json','CF-Connecting-IP':'192.0.2.1'},body:JSON.stringify(data)});
 let called=0;const provider=async params=>{called++;assert.equal(params.account,'12345');assert.equal(params.maxLookups,4);return {schema:'midway-steam-runs-v1',accountId:params.account,runs:[],warnings:['fixture only']};};
 const ok=await handle(req({account:'12345',known:[]}),env,provider);
-assert.equal(ok.status,200);assert.equal(ok.headers.get('Access-Control-Allow-Origin'),'https://cptmundo.github.io');assert.equal((await ok.json()).accountId,'12345');
+assert.equal(ok.status,200);assert.equal(ok.headers.get('Access-Control-Allow-Origin'),'https://cptmundo.github.io');const okBody=await ok.json();assert.equal(okBody.accountId,'12345');assert.equal(okBody.teammateRecovery,1);
 assert.equal((await handle(req({account:'bad'}),env,provider)).status,400);
 assert.equal((await handle(req({account:'12345'},'https://wrong.test'),env,provider)).status,403);
 assert.equal((await handle(req({account:'12345'}),{},provider)).status,503);

@@ -301,6 +301,31 @@ try{
  assert.equal(continuousRequests.length,3);
  assert.equal(await continuous.evaluate(()=>sessionStorage.getItem('midway-active-sync-v1')),null);
  await continuous.close();
+ // Backfill already-detailed legacy matches that lack teammate IDs; preserve results.
+ const recover=await browser.newPage({viewport:{width:1440,height:900}});
+ await recover.route('**/*',route=>route.request().url().startsWith(url)||route.request().url().startsWith('data:')?route.continue():route.abort());
+ await recover.goto(url,{waitUntil:'domcontentloaded'});
+ const recoveryRows=Array.from({length:3},(_,i)=>({...basic(String(800+i),String(1800+i)),source:'steam-sequence',classification:'event-19-lobby-12-four-player',result:'win',duration:900,deaths:2,teammates:[]}));
+ await recover.evaluate(runs=>localStorage.setItem('midway-steam-tracker-v1',JSON.stringify({account:'67892',profiles:{'67892':{runs,syncEnabled:true,fullSyncEnabled:true,maxDetailBatch:10,lastSync:new Date().toISOString()}}})),recoveryRows);
+ await recover.reload({waitUntil:'domcontentloaded'});
+ await recover.clock.install();
+ const recoveryRequests=[];
+ await recover.route(configuredEndpoint,async route=>{
+  const req=route.request().postDataJSON();recoveryRequests.push(req);
+  let response={schema:'midway-steam-runs-v1',accountId:'67892',teammateRecovery:1,maxDetailBatch:10,checkedAt:new Date().toISOString(),warnings:[]};
+  if(!req.details)response={...response,runs:[],teamUpdates:[],nextCursor:null};
+  else response={...response,mode:'details',attempted:req.details.map(r=>r.matchId),retryable:null,runs:req.details.map(d=>({...recoveryRows.find(r=>r.matchId===d.matchId),teammates:[{id:'87654',hero:'Axe'}]}))};
+  await route.fulfill({status:200,contentType:'application/json',headers:{'Access-Control-Allow-Origin':'*'},body:JSON.stringify(response)});
+ });
+ await recover.locator('#ptSaveAccount').click();
+ await recover.waitForFunction(()=>document.querySelector('#ptStatus')?.textContent.includes('remaining in this pass'));
+ await recover.clock.fastForward(32000);
+ await recover.waitForFunction(()=>document.querySelector('#ptStatus')?.textContent.includes('Sync pass finished'));
+ assert.equal(recoveryRequests.length,2);assert.equal(recoveryRequests[1].details.length,3);
+ const recovered=await recover.evaluate(()=>JSON.parse(localStorage.getItem('midway-steam-tracker-v1')).profiles['67892']);
+ assert.equal(recovered.runs.length,3);assert.equal(recovered.peerRecoveryAttempted.length,3);assert.ok(recovered.runs.every(r=>r.result==='win'&&r.teammates[0].id==='87654'));
+ await recover.locator('#navParty').click();assert.equal(await recover.locator('.peer-card').count(),1);assert.ok((await recover.locator('.peer-card').textContent()).includes('87654'));
+ await recover.close();
  // Party import is separate from the existing player's local history.
  await page.evaluate(()=>{const k='midway-steam-tracker-v1',s=JSON.parse(localStorage.getItem(k)),p=s.profiles[s.account];if(p.runs.length<3)throw Error('Need three fixture runs');p.runs.slice(0,3).forEach((r,i)=>{r.teammates=[{id:'98765',hero:'Axe'},...(i<2?[{id:'98766',hero:'Lina'}]:[])]});p.teammateProfiles={'98765':{name:'Frequent fixture',avatar:null,at:Date.now()},'98766':{name:'Rare fixture',avatar:null,at:Date.now()}};localStorage.setItem(k,JSON.stringify(s))});
  const beforeParty=await page.evaluate(()=>localStorage.getItem('midway-steam-tracker-v1'));
