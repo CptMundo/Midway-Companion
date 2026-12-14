@@ -77,3 +77,5 @@ Public names and avatars are requested through Steam's official `ISteamUser/GetP
 - Paid metadata fast sync: up to 10 match checks/minute when authenticated paid access and dedicated limiter are enabled. Free pace, global limiter, long budgets and configured financial cap are preserved. Pending/unavailable reasons and minimum pacing estimate are displayed; processing at OpenDota can still take longer.
 
 - Turbo paid sync: authenticated batches of up to three matches, with a six-second minimum interval and target of up to 30 match checks/minute. Partial successes are saved before quota pauses, temporary batch errors fall back to safe sequential pace, and all configured financial and longer quotas stay in force. This is a query-rate target, not a guarantee that the provider can return every scorecard.
+
+- Run workspace: one overview and three focused views (shopping, planned augments, souvenirs). Dashboard analytics: compact sortable hero table, metric and difficulty cards, and expandable detailed tables; measured coverage remains explicit.
