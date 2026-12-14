@@ -83,3 +83,5 @@ Public names and avatars are requested through Steam's official `ISteamUser/GetP
 - Collection progress: automatically recognize known Antiques and Souvenirs in the active player's saved event scorecards, with manual overrides and independent counters. Observed use is not proof of a permanent account unlock. Catalog recommendation order is independent of ownership.
 
 - Direct navigation and independent Antique Index with shared ownership tracking. Party head-to-head compares matching public scorecards from the private server cache, with coverage and paired averages, without additional OpenDota calls. Existing cache retention and public-data limitations apply.
+
+- Party Awards: automatic group podiums for seven measured performance metrics, with individual coverage, shared ranks for ties, and compact teammate history. Up to 10 frequent party members and 200 recent common matches, cache-only in the private portal.
