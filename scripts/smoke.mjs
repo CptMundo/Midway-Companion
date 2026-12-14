@@ -83,9 +83,9 @@ try{
  assert.equal(await page.locator('[data-pt-match]').first().getAttribute('data-pt-match'),'100');
  await page.locator('#ptClearDay').click();
  assert.equal(await page.locator('[data-pt-match]').count(),2);
- await page.locator('[data-pt-match="100"] summary').click();
+ await page.locator('[data-pt-match="100"] > summary').click();
  assert.ok(await page.locator('[data-pt-match="100"] .pt-run-detail').isVisible());
- await page.locator('[data-pt-match="100"] summary').click();
+ await page.locator('[data-pt-match="100"] > summary').click();
  assert.equal(await page.locator('.pt-kpi').nth(3).locator('b').textContent(),'50.0%');
  await importFile();
  await page.waitForFunction(()=>document.querySelector('#steamFile').value==='');
@@ -107,7 +107,7 @@ try{
    await route.fulfill({status:200,contentType:'application/json',headers:{'Access-Control-Allow-Origin':'*'},body:JSON.stringify({schema:'midway-steam-runs-v1',mode:'details',accountId:'12345',checkedAt:new Date().toISOString(),runs:[{matchId:'103',sequence:'1003',hero:'Axe',result:'loss',date:'2026-12-07T12:00:00Z',duration:1000,deaths:4,itemIds:[30],source:'steam-sequence',classification:'event-19-lobby-12-four-player'}],attempted:['103'],warnings:[]})});return;
   }
 
-  await route.fulfill({status:200,contentType:'application/json',headers:{'Access-Control-Allow-Origin':'*'},body:JSON.stringify({schema:'midway-steam-runs-v1',accountId:'12345',checkedAt:new Date().toISOString(),runs:[{matchId:'102',hero:'Axe',result:'win',difficulty:null,date:'2026-12-06T12:00:00Z',duration:1200,deaths:2,itemIds:[],source:'steam-sequence',classification:'event-19-lobby-12-four-player'},{matchId:'103',sequence:'1003',hero:'Axe',result:'unknown',difficulty:null,date:'2026-12-07T12:00:00Z',duration:null,deaths:null,itemIds:[],source:'steam-history',classification:'event-history-lobby-12-four-player'},{matchId:'100',hero:'Axe',result:'unknown',date:'2026-12-04T12:00:00Z',itemIds:[],source:'steam-history',classification:'event-history-lobby-12-four-player'}],nextCursor:'99',warnings:[]})});
+  await route.fulfill({status:200,contentType:'application/json',headers:{'Access-Control-Allow-Origin':'*'},body:JSON.stringify({schema:'midway-steam-runs-v1',accountId:'12345',checkedAt:new Date().toISOString(),runs:[{matchId:'102',hero:'Axe',result:'win',difficulty:null,date:'2026-12-06T12:00:00Z',duration:1200,deaths:2,itemIds:[],source:'steam-sequence',classification:'event-19-lobby-12-four-player'},{matchId:'103',sequence:'1003',hero:'Axe',result:'unknown',difficulty:null,date:'2026-12-07T12:00:00Z',duration:null,deaths:null,itemIds:[],source:'steam-history',classification:'event-history-lobby-12-four-player'},{matchId:'100',hero:'Axe',result:'unknown',date:'2026-12-04T12:00:00Z',itemIds:[],source:'steam-history',classification:'event-history-lobby-12-four-player'}],nextCursor:'99',teamUpdates:[{matchId:'100',hero:'Axe',teamHeroes:['Axe','Lina','Sniper','Mars']}],warnings:[]})});
  });
  page.once('dialog',d=>d.accept());
  await page.locator('#ptAdvanced summary').click();
@@ -120,6 +120,8 @@ try{
  assert.ok((await page.locator('#steamTracker').textContent()).includes('1 unknown results'));
  assert.equal(await page.locator('.pt-kpi').nth(3).locator('b').textContent(),'66.7%');
  assert.equal(await page.locator('#ptDetailCount').textContent(),'3/4');
+ const updatedRun=await page.evaluate(()=>JSON.parse(localStorage.getItem('midway-steam-tracker-v1')).profiles['12345'].runs.find(r=>r.matchId==='100'));
+ assert.equal(updatedRun.source,'midway-replay');assert.equal(updatedRun.stats.damage,500);assert.deepEqual(updatedRun.teamHeroes,['Axe','Lina','Sniper','Mars']);
  await page.locator('#ptEnrich').click();
  await page.waitForFunction(()=>document.querySelector('#ptDetailCount')?.textContent==='4/4');
  assert.equal(await page.locator('[data-pt-delete]').count(),4);
