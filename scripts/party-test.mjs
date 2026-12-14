@@ -1,0 +1,18 @@
+import assert from 'node:assert/strict';
+import '../party-core.js';
+const C=globalThis.MidwayPartyCore;
+const run=(id,hero,source,result='win',extra={})=>({matchId:id,hero,source,result,date:'2026-12-10T12:00:00Z',...extra});
+const profile=(accountId,alias,runs)=>C.snapshot({schema:'midway-steam-runs-v1',accountId,alias,runs});
+const a=profile('1','A',[run('100','Axe','steam-history','win',{stats:{damage:999}}),run('100','Axe','midway-replay','win',{difficulty:4,stats:{damage:500,deaths:2},items:[{id:'axe_item',augments:[{id:'a',level:2},{id:'a',level:2}]}]}),run('101','Axe','steam-history','win')]);
+const b=profile('2','B',[run('100','Lina','steam-sequence','loss',{deaths:3,stats:{damage:999}})]);
+assert.equal(a.runs.length,2);assert.equal(C.summary(a.runs).known,1);assert.equal(C.summary(a.runs).bestDifficulty,4);assert.equal(C.summary(b.runs).stats.damage.total,null);
+const shared=C.sharedMatches([a,b]);assert.equal(shared.length,1);assert.equal(shared[0].result,'win');assert.equal(shared[0].verified,true);
+const build=C.buildUsage(a.runs,'Axe','4');assert.equal(build.sample,1);assert.equal(build.rows.length,2);assert.ok(build.rows.every(r=>r.runs===1));
+assert.equal(C.buildUsage(a.runs,'Lina').sample,0);
+const c=profile('3','C',[run('101','Sniper','steam-history')]),d=profile('4','D',[run('102','Dazzle','steam-history')]);
+const teams=C.teamOptions([a,b,c,d],{Axe:['Frontline'],Lina:['Wave clear'],Sniper:['Boss DPS'],Dazzle:['Support']}).options;
+assert.equal(teams[0].covered.length,4);assert.equal(new Set(teams[0].heroes.map(h=>h.hero)).size,4);
+assert.throws(()=>profile('x','Bad',[]));
+assert.throws(()=>profile('1','Bad',[run('100','Axe','fake')]));
+assert.deepEqual(C.snapshot(a),a);
+console.log('Party snapshots, coverage, unique shared matches, verified builds and role coverage passed.');
