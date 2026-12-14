@@ -17,7 +17,7 @@ try{
    if(b.metadataMatch)return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({accountId:'123',matchId:b.metadataMatch,status:'metadata-unavailable',reason:'valve-http-404',metadataMode:'paid',privateSync:{used:2,limit:15,metadataMode:'paid',metadataIntervalMs:6000}})});
    return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({schema:'midway-steam-runs-v1',accountId:'123',runs:[],metadataBeta:1,syncPace:2,maxDetailBatch:10,privateSync:{used:1,limit:15,metadataMode:'paid',metadataIntervalMs:6000,metadataBatchSize:3},checkedAt:new Date().toISOString(),nextCursor:null,warnings:[]})});
   }
-  if(u.pathname==='/api/party-compare'){const b=req.postDataJSON();assert.equal(b.group,true);assert.deepEqual(b.players,['123','456','789']);assert.equal(b.matches.length,4);assert.equal((await req.allHeaders()).origin,origin);return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({matches:b.matches.map(matchId=>({matchId,scores:[{account:'123',stats:{damage:100,deaths:3}},{account:'456',stats:{damage:200,deaths:1}},{account:'789',stats:{damage:150,deaths:2}}]}))})})}
+  if(u.pathname==='/api/party-compare'){const b=req.postDataJSON();assert.equal(b.group,true);assert.deepEqual(b.players,['123','456','789']);assert.ok(b.matches.length>0&&b.matches.length<=20);assert.equal((await req.allHeaders()).origin,origin);return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({matches:b.matches.map(matchId=>({matchId,scores:[{account:'123',stats:{damage:100,deaths:3}},{account:'456',stats:{damage:200,deaths:1}},{account:'789',stats:{damage:150,deaths:2}}]}))})})}
   if(u.pathname==='/auth/logout'){assert.equal(req.method(),'POST');assert.equal((await req.allHeaders()).origin,origin);return route.fulfill({status:200,contentType:'text/plain',body:'Signed out fixture'})}
   const file=u.pathname.slice(5);if(!u.pathname.startsWith('/app/')||!assets.has(file))return route.abort();
   return route.fulfill({status:200,contentType:file.endsWith('.js')?'text/javascript':file.endsWith('.css')?'text/css':file.endsWith('.json')?'application/json':'image/svg+xml',body:await fs.readFile(new URL('../'+file,import.meta.url))});
@@ -41,6 +41,15 @@ try{
  await page.evaluate(()=>{const k='midway-steam-tracker-v1',s=JSON.parse(localStorage.getItem(k)),p=s.profiles['123'];p.runs.forEach(r=>r.teammates=[{id:'456',hero:'Lina'},{id:'789',hero:'Axe'}]);p.teammateProfiles={'456':{name:'Fixture friend',at:Date.now()},'789':{name:'Third player',at:Date.now()}};localStorage.setItem(k,JSON.stringify(s))});
  await page.locator('#navParty').click();await page.locator('.party-award').first().waitFor();
  assert.equal(await page.locator('.party-award').count(),7);assert.equal(await page.locator('.party-member-chip').count(),3);assert.equal(await page.locator('.party-award').first().locator('.party-podium-place').count(),3);assert.ok((await page.locator('.party-award').first().locator('.rank-1').textContent()).includes('Fixture friend'));assert.ok((await page.locator('.party-ranking-coverage').textContent()).includes('4/4'));assert.equal(calls.length,5);
+ assert.equal(await page.locator('.party-podium-place small').count(),0);
+ assert.equal(await page.locator('.party-member-chip small').count(),0);
+ assert.equal(await page.locator('.party-ranking-info').count(),0);
+ assert.ok((await page.locator('.peer-section').boundingBox()).y<(await page.locator('.party-leaderboard').boundingBox()).y);
+ // All history, not just the newest 200: the older 205 scorecards must be queried too.
+ await page.evaluate(()=>{const k='midway-steam-tracker-v1',s=JSON.parse(localStorage.getItem(k)),p=s.profiles['123'],sample=p.runs[0];for(let i=0;i<205;i++)p.runs.push({...sample,matchId:String(1000+i),date:'2026-12-04T12:00:00Z'});localStorage.setItem(k,JSON.stringify(s));window.midwayPartyDraw()});
+ await page.waitForFunction(()=>document.querySelector('.party-ranking-coverage')?.textContent.includes('209/209'));
+ assert.equal(await page.locator('.party-award').count(),7);
+ assert.equal(calls.length,5);
  await page.locator('#navPlanner').click();assert.ok(await page.locator('#manageHeroes').isVisible());assert.deepEqual(errors,[]);
  if(await page.locator('#heroDialog').evaluate(e=>e.open))await page.locator('#poolCancel').click();await page.locator('#navTracker').click();await page.locator('.pt-private-bar form button').click();await page.waitForURL(origin+'/auth/logout');assert.ok((await page.locator('body').textContent()).includes('Signed out fixture'));
  console.log('Private browser app renders under hashed CSP, blocks unapproved inline script, and sends one account-bound explicit Resync.');
