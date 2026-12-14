@@ -8,7 +8,7 @@ const uniq=xs=>[...new Set(xs)];
 const sources=new Set(['steam-history','steam-sequence','midway-public-metadata','midway-replay']);
 const metricKeys=['damage','healing','bossDamage','damageTaken','kills','deaths','goldEarned'];
 function cleanRun(r){
- if(!r||!id(r.matchId)||!sources.has(r.source)||!text(r.hero)||!Number.isFinite(Date.parse(r.date))||!['win','loss','unknown'].includes(r.result))return null;
+ if(!r||!id(r.matchId)||!sources.has(r.source)||(r.source==='midway-public-metadata'&&(r.metadataIntegrity!=='provisional'||!['http','https'].includes(r.metadataTransport)))||!text(r.hero)||!Number.isFinite(Date.parse(r.date))||!['win','loss','unknown'].includes(r.result))return null;
  const replay=r.source==='midway-replay'||r.source==='midway-public-metadata'&&r.metadataIntegrity==='provisional',detailed=r.source!=='steam-history';
  const stats={};if(replay)for(const k of metricKeys)if(finite(r.stats?.[k]))stats[k]=r.stats[k];
  const arr=(a,max=100)=>Array.isArray(a)?a.slice(0,max).map(v=>text(v,160)).filter(Boolean):[];

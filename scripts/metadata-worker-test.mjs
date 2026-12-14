@@ -14,6 +14,12 @@ assert.equal((await getMetadata({account,matchId:id,base,cache,fetchImpl})).stat
 assert.equal(posts,1);
 assert.equal((await getMetadata({account:'999',matchId:id,base,cache,fetchImpl})).status,'public-account-unavailable');assert.equal(posts,1);
 await assert.rejects(()=>decodeMetadata(Buffer.from('invalid')),/unknown-compression/);
+const packed=Buffer.from('QlpoOTFBWSZTWehEjNoAAAmRgAACPyZW4CAAIp6mjRozRChppgACVFlmfbEnpwYyQzJVEwvxdyRThQkOhEjNoA==','base64');
+assert.equal((await decodeMetadata(packed)).toString(),'midway-public-metadata-fixture');
+let downloads=0;const successFetch=async(url,opts)=>{if(url.startsWith('http://replay193')){downloads++;return new Response(packed)}return new Response(JSON.stringify(good))};
+const parsed=await getMetadata({account,matchId:id,base,cache,fetchImpl:successFetch,parse:(bytes,m,a)=>{assert.equal(bytes.toString(),'midway-public-metadata-fixture');assert.equal(a,account);return {matchId:id,source:'midway-public-metadata',stats:{damage:123,healing:456}}}});
+assert.equal(parsed.run.metadataTransport,'http');assert.equal(parsed.run.metadataIntegrity,'provisional');assert.equal(parsed.run.stats.healing,456);
+assert.equal((await getMetadata({account,matchId:id,base,cache,fetchImpl:successFetch})).cached,true);assert.equal(downloads,1);
 const allow={limit:async()=>({success:true})},env={STEAM_API_KEY:'test',SYNC_LIMITER:allow,GLOBAL_LIMITER:allow,METADATA_LIMITER:allow,METADATA_BETA:'1'};
 const req=body=>new Request(base,{method:'POST',headers:{Origin:'https://cptmundo.github.io','Content-Type':'application/json','CF-Connecting-IP':'192.0.2.1'},body:JSON.stringify(body)});
 const unused=()=>{throw Error('Unexpected Steam call')};
