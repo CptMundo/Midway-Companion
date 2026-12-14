@@ -305,7 +305,9 @@ try{
  const beforeParty=await page.evaluate(()=>localStorage.getItem('midway-steam-tracker-v1'));
  await page.locator('#navParty').click();
  await page.locator('#partyHub').waitFor();
- assert.ok(await page.getByText('Your teammates',{exact:true}).isVisible());
+ assert.ok(await page.getByRole('heading',{name:'Party Hub',exact:true}).isVisible());
+ assert.equal(await page.locator('#partyAdvanced').evaluate(el=>el.open),false);
+ await page.locator('#partyAdvanced > summary').click();
  const friend={schema:'midway-steam-runs-v1',accountId:'67890',runs:[tracked('200','Lina','win',800,3,'2026-12-08T12:00:00Z')]};
  page.once('dialog',d=>d.accept('Friend fixture'));
  await page.locator('#partyFile').setInputFiles({name:'friend.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(friend))});

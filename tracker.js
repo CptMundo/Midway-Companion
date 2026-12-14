@@ -12,6 +12,17 @@ function save(){localStorage.setItem(key,JSON.stringify(store))}
 function validRun(r){return r&&/^\d{1,20}$/.test(r.matchId)&&((r.source==='steam-history'&&r.classification==='event-history-lobby-12-four-player')||(r.source==='steam-sequence'&&r.classification==='event-19-lobby-12-four-player')||(r.source==='midway-replay'&&r.classification==='dark-carnival-metadata'))&&typeof r.hero==='string'&&['win','loss','unknown'].includes(r.result)&&Number.isFinite(Date.parse(r.date))&&Array.isArray(r.itemIds)&&r.itemIds.every(Number.isSafeInteger)}
 function publicTeammates(rows,self){return [...new Map((Array.isArray(rows)?rows:[]).filter(v=>v&&typeof v.id==='string'&&/^\d{1,10}$/.test(v.id)&&Number(v.id)>0&&Number(v.id)<4294967295&&v.id!==self).slice(0,3).map(v=>[v.id,{id:v.id,hero:typeof v.hero==='string'?v.hero.slice(0,100):null}])).values()]}
 function mergeTeammates(oldRows,newRows,self){return [...new Map([...publicTeammates(oldRows,self),...publicTeammates(newRows,self)].map(v=>[v.id,v])).values()].slice(0,3)}
+function mergedPeerProfiles(p,x,allowed){
+ const now=Date.now(),profiles=Object.create(null);
+ for(const [id,v] of Object.entries(p.teammateProfiles||{}))if(allowed.has(id)&&Number.isFinite(v?.at)&&now-v.at<86400000&&v.at<=now)profiles[id]=v;
+ if(Array.isArray(x.teammateProfiles))for(const v of x.teammateProfiles.slice(0,100)){
+  if(!v||!allowed.has(v.id))continue;
+  if(typeof v.name!=='string'||!v.name.trim()){delete profiles[v.id];continue;}
+  let avatar=null;try{const u=new URL(v.avatar);if(u.protocol==='https:'&&!u.username&&!u.password&&!u.port&&!u.search&&!u.hash&&['avatars.steamstatic.com','avatars.akamai.steamstatic.com','avatars.cloudflare.steamstatic.com','steamcdn-a.akamaihd.net'].includes(u.hostname))avatar=u.href}catch{}
+  profiles[v.id]={name:v.name.trim().slice(0,128),avatar,at:now};
+ }
+ return profiles;
+}
 function ingest(x,fromSync=false,older=false){
  if(x?.schema!=='midway-steam-runs-v1'||!Array.isArray(x.runs)||x.runs.length>10000||!x.runs.every(validRun))throw Error(t('Invalid tracker file.','Ficheiro do tracker inválido.'));
  const account=accountId(x.accountId);if(store.account&&store.account!==account&&!confirm(t('Switch tracker to this Steam account?','Mudar tracker para esta conta Steam?')))return;
@@ -25,7 +36,7 @@ function ingest(x,fromSync=false,older=false){
  }}
  if(fromSync&&Array.isArray(x.teamUpdates))for(const u of x.teamUpdates.slice(0,100)){const r=map.get(u?.matchId);if(r&&r.hero===u.hero&&Array.isArray(u.teamHeroes)&&u.teamHeroes.length===4&&u.teamHeroes.every(h=>h===null||typeof h==='string'&&h.length<=100)){const old=Array.isArray(r.teamHeroes)?r.teamHeroes:[];if(u.teamHeroes.filter(Boolean).length>=old.filter(Boolean).length)map.set(r.matchId,{...r,teamHeroes:u.teamHeroes,teammates:mergeTeammates(r.teammates,u.teammates,account)});}}
  if(!p.runs.length&&map.size)calendarMonth='';
- store={...store,account,profiles:{...store.profiles}};store.profiles[account]={runs:[...map.values()].sort((a,b)=>Date.parse(b.date)-Date.parse(a.date)),nextCursor:fromSync?(older||!p.lastSync?(typeof x.nextCursor==='string'?x.nextCursor:null):p.nextCursor??null):p.nextCursor??null,checkedAt:x.checkedAt,lastSync:fromSync?x.checkedAt??p.lastSync??null:p.lastSync??null,syncEnabled:!!p.syncEnabled,fullSyncEnabled:!!p.fullSyncEnabled,maxDetailBatch:fromSync||x.mode==='details'?(x.maxDetailBatch===10?10:4):(p.maxDetailBatch===10?10:4),detailAttempted:Array.isArray(p.detailAttempted)?p.detailAttempted:[],warnings:Array.isArray(x.warnings)?x.warnings.map(String).slice(0,30):[],coverage:x.coverage||'partial'};
+ store={...store,account,profiles:{...store.profiles}};store.profiles[account]={teammateProfiles:mergedPeerProfiles(p,fromSync||x.mode==='details'?x:{},new Set([...map.values()].flatMap(r=>publicTeammates(r.teammates,account).map(v=>v.id)))),runs:[...map.values()].sort((a,b)=>Date.parse(b.date)-Date.parse(a.date)),nextCursor:fromSync?(older||!p.lastSync?(typeof x.nextCursor==='string'?x.nextCursor:null):p.nextCursor??null):p.nextCursor??null,checkedAt:x.checkedAt,lastSync:fromSync?x.checkedAt??p.lastSync??null:p.lastSync??null,syncEnabled:!!p.syncEnabled,fullSyncEnabled:!!p.fullSyncEnabled,maxDetailBatch:fromSync||x.mode==='details'?(x.maxDetailBatch===10?10:4):(p.maxDetailBatch===10?10:4),detailAttempted:Array.isArray(p.detailAttempted)?p.detailAttempted:[],warnings:Array.isArray(x.warnings)?x.warnings.map(String).slice(0,30):[],coverage:x.coverage||'partial'};
  try{save()}catch(e){store=oldStore;throw Error(t('Browser storage is full or unavailable. Export a backup before importing more.','Armazenamento do navegador cheio ou indisponível. Exporta um backup antes de importar mais.'))}status=t('New imported runs: ','Novas runs importadas: ')+count;
 }
 function replayDetails(r){
@@ -286,7 +297,7 @@ function render(){
  document.getElementById('ptFolderFile').onchange=e=>importReplays([...e.target.files],true);
  document.getElementById('steamImport').onclick=()=>document.getElementById('steamFile').click();
  document.getElementById('steamFile').onchange=async e=>{try{const file=e.target.files[0];if(!file)return;if(file.size>20000000)throw Error('Backup exceeds 20 MB');ingest(JSON.parse(await file.text()));heroFilter=difficultyFilter=filter='all';selectedDay=calendarMonth='';}catch(err){status=err.message}render()};
- document.getElementById('steamExport').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({schema:'midway-steam-runs-v1',accountId:store.account,...profile()},null,2)],{type:'application/json'}));a.download='midway-player-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
+ document.getElementById('steamExport').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({schema:'midway-steam-runs-v1',accountId:store.account,...profile(),teammateProfiles:undefined},null,2)],{type:'application/json'}));a.download='midway-player-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
  document.getElementById('ptMore')?.addEventListener('click',()=>{pageSize+=20;render()});
  for(const b of el.querySelectorAll('[data-pt-delete]'))b.onclick=()=>{if(busy||autoDetail||!confirm(t('Remove this imported match from this profile?','Remover esta partida importada deste perfil?')))return;const old=profile().runs;try{profile().runs=old.filter(r=>r.matchId!==b.dataset.ptDelete);save();render()}catch(e){profile().runs=old;status=e.message;render()}};
 }
