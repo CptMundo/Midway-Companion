@@ -13,3 +13,11 @@ simple = { limit = 3, period = 60 }
 name = "GLOBAL_LIMITER"
 namespace_id = "1002"
 simple = { limit = 20, period = 60 }
+
+[vars]
+METADATA_BETA = "1"
+
+[[ratelimits]]
+name = "METADATA_LIMITER"
+namespace_id = "1003"
+simple = { limit = 4, period = 60 }

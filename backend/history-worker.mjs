@@ -1,6 +1,7 @@
 // Public-history proxy: no player authentication or private Steam data access.
 // No persistence, no arbitrary upstream URLs, no API keys in responses.
 import {accountId,syncSteam,safeSteamError,validateDetailRequests} from '../scripts/steam-core.mjs';
+import {getMetadata,validMetadataId} from './metadata.mjs';
 const origin='https://cptmundo.github.io';
 const maxBody=64000;
 const validPeerId=id=>typeof id==='string'&&/^\d{1,10}$/.test(id)&&Number(id)>0&&Number(id)<4294967295&&String(Number(id))===id;
@@ -19,7 +20,7 @@ export async function lookupPublicProfiles(ids,apiKey,fetchImpl=(url,options)=>g
  for(const p of players){const id=steamIds.get(p?.steamid);if(!id||typeof p.personaname!=='string'||!p.personaname.trim())continue;publicData.set(id,{id,name:p.personaname.trim().slice(0,128),avatar:safeAvatar(p.avatarmedium)||safeAvatar(p.avatarfull)||safeAvatar(p.avatar)});}
  return wanted.map(id=>publicData.get(id)||{id,name:null,avatar:null});
 }
-export async function handle(request,env,provider=syncSteam,profileProvider=lookupPublicProfiles){
+export async function handle(request,env,provider=syncSteam,profileProvider=lookupPublicProfiles,metadataProvider=getMetadata){
  const allowed=request.headers.get('Origin')===origin;
  const headers={'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','Vary':'Origin',...(allowed?{'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Methods':'POST, OPTIONS','Access-Control-Allow-Headers':'Content-Type','Access-Control-Max-Age':'600'}:{})};
  const send=(code,data)=>new Response(JSON.stringify(data),{status:code,headers});
@@ -39,13 +40,20 @@ export async function handle(request,env,provider=syncSteam,profileProvider=look
   if(body.cursor!=null&&!(typeof body.cursor==='string'&&/^\d{1,20}$/.test(body.cursor)))throw Error('Invalid cursor');
   if(body.known!=null&&(!Array.isArray(body.known)||body.known.length>2000||!body.known.every(x=>typeof x==='string'&&/^\d{1,20}$/.test(x))))throw Error('Invalid match IDs');
   if(body.details!=null){body.details=validateDetailRequests(body.details);if(body.cursor!=null)throw Error('Conflicting request modes');}
+  if(body.metadataMatch!=null&&(!validMetadataId(body.metadataMatch)||body.details!=null||body.cursor!=null||body.known!=null))throw Error('Invalid metadata request');
  }catch{return send(400,{error:'Invalid player ID or request data'})}
  // Origin is not authentication. Rate limits are approximate and per Cloudflare location.
  const ip=request.headers.get('CF-Connecting-IP');if(!ip)return send(403,{error:'Untrusted connection'});
  try{
   const checks=await Promise.all([env.SYNC_LIMITER.limit({key:'ip:'+ip}),env.SYNC_LIMITER.limit({key:'account:'+body.account}),env.GLOBAL_LIMITER.limit({key:'all'})]);
   if(checks.some(x=>!x.success))return send(429,{error:'Too many sync requests. Try again later.'});
-  const result={...await provider({account:body.account,apiKey:env.STEAM_API_KEY,cursor:body.cursor??null,known:body.known??[],details:body.details??null,maxLookups:body.details!=null?10:4}),teammateRecovery:1};
+  const metadataBeta=env.METADATA_BETA==='1'&&!!env.METADATA_LIMITER;
+  if(body.metadataMatch!=null){
+   if(!metadataBeta)return send(503,{error:'Metadata beta unavailable'});
+   if(!(await env.METADATA_LIMITER.limit({key:'all'})).success)return send(429,{error:'Metadata request limit'});
+   try{const result=await metadataProvider({account:body.account,matchId:body.metadataMatch,base:request.url});return send(200,{...result,accountId:body.account,matchId:body.metadataMatch});}catch(e){return send(e?.message==='upstream-rate-limit'?429:200,{accountId:body.account,matchId:body.metadataMatch,status:'metadata-unavailable',reason:/^[a-z-]+(?:-\d+)?$/.test(e?.message||'')?e.message:'download-or-decode-failed'});}
+  }
+  const result={...await provider({account:body.account,apiKey:env.STEAM_API_KEY,cursor:body.cursor??null,known:body.known??[],details:body.details??null,maxLookups:body.details!=null?10:4}),teammateRecovery:1,metadataBeta:metadataBeta?1:0};
   // Enrich only IDs the match provider actually returned. Never accept arbitrary profile lists.
   const ids=new Set();
   for(const run of [...(result.runs||[]),...(result.teamUpdates||[])])for(const peer of Array.isArray(run.teammates)?run.teammates:[])if(validPeerId(peer?.id)&&peer.id!==body.account)ids.add(peer.id);
