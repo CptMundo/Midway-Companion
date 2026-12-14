@@ -27,6 +27,6 @@ try{
  page.once('dialog',d=>d.accept());await page.locator('#ptSaveAccount').click();
  await page.waitForFunction(()=>document.querySelector('.pt-private-bar')?.textContent.includes('1/15 Resyncs'));assert.equal(calls.length,1);
  await page.locator('#navPlanner').click();assert.ok(await page.locator('#manageHeroes').isVisible());assert.deepEqual(errors,[]);
- await page.locator('#navTracker').click();await page.locator('.pt-private-bar form button').click();await page.waitForURL(origin+'/auth/logout');assert.ok((await page.locator('body').textContent()).includes('Signed out fixture'));
+ if(await page.locator('#heroDialog').evaluate(e=>e.open))await page.locator('#poolCancel').click();await page.locator('#navTracker').click();await page.locator('.pt-private-bar form button').click();await page.waitForURL(origin+'/auth/logout');assert.ok((await page.locator('body').textContent()).includes('Signed out fixture'));
  console.log('Private browser app renders under hashed CSP, blocks unapproved inline script, and sends one account-bound explicit Resync.');
 }finally{await browser.close()}
