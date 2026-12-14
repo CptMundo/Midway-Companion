@@ -56,6 +56,8 @@ jobs:
       - run: npm install --no-save --no-package-lock wrangler@4.173.1
       - run: npx wrangler deploy scripts/metadata-runtime-entry.mjs --config backend/wrangler.toml --dry-run --outdir .runtime-test
       - run: node scripts/metadata-runtime-test.mjs
+      - name: Validate production bundle without credentials
+        run: npx --no-install wrangler deploy --config backend/wrangler.toml --dry-run --outdir .production-check
 
   deploy:
     name: Publish private portal
