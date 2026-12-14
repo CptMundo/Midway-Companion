@@ -5,11 +5,11 @@ import path from 'node:path';
 import http from 'node:http';
 import { chromium } from 'playwright';
 
-const files={'/':'index.html','/index.html':'index.html','/language.js':'language.js','/quality.js':'quality.js','/tracker.js':'tracker.js','/history-config.js':'history-config.js','/player-stats.js':'player-stats.js','/replay-parser.js':'replay-parser.js','/favicon.svg':'favicon.svg','/souvenirs.json':'souvenirs.json'};
+const files={'/':'index.html','/index.html':'index.html','/language.js':'language.js','/quality.js':'quality.js','/tracker.js':'tracker.js','/party.js':'party.js','/party-core.js':'party-core.js','/v20.css':'v20.css','/history-config.js':'history-config.js','/player-stats.js':'player-stats.js','/replay-parser.js':'replay-parser.js','/favicon.svg':'favicon.svg','/souvenirs.json':'souvenirs.json'};
 const server=http.createServer(async(req,res)=>{
  const path=files[new URL(req.url,'http://localhost').pathname];
  if(!path){res.writeHead(404);res.end();return;}
- const type=path.endsWith('.js')?'text/javascript':path.endsWith('.svg')?'image/svg+xml':path.endsWith('.json')?'application/json':'text/html; charset=utf-8';
+ const type=path.endsWith('.js')?'text/javascript':path.endsWith('.css')?'text/css':path.endsWith('.svg')?'image/svg+xml':path.endsWith('.json')?'application/json':'text/html; charset=utf-8';
  try{res.writeHead(200,{'Content-Type':type});res.end(await fs.readFile(new URL('../'+path,import.meta.url)))}catch{res.writeHead(500);res.end()}
 });
 await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
@@ -38,6 +38,7 @@ try{
  await page.locator('#midwayLanguage').selectOption('en');
  // Initialize/confirm the hero pool if the first-run modal opens.
  if(await page.locator('#heroDialog').evaluate(e=>e.open)) await page.locator('#poolSave').click();
+ await page.locator('#navSettings summary').click();
  await page.locator('[data-v16-page=quality]').click();
  assert.ok((await page.locator('#extraContent').textContent()).includes('Internal data coverage'));
  await page.locator('#navPlanner').click();
@@ -240,6 +241,28 @@ try{
  assert.equal(fastRequests[3].details.length,2);
  assert.equal(await fast.locator('#ptDetailCount').textContent(),'12/12');
  await fast.close();
+ // Party import is separate from the existing player's local history.
+ const beforeParty=await page.evaluate(()=>localStorage.getItem('midway-steam-tracker-v1'));
+ await page.locator('#navParty').click();
+ await page.locator('#partyHub').waitFor();
+ assert.ok(await page.getByText('Your party, your story.',{exact:true}).isVisible());
+ const friend={schema:'midway-steam-runs-v1',accountId:'67890',runs:[tracked('200','Lina','win',800,3,'2026-12-08T12:00:00Z')]};
+ page.once('dialog',d=>d.accept('Friend fixture'));
+ await page.locator('#partyFile').setInputFiles({name:'friend.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(friend))});
+ await page.waitForFunction(()=>document.querySelector('#partyStatus')?.textContent.includes('imported'));
+ assert.ok((await page.locator('#partyHub').textContent()).includes('Friend fixture'));
+ assert.ok((await page.locator('#partyHub').textContent()).includes('#200'));
+ assert.equal(await page.evaluate(()=>localStorage.getItem('midway-steam-tracker-v1')),beforeParty);
+ await page.locator('[data-party-tab=builds]').click();
+ assert.ok(await page.getByText('Build Analytics',{exact:true}).last().isVisible());
+ await page.locator('[data-party-tab=team]').click();
+ assert.ok(await page.getByText('Smart Team Builder',{exact:true}).isVisible());
+ await page.locator('[data-party-tab=records]').click();
+ assert.ok(await page.getByText('Personal records & progression',{exact:true}).isVisible());
+ await page.reload({waitUntil:'domcontentloaded'});
+ await page.locator('#partyHub').waitFor();
+ assert.ok((await page.locator('#partyHub').textContent()).includes('Friend fixture'));
+ assert.deepEqual(errors,[]);
  const mobile=await browser.newPage({viewport:{width:390,height:844},isMobile:true,userAgent:'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148'});
  await mobile.route('**/*',route=>route.request().url().startsWith(url)||route.request().url().startsWith('data:')?route.continue():route.abort());
  await mobile.goto(url,{waitUntil:'domcontentloaded'});
