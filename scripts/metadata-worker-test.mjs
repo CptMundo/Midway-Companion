@@ -8,7 +8,7 @@ assert.equal(metadataLocator(good,id),'http://replay193.valve.net/570/12345_456.
 assert.equal(metadataLocator({...good,replay_url:good.replay_url.replace('http:','https:')},id),'https://replay193.valve.net/570/12345_456.meta.bz2');
 for(const replay_url of ['http://evil.example/570/12345_456.dem.bz2','http://replay193.valve.net/570/98765_456.dem.bz2','http://replay193.valve.net/570/12345_456.dem.bz2?x=1'])assert.throws(()=>metadataLocator({...match,replay_url},id));
 const m=new Map(),cache={match:async k=>m.get(k.url)?.clone(),put:async(k,v)=>m.set(k.url,v.clone())};
-let posts=0;const fetchImpl=async(url,opts)=>{assert.equal(opts.redirect,'error');if(opts.method==='POST'){posts++;return new Response(JSON.stringify({job:{jobId:'1'}}))}return new Response(JSON.stringify(match))};
+let posts=0;const fetchImpl=async(url,opts)=>{assert.equal(opts.redirect,'manual');if(opts.method==='POST'){posts++;return new Response(JSON.stringify({job:{jobId:'1'}}))}return new Response(JSON.stringify(match))};
 assert.equal((await getMetadata({account,matchId:id,base,cache,fetchImpl})).status,'locator-requested');
 assert.equal((await getMetadata({account,matchId:id,base,cache,fetchImpl})).status,'locator-pending');
 assert.equal(posts,1);
@@ -51,3 +51,27 @@ const diag=await handle(req({account,metadataMatch:id}),env,unused,unused,async(
 assert.equal((await diag.json()).reason,'valve-download-type-error');
 const privateError=await handle(req({account,metadataMatch:id}),env,unused,unused,async()=>{throw Error('private-token-value')});
 assert.equal((await privateError.json()).reason,'download-or-decode-failed');
+
+// Emulate the actual Worker runtime: reject unsupported redirect mode and unbound fetch.
+const originalFetch=globalThis.fetch;
+let runtimeCalls=0;
+try{
+ globalThis.fetch=async function(url,opts){
+  assert.equal(this,globalThis,'fetch receiver must be preserved');
+  if(opts.redirect==='error')throw new TypeError('unsupported redirect mode');
+  assert.equal(opts.redirect,'manual');runtimeCalls++;
+  if(url.startsWith('http://replay193'))return new Response(packed);
+  assert.ok(url.startsWith('https://api.opendota.com/'));
+  return new Response(JSON.stringify({...good,match_id:12349,replay_url:'http://replay193.valve.net/570/12349_456.dem.bz2'}));
+ };
+ const compatible=await getMetadata({account,matchId:'12349',base,cache,parse:()=>({matchId:'12349',source:'midway-public-metadata',stats:{damage:344907,healing:87951}})});
+ assert.equal(compatible.status,'decoded');assert.equal(runtimeCalls,2);
+}finally{globalThis.fetch=originalFetch}
+let redirectCalls=0;
+await assert.rejects(()=>getMetadata({account,matchId:'12350',base,cache,fetchImpl:async(url,opts)=>{assert.equal(opts.redirect,'manual');redirectCalls++;return new Response(null,{status:302,headers:{Location:'https://example.com/never-follow'}})}}),/opendota-upstream-http-302/);
+assert.equal(redirectCalls,1);
+const redirectMatch={...good,match_id:12351,replay_url:'https://replay193.valve.net/570/12351_456.dem.bz2'};
+let valveCalls=0;
+await assert.rejects(()=>getMetadata({account,matchId:'12351',base,cache,fetchImpl:async(url,opts)=>{assert.equal(opts.redirect,'manual');if(url.includes('replay193')){valveCalls++;return new Response(null,{status:302,headers:{Location:'https://example.com/never-follow'}})}return new Response(JSON.stringify(redirectMatch))}}),/valve-http-302/);
+assert.equal(valveCalls,1);
+console.log('Worker fetch compatibility and no-redirect regression passed.');
