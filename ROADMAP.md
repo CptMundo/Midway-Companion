@@ -46,3 +46,5 @@
 - Hosted metadata troubleshooting: native response streaming and stage-specific error codes, validated HTTPS-to-HTTP transport fallback, retest known match after deployment.
 
 - Correct hosted metadata fetch compatibility (manual redirects with rejection and bound global fetch); verify known real match after redeployment.
+
+- Add actual workerd integration regression rather than only Node mocks; determine remaining hosted metadata error before redeploying.

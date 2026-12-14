@@ -36,3 +36,5 @@ assert.throws(()=>globalThis.MidwayReplay.parsePublicMetadata(metadata,{...publi
 assert.throws(()=>globalThis.MidwayReplay.parsePublicMetadata(metadata,{...publicMatch,players:publicMatch.players.map((p,i)=>({...p,player_slot:0}))},String(account)),/slots/);
 assert.throws(()=>globalThis.MidwayReplay.parsePublicMetadata(metadata,{...publicMatch,players:publicMatch.players.map((p,i)=>({...p,deaths:4}))},String(account)),/slot verification/);
 console.log('Public metadata scorecard fixture checks passed; real CDN data not verified.');
+
+export {metadata,publicMatch,account};

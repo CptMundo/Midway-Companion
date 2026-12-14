@@ -1,0 +1,27 @@
+import assert from 'node:assert/strict';
+import {Miniflare,Response} from 'miniflare';
+import {readdirSync,readFileSync} from 'node:fs';
+import {resolve} from 'node:path';
+import {execFileSync} from 'node:child_process';
+import {metadata,publicMatch,account} from './replay-test.mjs';
+const out=resolve('.runtime-test');
+const bundle=readdirSync(out).find(n=>/^metadata-runtime-entry\.(?:js|mjs)$/.test(n));
+assert.ok(bundle,'Wrangler test bundle missing');
+const config=readFileSync('backend/wrangler.toml','utf8');
+const date=config.match(/compatibility_date\s*=\s*"([^"]+)"/)[1];
+const packed=execFileSync('bzip2',['-c'],{input:Buffer.from(metadata)});
+const match={...publicMatch,replay_url:'http://replay193.valve.net/570/'+publicMatch.match_id+'_456.dem.bz2'};
+let calls=[];
+const mf=new Miniflare({modules:true,scriptPath:resolve(out,bundle),compatibilityDate:date,cf:false,outboundService:async request=>{
+ const u=new URL(request.url);calls.push(u.hostname);
+ if(u.hostname==='api.opendota.com'&&u.pathname==='/api/matches/'+publicMatch.match_id)return new Response(JSON.stringify(match),{headers:{'Content-Type':'application/json'}});
+ if(u.hostname==='replay193.valve.net'&&u.pathname==='/570/'+publicMatch.match_id+'_456.meta.bz2')return new Response(packed,{headers:{'Content-Type':'application/octet-stream'}});
+ return new Response('unexpected fixture request',{status:500});
+}});
+try{
+ const res=await mf.dispatchFetch('https://worker.example/api/steam-sync',{method:'POST',headers:{Origin:'https://cptmundo.github.io','Content-Type':'application/json','CF-Connecting-IP':'192.0.2.1'},body:JSON.stringify({account:String(account),metadataMatch:String(publicMatch.match_id)})});
+ const result=await res.json();console.log('workerd response:',JSON.stringify({status:result.status,reason:result.reason,code:res.status,upstreams:calls}));
+ assert.equal(res.status,200);assert.equal(result.status,'decoded',JSON.stringify(result));assert.equal(result.run.stats.damage,1234);assert.equal(result.run.stats.healing,567);assert.equal(result.run.metadataTransport,'http');
+ assert.deepEqual(calls,['api.opendota.com','replay193.valve.net']);
+ console.log('Actual workerd runtime: HTTP body, bzip2, scorecard and production handler passed with synthetic upstream responses.');
+}finally{await mf.dispose()}
