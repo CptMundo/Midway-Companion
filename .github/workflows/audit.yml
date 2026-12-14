@@ -20,6 +20,8 @@ jobs:
       - run: node scripts/steam-test.mjs
       - run: node scripts/replay-test.mjs
       - run: node scripts/player-stats-test.mjs
+      - run: node --check party.js
+      - run: node scripts/party-test.mjs
       - run: node scripts/history-worker-test.mjs
       - run: node --check scripts/gc-probe.mjs
       - run: node scripts/gc-probe-test.mjs
