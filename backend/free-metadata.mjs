@@ -1,7 +1,7 @@
 // One globally named SQLite Durable Object coordinates OpenDota requests and private paid protection.
 // No IP rotation, automatic paid retries, or alternate provider.
 import {getMetadata,validMetadataId} from './metadata.mjs';
-import {PrivateAccess,validToken,randomToken} from './private-auth.mjs';
+import {PrivateAccess,validToken,randomToken,validAccount} from './private-auth.mjs';
 const MINUTE=60000,HOUR=3600000,DAY=86400000;
 export const FREE_LIMITS=Object.freeze({minute:20,day:1000,month:15000});
 export const PAID_LIMITS=Object.freeze({minute:330,day:1500,month:45000});
@@ -64,6 +64,24 @@ export class FreeMetadataEngine{
     if(op==='logout'){await a.logout(data.token);return send({ok:true})}
     if(op==='grant'){const grant=await a.grant(data.token,data.run,data.account);return send({...grant,metadataMode:a.paidReady(await a.keyHash())?'paid':'free'})}
     if(op==='admin'){const d=await a.admin(data.token,data.action,data.data);return send({...d,freePausedUntil:Number(this.state(1).until)||0,paidPausedUntil:Number(this.state(2).until)||0})}
+    if(op==='party-compare'){
+     const member=await a.info(data.token);
+     if(!member)return new Response(null,{status:403});
+     if(!Array.isArray(data.players)||data.players.length!==2||!data.players.every(validAccount)||new Set(data.players).size!==2||!Array.isArray(data.matches)||!data.matches.length||data.matches.length>20||!data.matches.every(validMetadataId)||new Set(data.matches).size!==data.matches.length)return new Response(null,{status:400});
+     const metrics=['damage','healing','bossDamage','damageTaken','kills','deaths','goldEarned'];
+     const result=[];
+     for(const matchId of data.matches){
+      const row=this.sql.exec('SELECT payload FROM cache WHERE key=? AND expires>?','/__midway_metadata_beta/v1/match/'+matchId,Date.now()).toArray()[0];
+      if(!row)continue;
+      let group;try{group=JSON.parse(row.payload)}catch{continue}
+      const valid=id=>Object.hasOwn(group?.runs||{},id)&&group.runs[id]?.matchId===matchId&&group.runs[id]?.source==='midway-public-metadata'&&group.runs[id]?.metadataIntegrity==='provisional';
+      // Requester must have their own decoded scorecard in this same public match.
+      if(group?.matchId!==matchId||!valid(member.account)||!data.players.every(valid))continue;
+      const scores=data.players.map(id=>{const r=group.runs[id],stats={};for(const k of metrics){const v=r.stats?.[k];if(Number.isFinite(v)&&v>=0)stats[k]=v}return {account:id,hero:typeof r.hero==='string'?r.hero.slice(0,100):'',stats}});
+      result.push({matchId,scores});
+     }
+     return send({matches:result});
+    }
     if(op==='test'){
      const member=await a.info(data.token);
      if(!member?.admin)return new Response(null,{status:403});
