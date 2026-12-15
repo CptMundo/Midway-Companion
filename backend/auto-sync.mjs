@@ -29,7 +29,7 @@ export class AutoSync{
  });
  }
  remove(account){this.sql.exec('DELETE FROM auto_preference_source WHERE account=?',account);this.sql.exec('DELETE FROM auto_players WHERE account=?',account);this.sql.exec('DELETE FROM auto_seen WHERE account=?',account)}
- status(account,now=Date.now()){const p=this.sql.exec('SELECT enabled,last_at,status FROM auto_players WHERE account=?',account).toArray()[0];return {enabled:this.enabled(),optedIn:p?.enabled===1,source:this.preferenceSource(account),lastAt:p?.last_at||0,status:p?.status||'never',nextAt:nextAuto(now),activeWindow:autoWindow(now)}}
+ status(account,now=Date.now()){const p=this.sql.exec('SELECT enabled,last_at,status FROM auto_players WHERE account=?',account).toArray()[0];return {enabled:this.enabled(),optedIn:p?.enabled===1,source:this.preferenceSource(account)||(p?(p.enabled?'player-on':'player-off'):''),lastAt:p?.last_at||0,status:p?.status||'never',nextAt:nextAuto(now),activeWindow:autoWindow(now)}}
  admin(now=Date.now()){const players=this.sql.exec('SELECT account,enabled,last_at,status FROM auto_players').toArray().filter(p=>this.access.member(p.account)).map(p=>({...p,source:this.preferenceSource(p.account)||(!p.enabled?'player-off':'player-on')}));const day=Math.floor(now/DAY)*24;
  const totals=this.sql.exec('SELECT COALESCE(SUM(checks),0) AS checks,COALESCE(SUM(matches),0) AS matches,COALESCE(SUM(calls),0) AS calls,COALESCE(SUM(reused),0) AS reused,COALESCE(SUM(errors),0) AS errors FROM auto_ticks WHERE slot>=?',day).one();
  const last=this.sql.exec('SELECT slot,status FROM auto_ticks ORDER BY slot DESC LIMIT 1').toArray()[0];

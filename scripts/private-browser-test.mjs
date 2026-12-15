@@ -29,6 +29,7 @@ try{
  });
  await page.addInitScript(()=>{if(!sessionStorage.getItem('pause-fixture')){sessionStorage.setItem('pause-fixture','1');localStorage.setItem('midway-steam-tracker-v1',JSON.stringify({account:'123',profiles:{'123':{runs:[],metadataPausedUntil:Date.now()+3600000,metadataPauseMode:'free'}}}))}});
  await page.goto(origin+'/app/',{waitUntil:'domcontentloaded'});
+ assert.equal(await page.locator('#ptIncremental').count(),0);
  await page.locator('#steamIdentity img').waitFor();assert.equal(await page.locator('#steamIdentity b').textContent(),'Fixture owner');assert.equal(await page.locator('#midwayLanguage + #steamIdentity').count(),1);assert.equal(identityCalls,1);
  await page.locator('#steamTracker').waitFor();assert.ok((await page.locator('.pt-private-bar').textContent()).includes('0/15 Resyncs'));
  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('midway-steam-tracker-v1')).profiles['123'].metadataPausedUntil),0);

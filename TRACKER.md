@@ -162,3 +162,7 @@ Cloudflare hourly UTC Cron, Europe/Zurich local gate inclusive 11:00 through 03:
 
 ## Admin observability and delegated Auto Sync
 Owner-only per-player enable with explicit confirmation of player permission; disable anytime, player opt-out takes precedence (legacy off also protected), player can re-enable personally. Dashboard identifies admin-enabled sync. No change to schedule, caps, paid mode, or user quota. Admin adds fourteen UTC dates of recorded automatic Steam / paid OpenDota calls, cost by current member, 30-day run-rate estimate from seven completed UTC dates, last thirty cycles with timing for new cycles and observed system health. No live provider probes, no extra API consumption; historic durations unavailable. Per-cycle distinct counts labelled accurately, not daily deduplicated. No production settings changed. Deploy required.
+
+
+### Admin-managed Auto Sync controls
+Dashboard now displays Auto Sync status without an on/off switch. Only owner can enable/disable the scheduled collection, with player permission. Direct player disable requests to the former preference endpoint are rejected; previous player opt-outs remain protected, and only those players may explicitly reauthorize via their Dashboard. Players may request the owner to stop collection or stop publishing match data in Steam/Dota. Manual Resync remains unchanged. No actual player settings changed in this PR.
