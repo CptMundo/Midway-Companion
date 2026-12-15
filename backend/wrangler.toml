@@ -20,7 +20,7 @@ PRIVATE_BETA = "1"
 PRIVATE_ORIGIN = "https://midway-history-sync.victor-emmanuel-silva97.workers.dev"
 PRIVATE_ADMIN_ID = "66656292"
 # Pin the authenticated app to a reviewed Git commit. Update intentionally with each frontend release.
-PRIVATE_ASSET_REF = "ef80fbcc1618104025b4e24690bb96b12b7eec8d"
+PRIVATE_ASSET_REF = "7f7b470e6d1480f481f6395844eb31529c40d635"
 
 [[ratelimits]]
 name = "METADATA_LIMITER"
@@ -41,3 +41,7 @@ class_name = "FreeMetadataEngine"
 [[migrations]]
 tag = "free-metadata-v1"
 new_sqlite_classes = ["FreeMetadataEngine"]
+
+# UTC trigger; engine checks 11:00–03:00 Europe/Zurich including DST.
+[triggers]
+crons = ["0 * * * *"]

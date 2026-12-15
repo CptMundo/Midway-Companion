@@ -91,3 +91,18 @@ try{
  await a.admin(token,'remove',{account:'200'});assert.equal((await (await call('party-activity',token,{after:''})).json()).matches.length,0);
  db2.close();
 }
+
+// Hourly schedule: Zurich winter/summer, no session or paid quota usage, durable duplicate suppression.
+{
+ const {AutoSync,autoWindow,nextAuto}=await import('../backend/auto-sync.mjs');
+ for(const [stamp,allowed] of [['2026-12-15T02:00:00Z',true],['2026-12-15T03:00:00Z',false],['2026-12-15T09:00:00Z',false],['2026-12-15T10:00:00Z',true],['2026-07-15T01:00:00Z',true],['2026-07-15T02:00:00Z',false],['2026-07-15T09:00:00Z',true]])assert.equal(autoWindow(Date.parse(stamp)),allowed,stamp);
+ assert.equal(nextAuto(Date.parse('2026-12-15T02:00:00Z')),Date.parse('2026-12-15T10:00:00Z'));
+ const db3=new DatabaseSync(':memory:'),sql3={exec(q,...p){const st=db3.prepare(q);if(/^\s*SELECT/i.test(q)){const rows=st.all(...p);return {toArray:()=>rows,one:()=>rows[0]}}st.run(...p);return {toArray:()=>[]}}};
+ const ctx3={storage:{sql:sql3,transactionSync(fn){db3.exec('BEGIN IMMEDIATE');try{const v=fn();db3.exec('COMMIT');return v}catch(e){db3.exec('ROLLBACK');throw e}}}};
+ const env={PRIVATE_BETA:'1',PRIVATE_ADMIN_ID:'123',STEAM_API_KEY:'a'.repeat(32)},engine=new FreeMetadataEngine(ctx3,env),a=engine.access,auto=engine.auto;
+ const now=Date.parse('2026-12-15T10:00:00Z'),clock=()=>now;let calls=0;
+ const match={match_id:999,match_seq_num:888,start_time:Date.parse('2026-12-14T18:00:00Z')/1000,game_mode:19,lobby_type:12,radiant_win:true,duration:1200,players:[{account_id:123,hero_id:2,player_slot:0},{account_id:200,hero_id:25,player_slot:1},{account_id:300,hero_id:5,player_slot:2},{account_id:400,hero_id:35,player_slot:3}]};
+ const provider=async url=>{calls++;const u=new URL(url);assert.equal(u.hostname,'api.steampowered.com');return new Response(JSON.stringify({result:{status:1,matches:[match],results_remaining:0}}))};
+ assert.equal((await auto.run(now,provider,clock)).status,'skipped');auto.setEnabled(true);auto.setPlayer('123',true);assert.equal((await auto.run(now,provider,clock)).status,'finished');assert.equal(calls,2);assert.equal(engine.cloud.delta('123',0).runs[0].result,'win');assert.equal(engine.cloud.delta('200',0).runs.length,0);assert.equal(a.paidUsed(now),0);assert.equal(sql3.exec('SELECT COUNT(*) AS n FROM sync_daily').one().n,0);
+ assert.equal((await auto.run(now,provider,clock)).status,'duplicate');assert.equal(calls,2);assert.equal((await auto.run(now+3600000,provider,()=>now+3600000)).status,'finished');assert.equal(calls,3);auto.setPlayer('123',false);await auto.run(now+2*3600000,provider,()=>now+2*3600000);assert.equal(calls,3);db3.close();
+}

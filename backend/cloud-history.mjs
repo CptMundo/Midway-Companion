@@ -18,21 +18,30 @@ export function mergeBackupRun(old,r){
 export class CloudHistory{
  constructor(ctx,access){this.ctx=ctx;this.sql=ctx.storage.sql;this.access=access;
   this.sql.exec('CREATE TABLE IF NOT EXISTS cloud_runs (account TEXT NOT NULL, match_id TEXT NOT NULL, payload TEXT NOT NULL, PRIMARY KEY(account,match_id))');
+  this.sql.exec('CREATE TABLE IF NOT EXISTS cloud_auto_changes (account TEXT NOT NULL, match_id TEXT NOT NULL, rev INTEGER NOT NULL, PRIMARY KEY(account,match_id))');
+  this.sql.exec('CREATE INDEX IF NOT EXISTS cloud_auto_rev ON cloud_auto_changes(account,rev)');
   this.sql.exec('CREATE TABLE IF NOT EXISTS party_archive (match_id TEXT NOT NULL, account TEXT NOT NULL, payload TEXT NOT NULL, PRIMARY KEY(match_id,account))');
  }
- save(account,runs){
+ save(account,runs,auto=false){
   if(!validAccount(account)||!Array.isArray(runs)||runs.length>10||!runs.length||!runs.every(validBackupRun)||new Set(runs.map(r=>r.matchId)).size!==runs.length)throw Error('invalid-cloud-runs');
   return this.ctx.storage.transactionSync(()=>{let count=this.sql.exec('SELECT COUNT(*) AS n FROM cloud_runs WHERE account=?',account).one().n;
+   let rev=auto?this.revision(account):0;
    for(const r of runs){const row=this.sql.exec('SELECT payload FROM cloud_runs WHERE account=? AND match_id=?',account,r.matchId).toArray()[0];if(!row&&++count>10000)throw Error('cloud-capacity');
     const payload=JSON.stringify(mergeBackupRun(row?JSON.parse(row.payload):null,r));if(size(payload)>512000)throw Error('cloud-run-too-large');
-    if(payload!==row?.payload)this.sql.exec('INSERT INTO cloud_runs VALUES(?,?,?) ON CONFLICT(account,match_id) DO UPDATE SET payload=excluded.payload',account,r.matchId,payload);
+    if(payload!==row?.payload){this.sql.exec('INSERT INTO cloud_runs VALUES(?,?,?) ON CONFLICT(account,match_id) DO UPDATE SET payload=excluded.payload',account,r.matchId,payload);if(auto)this.sql.exec('INSERT INTO cloud_auto_changes VALUES(?,?,?) ON CONFLICT(account,match_id) DO UPDATE SET rev=excluded.rev',account,r.matchId,++rev);}
    }return {ok:true,count};
   });
+ }
+ revision(account){return Number(this.sql.exec('SELECT COALESCE(MAX(rev),0) AS n FROM cloud_auto_changes WHERE account=?',account).one().n)}
+ delta(account,after=0){
+ if(!validAccount(account)||!Number.isSafeInteger(after)||after<0)throw Error('invalid-auto-cursor');
+ const rows=this.sql.exec('SELECT c.rev,r.payload FROM cloud_auto_changes c JOIN cloud_runs r ON r.account=c.account AND r.match_id=c.match_id WHERE c.account=? AND c.rev>? ORDER BY c.rev LIMIT 11',account,after).toArray();
+ return {account,runs:rows.slice(0,10).map(r=>JSON.parse(r.payload)),revision:rows.length?rows[Math.min(9,rows.length-1)].rev:after,more:rows.length>10};
  }
  restore(account,after=''){
   if(!validAccount(account)||after!==''&&!mid(after))throw Error('invalid-cursor');
   const rows=this.sql.exec('SELECT match_id,payload FROM cloud_runs WHERE account=? AND match_id>? ORDER BY match_id LIMIT 11',account,after).toArray();
-  return {account,runs:rows.slice(0,10).map(r=>JSON.parse(r.payload)),next:rows.length>10?rows[9].match_id:null};
+  return {account,autoRevision:this.revision(account),runs:rows.slice(0,10).map(r=>JSON.parse(r.payload)),next:rows.length>10?rows[9].match_id:null};
  }
  // Only trusted server-side decoded public scorecards enter the shared archive.
  observe(group){
