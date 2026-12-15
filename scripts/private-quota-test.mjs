@@ -104,5 +104,21 @@ try{
  const match={match_id:999,match_seq_num:888,start_time:Date.parse('2026-12-14T18:00:00Z')/1000,game_mode:19,lobby_type:12,radiant_win:true,duration:1200,players:[{account_id:123,hero_id:2,player_slot:0},{account_id:200,hero_id:25,player_slot:1},{account_id:300,hero_id:5,player_slot:2},{account_id:400,hero_id:35,player_slot:3}]};
  const provider=async url=>{calls++;const u=new URL(url);assert.equal(u.hostname,'api.steampowered.com');return new Response(JSON.stringify({result:{status:1,matches:[match],results_remaining:0}}))};
  assert.equal((await auto.run(now,provider,clock)).status,'skipped');auto.setEnabled(true);auto.setPlayer('123',true);assert.equal((await auto.run(now,provider,clock)).status,'finished');assert.equal(calls,2);assert.equal(engine.cloud.delta('123',0).runs[0].result,'win');assert.equal(engine.cloud.delta('200',0).runs.length,0);assert.equal(a.paidUsed(now),0);assert.equal(sql3.exec('SELECT COUNT(*) AS n FROM sync_daily').one().n,0);
- assert.equal((await auto.run(now,provider,clock)).status,'duplicate');assert.equal(calls,2);assert.equal((await auto.run(now+3600000,provider,()=>now+3600000)).status,'finished');assert.equal(calls,3);auto.setPlayer('123',false);await auto.run(now+2*3600000,provider,()=>now+2*3600000);assert.equal(calls,3);db3.close();
+ assert.equal((await auto.run(now,provider,clock)).status,'duplicate');assert.equal(calls,2);assert.equal((await auto.run(now+3600000,provider,()=>now+3600000)).status,'finished');assert.equal(calls,3);auto.setPlayer('123',false);await auto.run(now+2*3600000,provider,()=>now+2*3600000);assert.equal(calls,3);
+ assert.throws(()=>auto.setPlayer('123',true,'admin',true),/player-consent-required/);
+ auto.setPlayer('123',true);assert.equal(auto.status('123').source,'player-on');
+ const adminToken=randomToken();sql3.exec('INSERT INTO sessions VALUES(?,?,?)',await hash(adminToken),'123',Date.now()+86400000);await a.admin(adminToken,'add',{account:'200',label:'Friend',daily:15});
+ const rpc=(token,action,data)=>engine.fetch(new Request('https://metadata.internal/private/admin',{method:'POST',body:JSON.stringify({token,action,data})}));
+ assert.equal((await rpc(adminToken,'auto-player',{account:'200',enabled:true})).status,403);
+ assert.equal((await rpc('0'.repeat(64),'auto-player',{account:'200',enabled:true,confirmed:true})).status,403);
+ assert.equal((await rpc(adminToken,'auto-player',{account:'200',enabled:true,confirmed:true})).status,200);assert.equal(auto.status('200').source,'admin-on');
+ const friendToken=randomToken();sql3.exec('INSERT INTO sessions VALUES(?,?,?)',await hash(friendToken),'200',Date.now()+86400000);
+ const preference=(enabled)=>engine.fetch(new Request('https://metadata.internal/private/auto-preference',{method:'POST',body:JSON.stringify({token:friendToken,enabled})}));
+ assert.equal((await preference(false)).status,403);assert.equal(auto.status('200').optedIn,true);
+ assert.equal((await preference(true)).status,403);
+ auto.setPlayer('200',false);assert.equal((await rpc(adminToken,'auto-player',{account:'200',enabled:true,confirmed:true})).status,403);
+ assert.equal((await preference(true)).status,200);assert.equal(auto.status('200').source,'player-on');
+ assert.equal((await rpc(adminToken,'auto-player',{account:'200',enabled:false})).status,200);assert.equal(auto.status('200').optedIn,false);assert.equal((await preference(true)).status,403);
+ const metrics=auto.admin(now+2*3600000);assert.equal(metrics.cycles.length,3);assert.equal(metrics.usage[0].calls,3);assert.equal(metrics.cycles[0].ended,now+2*3600000);
+ db3.close();
 }
