@@ -106,13 +106,14 @@ async function fetchActivity(){
 function activityPanel(d){
  if(window.MidwayPrivateMode!==true)return '';
  const ids=roster(d),map=new Map(activityRows.map(m=>[m.matchId,m]));
- for(const r of d.rows){const peers=(r.teammates||[]).filter(p=>ids.includes(p.id)&&p.id!==d.account);if(!peers.length||!r.matchId||!Number.isFinite(Date.parse(r.date)))continue;const old=map.get(r.matchId);if(old){continue}map.set(r.matchId,{matchId:r.matchId,date:r.date,result:r.result,scores:[{account:d.account,hero:r.hero},...peers.map(p=>({account:p.id,hero:p.hero}))],local:true})}
+ for(const r of d.rows){const peers=(Array.isArray(r.teammates)?r.teammates:[]).filter(p=>ids.includes(p?.id)&&p.id!==d.account);if(!r.matchId||!Number.isFinite(Date.parse(r.date)))continue;const old=map.get(r.matchId);if(old){if(!old.scores.some(s=>s.account===d.account))map.set(r.matchId,{...old,scores:[...old.scores,{account:d.account,hero:r.hero}]});continue}if(!peers.length)continue;map.set(r.matchId,{matchId:r.matchId,date:r.date,result:r.result,scores:[{account:d.account,hero:r.hero},...peers.map(p=>({account:p.id,hero:p.hero}))],local:true})}
  const rows=[...map.values()].filter(m=>activityMode==='all'||(activityMode==='with')===m.scores.some(s=>s.account===d.account)).sort((a,b)=>Date.parse(b.date)-Date.parse(a.date));
  const wins=rows.filter(m=>m.result==='win').length,losses=rows.filter(m=>m.result==='loss').length;
  const groups=new Map(),players=new Map(),days=new Map();
  const stat=(map,key,ids,m)=>{const v=map.get(key)||{ids,runs:0,wins:0,known:0};v.runs++;if(['win','loss'].includes(m.result))v.known++;if(m.result==='win')v.wins++;map.set(key,v)};
  for(const m of rows){const list=[...new Set(m.scores.map(s=>s.account))].sort();for(const id of list)stat(players,id,[id],m);for(let i=0;i<list.length;i++)for(let j=i+1;j<list.length;j++){const pair=[list[i],list[j]];stat(groups,pair.join(','),pair,m);for(let k=j+1;k<list.length;k++){const trio=[...pair,list[k]];stat(groups,trio.join(','),trio,m)}}const date=new Date(m.date),day=date.getFullYear()+'-'+String(date.getMonth()+1).padStart(2,'0')+'-'+String(date.getDate()).padStart(2,'0');stat(days,day,[day],m)}
- const name=id=>d.profile?.teammateProfiles?.[id]?.name|| (id===d.account?playerName(id,d):activityRows.flatMap(m=>m.scores).find(s=>s.account===id)?.label||playerName(id,d));
+ const activityNames=new Map();for(const m of activityRows)for(const s of m.scores)if(s.label)activityNames.set(s.account,s.label);
+ const name=id=>id===d.account?playerName(id,d):d.profile?.teammateProfiles?.[id]?.name||activityNames.get(id)||playerName(id,d);
  const player=id=>'<span class="party-activity-person">'+avatarFor(id,d)+'<b>'+e(name(id))+'</b></span>';
  const wr=v=>v.known?pct(v.wins/v.known*100):'—';
  const rank=(items)=>items.length?items.map(v=>'<div class="party-activity-rank"><span>'+v.ids.map(player).join('')+'</span><b>'+v.runs+' · '+wr(v)+'</b></div>').join(''):empty(t('Not enough runs yet.','Ainda sem runs suficientes.'));

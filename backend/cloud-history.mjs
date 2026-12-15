@@ -40,10 +40,25 @@ export class CloudHistory{
   for(const [account,r] of Object.entries(group.runs)){
    if(!this.access.member(account)||r?.matchId!==group.matchId||r.source!=='midway-public-metadata'||r.metadataIntegrity!=='provisional'||typeof r.hero!=='string'||!Number.isFinite(Date.parse(r.date)))continue;
    const stats={};for(const k of metrics)if(Number.isFinite(r.stats?.[k])&&r.stats[k]>=0)stats[k]=r.stats[k];
-   const payload=JSON.stringify({matchId:r.matchId,account,hero:r.hero.slice(0,100),date:new Date(r.date).toISOString(),result:['win','loss'].includes(r.result)?r.result:'unknown',stats});
+   const payload=JSON.stringify({matchId:r.matchId,account,hero:r.hero.slice(0,100),date:new Date(r.date).toISOString(),result:['win','loss'].includes(r.result)?r.result:'unknown',stats,decoded:true});
    const old=this.sql.exec('SELECT payload FROM party_archive WHERE match_id=? AND account=?',r.matchId,account).toArray()[0];
    if(old?.payload!==payload)this.sql.exec('INSERT INTO party_archive VALUES(?,?,?) ON CONFLICT(match_id,account) DO UPDATE SET payload=excluded.payload',r.matchId,account,payload);
   }
+ }
+ observeSteam(account,runs){
+  if(!this.access.member(account)||!Array.isArray(runs)||runs.length>100)throw Error('invalid-steam-observation');
+  this.ctx.storage.transactionSync(()=>{for(const r of runs){
+   if(!validBackupRun(r)||!['steam-history','steam-sequence'].includes(r.source))continue;
+   const players=[{id:account,hero:r.hero},...(Array.isArray(r.teammates)?r.teammates.slice(0,3):[])];
+   for(const p of players){if(!this.access.member(p?.id))continue;
+    const previous=this.sql.exec('SELECT payload FROM party_archive WHERE match_id=? AND account=?',r.matchId,p.id).toArray()[0];
+    const old=previous?JSON.parse(previous.payload):null;
+    // A known public Steam participant is activity evidence, never a decoded ranking score.
+    if(old&&old.decoded!==false)continue;
+    const payload=JSON.stringify({matchId:r.matchId,account:p.id,hero:typeof p.hero==='string'?p.hero.slice(0,100):old?.hero||'',date:new Date(r.date).toISOString(),result:r.result==='unknown'?old?.result||'unknown':r.result,stats:{},decoded:false});
+    if(payload!==previous?.payload)this.sql.exec('INSERT INTO party_archive VALUES(?,?,?) ON CONFLICT(match_id,account) DO UPDATE SET payload=excluded.payload',r.matchId,p.id,payload);
+   }
+  }});return {ok:true};
  }
  archived(matchId){return this.sql.exec('SELECT account,payload FROM party_archive WHERE match_id=?',matchId).toArray().filter(r=>this.access.member(r.account)).map(r=>JSON.parse(r.payload));}
  activity(after=''){

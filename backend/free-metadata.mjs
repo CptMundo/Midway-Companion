@@ -65,6 +65,7 @@ export class FreeMetadataEngine{
     if(op==='logout'){await a.logout(data.token);return send({ok:true})}
     if(op==='grant'){const grant=await a.grant(data.token,data.run,data.account);return send({...grant,metadataMode:a.paidReady(await a.keyHash())?'paid':'free'})}
     if(op==='admin'){const d=await a.admin(data.token,data.action,data.data);return send({...d,freePausedUntil:Number(this.state(1).until)||0,paidPausedUntil:Number(this.state(2).until)||0})}
+    if(op==='observe-steam'){const member=await a.info(data.token);if(!member)return new Response(null,{status:403});return send(this.cloud.observeSteam(member.account,data.runs));}
     if(['cloud-save','cloud-restore','party-activity'].includes(op)){const member=await a.info(data.token);if(!member)return new Response(null,{status:403});if(op==='cloud-save')return send(this.cloud.save(member.account,data.runs));if(op==='cloud-restore')return send(this.cloud.restore(member.account,data.after));return send(this.cloud.activity(data.after));}
     if(op==='party-compare'){
      const member=await a.info(data.token);
@@ -74,7 +75,7 @@ export class FreeMetadataEngine{
      const result=[];
      for(const matchId of data.matches){
       const row=this.sql.exec('SELECT payload FROM cache WHERE key=? AND expires>?','/__midway_metadata_beta/v1/match/'+matchId,Date.now()).toArray()[0];
-      if(!row){const archived=this.cloud.archived(matchId);if(!archived.some(s=>s.account===member.account))continue;const scores=archived.filter(s=>data.players.includes(s.account)).map(({account,hero,stats})=>({account,hero,stats}));if(data.group===true?scores.length>=2:scores.length===data.players.length)result.push({matchId,scores});continue;}
+      if(!row){const archived=this.cloud.archived(matchId).filter(s=>s.decoded!==false);if(!archived.some(s=>s.account===member.account))continue;const scores=archived.filter(s=>data.players.includes(s.account)).map(({account,hero,stats})=>({account,hero,stats}));if(data.group===true?scores.length>=2:scores.length===data.players.length)result.push({matchId,scores});continue;}
       let group;try{group=JSON.parse(row.payload)}catch{continue}
       const valid=id=>Object.hasOwn(group?.runs||{},id)&&group.runs[id]?.matchId===matchId&&group.runs[id]?.source==='midway-public-metadata'&&group.runs[id]?.metadataIntegrity==='provisional';
       // Requester must have their own decoded scorecard in this same public match.

@@ -80,8 +80,10 @@ try{
  assert.equal((await (await call('party-activity',token,{after:''})).json()).matches.length,0);
  const weak={...r,source:'steam-history',classification:'event-history-lobby-12-four-player',result:'unknown',stats:{}};
  await call('cloud-save',token,{runs:[weak]});const restored=await (await call('cloud-restore',token,{after:''})).json();assert.equal(restored.runs.length,1);assert.equal(restored.runs[0].stats.damage,500);
+ const steam={...r,matchId:'778',source:'steam-sequence',classification:'event-19-lobby-12-four-player',teammates:[{id:'200',hero:'Lina'},{id:'999',hero:'Axe'}]};
+ await call('observe-steam',token,{runs:[steam]});assert.equal(engine.cloud.archived('778').length,2);assert.ok(engine.cloud.archived('778').every(s=>s.decoded===false));
  engine.cloud.observe({matchId:'777',runs:{'123':r,'200':{...r,hero:'Lina'},'999':r}});
- const group=await (await call('party-activity',friend,{after:''})).json();assert.equal(group.matches.length,1);assert.equal(group.matches[0].scores.length,2);
+ const group=await (await call('party-activity',friend,{after:''})).json();assert.equal(group.matches.length,2);assert.equal(group.matches[0].scores.length,2);
  assert.equal((await call('cloud-restore','0'.repeat(64),{after:''})).status,403);
  await a.admin(token,'remove',{account:'200'});assert.equal((await (await call('party-activity',token,{after:''})).json()).matches.length,0);
  db2.close();

@@ -11,7 +11,7 @@ const privateMode=window.MidwayPrivateMode===true;
 const publicPortal=location.hostname==='cptmundo.github.io'&&!privateMode?window.MidwayPrivatePortal:'';
 if(privateMode){store.account=accountId(window.MidwayPrivateAccount);store.profiles={[store.account]:store.profiles[store.account]||{runs:[]}};}
 const syncEndpoint=()=>{if(publicPortal)return '';if(location.hostname==='127.0.0.1'&&location.port==='8787')return '/api/steam-sync';try{const u=new URL(window.MidwayHistoryEndpoint);if(u.protocol==='https:'&&u.pathname==='/api/steam-sync'&&!u.username&&!u.password&&!u.search&&!u.hash)return u.href}catch{}return ''};
-let cloudTimer=null,cloudBusy=false,cloudReady=false,cloudDirty=false,cloudStatus='pending',cloudSent=new Map();
+let cloudTimer=null,cloudBusy=false,cloudReady=false,cloudDirty=false,cloudStatus='pending',cloudSent=new Map(),cloudRestoreCursor='',cloudRecovered=new Map();
 function cloudLabel(){return cloudStatus==='saved'?t('Cloud saved','Guardado na cloud'):cloudStatus==='working'?t('Saving / restoring…','A guardar / recuperar…'):cloudStatus==='error'?t('Cloud unavailable · local backup retained','Cloud indisponível · cópia local mantida'):t('Cloud backup pending','Backup cloud pendente')}
 function cloudPaint(){const n=document.getElementById('ptCloudState');if(n)n.textContent=cloudLabel()}
 function queueCloud(){if(!privateMode)return;cloudDirty=true;if(cloudTimer!==null)clearTimeout(cloudTimer);cloudTimer=setTimeout(()=>{cloudTimer=null;void cloudSync()},1500)}
@@ -25,15 +25,15 @@ function mergeCloud(old,r){
 async function cloudSync(){
  if(!privateMode||cloudBusy)return;cloudBusy=true;cloudDirty=false;cloudStatus='working';cloudPaint();
  try{
-  if(!cloudReady){let after='',pages=0;const recovered=new Map();
+  if(!cloudReady){let after=cloudRestoreCursor,pages=0;const recovered=cloudRecovered;
    do{const x=await cloudRequest('cloud-restore',{after});if(x.account!==store.account||!Array.isArray(x.runs)||x.runs.length>10||!x.runs.every(validRun))throw Error('cloud-invalid');
     for(const r of x.runs){recovered.set(r.matchId,r);cloudSent.set(r.matchId,JSON.stringify(r))}
-    if(x.next!==null&&(typeof x.next!=='string'||x.next<=after))throw Error('cloud-cursor');after=x.next;
+    if(x.next!==null&&(typeof x.next!=='string'||x.next<=after))throw Error('cloud-cursor');after=x.next;cloudRestoreCursor=after??'';
     if(++pages>1000)throw Error('cloud-limit');
    }while(after);
    const p=profile(),map=new Map(recovered);for(const r of p.runs||[])map.set(r.matchId,mergeCloud(map.get(r.matchId),r));
    if(recovered.size){const previous=store.profiles[store.account];store.profiles[store.account]={...p,runs:[...map.values()].sort((a,b)=>Date.parse(b.date)-Date.parse(a.date))};try{localStorage.setItem(key,JSON.stringify(store))}catch(e){store.profiles[store.account]=previous;throw e}render();window.midwayPartyDraw?.();try{window.midwayUnlockPlayedHeroes?.()}catch{}}
-   cloudReady=true;
+   cloudReady=true;cloudRecovered.clear();cloudRestoreCursor='';
   }
   const pending=(profile().runs||[]).filter(r=>cloudSent.get(r.matchId)!==JSON.stringify(r));let batch=[],bytes=0;
   const flush=async()=>{if(!batch.length)return;const out=await cloudRequest('cloud-save',{runs:batch});if(out.ok!==true)throw Error('cloud-save-failed');for(const r of batch)cloudSent.set(r.matchId,JSON.stringify(r));batch=[];bytes=0};
