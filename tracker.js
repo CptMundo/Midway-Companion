@@ -462,6 +462,28 @@ function render(){
  for(const b of el.querySelectorAll('[data-pt-delete]'))b.onclick=()=>{if(busy||autoDetail||!confirm(t('Remove this imported match from this profile?','Remover esta partida importada deste perfil?')))return;const old=profile().runs;try{profile().runs=old.filter(r=>r.matchId!==b.dataset.ptDelete);save();render()}catch(e){profile().runs=old;status=e.message;render()}};
 }
 let autoChecked=false;
+// Explicit repair of shared scorecards, never replace local personal history.
+window.midwayRecoverLeaderboard=async function(ids,onProgress,shouldStop){
+ if(!privateMode||busy||autoDetail||!syncEndpoint())throw Error(t('Finish your current sync first.','Termina primeiro a sincronização atual.'));
+ const account=store.account,known=new Set((profile().runs||[]).map(r=>r.matchId)),targets=[...new Set(ids)].filter(id=>known.has(id)&&/^[1-9]\d{0,15}$/.test(id)).slice(0,100);
+ if(!targets.length)return {checked:0,recovered:0};
+ const run=Array.from(crypto.getRandomValues(new Uint8Array(32)),x=>x.toString(16).padStart(2,'0')).join('');
+ let checked=0,recovered=0,reason='';busy=true;render();
+ try{for(const matchId of targets){
+  if(shouldStop()||document.hidden||store.account!==account){reason=t('Paused; recovered data saved.','Em pausa; dados recuperados guardados.');break}
+  if(checked)await new Promise(resolve=>setTimeout(resolve,window.MidwayPrivateMetadataMode==='paid'?6000:16000));
+  if(shouldStop()||document.hidden){reason=t('Paused; recovered data saved.','Em pausa; dados recuperados guardados.');break}
+  const response=await fetch(syncEndpoint(),{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','X-Midway-Run':run},body:JSON.stringify({account,metadataMatch:matchId,recovery:true}),signal:AbortSignal.timeout(90000)});
+  const x=await response.json();
+  if(!response.ok){reason=x.error||t('Recovery temporarily stopped.','Recuperação temporariamente parada.');break}
+  if(x.accountId!==account||x.matchId!==matchId)throw Error('Recovery response mismatch');
+  if(x.privateSync){window.MidwayPrivateDaily=x.privateSync;refreshMetadataMode(x.privateSync.metadataMode,x.privateSync.metadataIntervalMs,x.privateSync.metadataBatchSize)}
+  if(['metadata-paused','paid-disabled','metadata-busy','locator-pending'].includes(x.status)){reason=t('Provider or budget limit; retry later.','Limite do fornecedor ou orçamento; tenta mais tarde.');break}
+  checked++;if(['decoded','archived'].includes(x.status))recovered++;
+  onProgress({checked,recovered,total:targets.length});
+ }return {checked,recovered,reason};
+ }finally{busy=false;render()}
+};
 async function startSync(older,detailMode=false,session=null){
  if(busy||!syncEndpoint()||!store.account||(autoDetail&&session!==autoDetail))return;
  const account=store.account,p=profile();

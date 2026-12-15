@@ -10,7 +10,7 @@ const opt=(v,label,selected)=>'<option value="'+e(v)+'" '+(String(v)===String(se
 const heroImage=h=>typeof icon==='function'?icon(h):'';
 const tile=(v,label,sub='')=>'<div class="party-tile"><small>'+e(label)+'</small><b>'+e(v)+'</b><small>'+e(sub)+'</small></div>';
 const empty=msg=>'<p class="party-empty">'+e(msg)+'</p>';
-let peerSort='runs',peerMin='3',peerLimit=10,comparison=null,loading=false,notice='',attemptedKey='',teammatesExpanded=false,rankingMode='average',rankingScope='shared';
+let peerSort='runs',peerMin='3',peerLimit=10,comparison=null,loading=false,notice='',attemptedKey='',teammatesExpanded=false,rankingMode='average',recoveryBusy=false,recoveryStop=false,recoveryMessage='',recoveryProgress=null;
 function partyData(){
  let tracker;try{tracker=JSON.parse(localStorage.getItem(TRACKER))}catch{}
  const account=window.MidwayPrivateAccount||tracker?.account||'',profile=tracker?.profiles?.[account],rows=Array.isArray(profile?.runs)?profile.runs:[];
@@ -48,11 +48,14 @@ function avatarFor(id,d){
 }
 function groupKey(d){const ids=roster(d),matches=groupMatches(d,ids);return {ids,matches,key:JSON.stringify([d.account,ids,matches])}}
 function rankingsPanel(d){
- const own=groupKey(d),privateMode=window.MidwayPrivateMode===true,all=privateMode&&rankingScope==='party';
- // Group-wide rankings only use verified server observations, never uploaded local history.
- const groupRows=all?activityRows.map(m=>({matchId:m.matchId,scores:m.scores.filter(s=>s.decoded===true)})).filter(m=>m.scores.length>=2):[];
- const ids=all?[...new Set(groupRows.flatMap(m=>m.scores.map(s=>s.account)))]:own.ids,matches=all?groupRows.map(m=>m.matchId):own.matches;
- const data=all?(activityLoaded?C.leaderboard(groupRows,ids,3,rankingMode):null):comparison?.key===own.key?C.leaderboard(comparison.rows,ids,3,rankingMode):null;
+ const own=groupKey(d),privateMode=window.MidwayPrivateMode===true,merged=new Map();
+ // One scorecard per player per match. Only server-observed scores; local uploads never enter rankings.
+ const add=m=>{const prior=merged.get(m.matchId)||new Map();for(const s of m.scores)prior.set(s.account,s);merged.set(m.matchId,prior)};
+ if(comparison?.key===own.key)for(const m of comparison.rows)add(m);
+ for(const m of activityRows){const scores=m.scores.filter(s=>s.decoded===true);if(scores.length>=2)add({matchId:m.matchId,scores})}
+ const groupRows=[...merged].map(([matchId,scores])=>({matchId,scores:[...scores.values()]})).filter(m=>m.scores.length>=2);
+ const ids=[...new Set([...own.ids,...groupRows.flatMap(m=>m.scores.map(s=>s.account))])],matches=[...new Set([...own.matches,...groupRows.map(m=>m.matchId)])];
+ const data=(activityLoaded||comparison?.key===own.key)?C.leaderboard(groupRows,ids,3,rankingMode):null;
  const labels={damage:['Damage Dealer','Dano causado','Average damage','Dano médio','⚔'],healing:['Team Medic','Médico da equipa','Average healing','Cura média','✚'],bossDamage:['Boss Slayer','Caçador de bosses','Average boss damage','Dano médio a bosses','♜'],damageTaken:['Damage Sponge','Esponja de dano','Average damage taken','Dano médio recebido','⛨'],kills:['Monster Hunter','Caçador de monstros','Average kills','Eliminações médias','✦'],deaths:['Floor Inspector','Inspetor do chão','Average deaths','Mortes médias','☠'],goldEarned:['Gold Collector','Colecionador de ouro','Average gold','Ouro médio','◈']};
  const member=id=>'<div class="party-member-chip">'+avatarFor(id,d)+'<b data-no-i18n>'+e(playerName(id,d))+'</b></div>';
  const recordHero=p=>rankingMode==='best'&&p.bestHero&&typeof heroes!=='undefined'&&heroes.includes(p.bestHero)?'<span class="party-record-hero" title="'+e(p.bestHero)+'" aria-label="'+e(p.bestHero)+'">'+heroImage(p.bestHero)+'</span>':'';
@@ -63,11 +66,33 @@ function rankingsPanel(d){
   return '<article class="party-award"><div class="party-award-head"><span class="party-award-icon" aria-hidden="true">'+l[4]+'</span><div><h3>'+t(l[0],l[1])+'</h3><small>'+(rankingMode==='best'?t('Best in one run','Recorde numa run'):t(l[2],l[3]))+'</small></div></div>'+(top.length?'<div class="party-award-podium">'+top.map(row).join('')+'</div>':empty(t('Not enough data yet.','Ainda sem dados suficientes.')))+(rest.length?'<details class="party-rank-more"><summary>'+t('Full ranking','Classificação completa')+'</summary><div class="party-rank-list">'+rest.map(extra).join('')+'</div></details>':'')+(m.unranked.length?'<small class="party-award-note">'+t('Some members have insufficient data.','Alguns membros ainda não têm dados suficientes.')+'</small>':'')+'</article>';
  };
  const result=data?.matches?'<div class="party-awards">'+Object.entries(data.metrics).map(card).join('')+'</div>':data?empty(t('No shared stats available yet.','Ainda sem estatísticas em comum.')):'';
- return '<section class="party-panel party-leaderboard"><div class="topline"><div><h3>'+t('Performance Rankings','Classificações de desempenho')+'</h3><p class="muted">'+(all?t('All observed party scorecards','Todas as scorecards observadas do grupo'):t('All shared runs','Todas as runs em comum'))+'</p></div><button id="partyRankLoad" class="primary" '+(!privateMode||(all?activityBusy:ids.length<2||!matches.length||loading)?'disabled':'')+'>'+e((all?activityBusy:loading)?t('Loading…','A carregar…'):data?t('Refresh','Atualizar'):t('Load rankings','Carregar classificação'))+'</button></div>'+(privateMode?'<div class="party-mode-tabs" role="group" aria-label="'+t('Ranking scope','Âmbito da classificação')+'">'+[['shared',t('Shared with me','Em comum comigo')],['party',t('Entire party','Todo o grupo')]].map(([v,l])=>'<button data-ranking-scope="'+v+'" aria-pressed="'+(rankingScope===v)+'" class="'+(rankingScope===v?'on':'')+'">'+l+'</button>').join('')+'</div>':'')+'<div class="party-mode-tabs" role="group" aria-label="'+t('Ranking mode','Modo de classificação')+'">'+[['average',t('Average','Média')],['best',t('Best in a run','Recorde numa run')]].map(([v,l])=>'<button type="button" data-party-mode="'+v+'" aria-pressed="'+(rankingMode===v)+'" class="'+(rankingMode===v?'on':'')+'">'+l+'</button>').join('')+'</div><div class="party-member-strip">'+ids.map(member).join('')+'</div><span hidden class="party-ranking-coverage">'+(data?data.matches+'/'+matches.length:'')+'</span>'+(!privateMode?'<p class="notice">'+t('Sign in through Steam in the private portal to load rankings.','Entra pela Steam no portal privado para carregar a classificação.')+'</p>':'')+'<p id="partyRankStatus" role="status" class="notice">'+e(all?(activityError?t('Shared archive unavailable.','Arquivo partilhado indisponível.'):t('Only collected public scorecards are ranked.','Apenas scorecards públicas recolhidas entram no ranking.')):notice)+'</p>'+result+'</section>';
+ return '<section class="party-panel party-leaderboard"><div class="topline"><div><h3>'+t('Performance Rankings','Classificações de desempenho')+'</h3><p class="muted">'+t('Individual performance · entire party','Desempenho individual · todo o grupo')+'</p></div><button id="partyRankLoad" class="primary" '+(!privateMode||loading||activityBusy||recoveryBusy?'disabled':'')+'>'+e(loading||activityBusy?t('Loading…','A carregar…'):t('Refresh','Atualizar'))+'</button></div><div class="party-mode-tabs" role="group" aria-label="'+t('Ranking mode','Modo de classificação')+'">'+[['average',t('Average','Média')],['best',t('Best in a run','Recorde numa run')]].map(([v,l])=>'<button type="button" data-party-mode="'+v+'" aria-pressed="'+(rankingMode===v)+'" class="'+(rankingMode===v?'on':'')+'">'+l+'</button>').join('')+'</div><div class="party-member-strip">'+ids.map(member).join('')+'</div><span hidden class="party-ranking-coverage">'+(data?data.matches+'/'+matches.length:'')+'</span>'+(!privateMode?'<p class="notice">'+t('Sign in through Steam in the private portal to load rankings.','Entra pela Steam no portal privado para carregar a classificação.')+'</p>':recoveryPanel(d))+'<p id="partyRankStatus" role="status" class="notice">'+e(notice|| (activityError?t('Shared archive unavailable.','Arquivo partilhado indisponível.') :''))+'</p>'+result+'</section>';
+}
+function missingRankingMatches(d){
+ const {key,matches}=groupKey(d);if(comparison?.key!==key||!comparison.complete)return [];
+ const present=new Set(comparison.rows.map(m=>m.matchId));
+ const known=new Set(activityRows.filter(m=>m.scores.some(s=>s.account===d.account&&s.decoded===true)&&m.scores.filter(s=>s.decoded===true).length>=2).map(m=>m.matchId));
+ return matches.filter(id=>!present.has(id)&&!known.has(id));
+}
+function recoveryPanel(d){
+ const missing=missingRankingMatches(d);
+ if(!recoveryBusy&&!missing.length&&!recoveryMessage)return '';
+ const p=recoveryProgress;
+ return '<div class="party-recovery"><div class="topline"><span>'+e(recoveryBusy?t('Recovering leaderboard…','A recuperar classificação…'):missing.length?missing.length+' '+t('shared matches missing scores','partidas em comum sem estatísticas'):t('Leaderboard recovery','Recuperação da classificação'))+'</span>'+(recoveryBusy?'<button id="partyRecoveryStop">'+t('Stop','Parar')+'</button>':missing.length?'<button id="partyRecover" class="primary">'+t('Recover Leaderboard','Recuperar classificação')+'</button>':'')+'</div>'+(p?'<progress max="'+p.total+'" value="'+p.checked+'"></progress><small>'+p.checked+'/'+p.total+' · '+p.recovered+' '+t('decoded or archived','descodificadas ou arquivadas')+'</small>':'')+(recoveryMessage?'<small role="status">'+e(recoveryMessage)+'</small>':'')+'</div>';
+}
+async function refreshRankings(){await loadRankings();await fetchActivity()}
+async function recoverLeaderboard(){
+ if(recoveryBusy||loading)return;const missing=missingRankingMatches(partyData());if(!missing.length)return;
+ const count=Math.min(100,missing.length);
+ if(!confirm(t('Recover up to '+count+' missing shared match scorecards? Uses one Resync and may use the existing paid OpenDota budget if enabled.','Recuperar até '+count+' scorecards em falta? Usa um Resync e pode utilizar o orçamento OpenDota pago se estiver ativo.')))return;
+ recoveryBusy=true;recoveryStop=false;recoveryMessage='';recoveryProgress={checked:0,recovered:0,total:count};draw();
+ try{const result=await window.midwayRecoverLeaderboard(missing.slice(0,count),p=>{recoveryProgress=p;draw()},()=>recoveryStop);recoveryMessage=result.reason||t('Recovery pass finished. Unavailable matches can be retried later.','Recuperação concluída. Partidas indisponíveis podem ser tentadas mais tarde.')}
+ catch(err){recoveryMessage=String(err.message||err).slice(0,180)}
+ finally{recoveryBusy=false;await refreshRankings();draw()}
 }
 async function loadRankings(el){
  const d=partyData(),{ids,matches,key}=groupKey(d);if(loading||window.MidwayPrivateMode!==true||ids.length<2||!matches.length)return;
- loading=true;notice='';comparison=null;attemptedKey=key;draw(el);const rows=[];let checked=0;
+ loading=true;notice='';attemptedKey=key;draw(el);const rows=[];let checked=0;
  try{for(let i=0;i<matches.length;i+=20){const batch=matches.slice(i,i+20);let res;for(let retry=0;retry<4;retry++){if(groupKey(partyData()).key!==key)return;res=await fetch('/api/party-compare',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({group:true,players:ids,matches:batch}),credentials:'same-origin',signal:AbortSignal.timeout(20000)});
  if(res.status!==429||retry===3)break;
  notice=t('Continuing after a temporary limit…','A retomar após um limite temporário…')+' '+checked+'/'+matches.length;
@@ -81,7 +106,7 @@ async function loadRankings(el){
  if(groupKey(partyData()).key!==key)return;
  }notice=checked===matches.length?'':checked+'/'+matches.length+' '+t('matches checked.','partidas consultadas.');
  }catch(err){notice=String(err.message||err).slice(0,150)+' '+checked+'/'+matches.length+' '+t('checked.','consultadas.')}
- finally{loading=false;if(groupKey(partyData()).key===key)comparison={key,rows};draw();}
+ finally{loading=false;if(groupKey(partyData()).key===key){if(comparison?.key===key&&checked<matches.length){const keep=new Map(comparison.rows.map(m=>[m.matchId,m]));for(const m of rows)keep.set(m.matchId,m);comparison={key,rows:[...keep.values()],complete:false}}else comparison={key,rows,complete:checked===matches.length};}draw();}
 }
 function teammatesPanel(){
  const {account,profile,rows,peers}=partyData();
@@ -102,10 +127,21 @@ function teammatesPanel(){
  '<p class="notice peer-privacy"><b>'+t('Missing friends?','Faltam amigos?')+'</b> '+t('Ask them to enable Expose Public Match Data in Dota 2 → Settings → Options → Advanced Options (Social). Turn it off there to stop sharing.','Pede-lhes para ativarem Expose Public Match Data em Dota 2 → Settings → Options → Advanced Options (Social). Desativem a opção no mesmo local para deixar de partilhar.')+'</p><details class="peer-coverage"><summary>'+t('Data coverage','Cobertura dos dados')+'</summary><small>'+complete+'/'+rows.length+' '+t('complete','completas')+' · '+(covered-complete)+' '+t('partial','parciais')+' · '+(rows.length-covered)+' '+t('without public IDs. Steam outcomes are provisional.','sem IDs públicos. Resultados Steam provisórios.')+'</small></details>'+((peers.some(p=>!publicProfile(p)?.name))?'<small class="notice">'+(profile?.profileLookup?.status==='failed'?t('Steam profile lookup failed: ','Consulta de perfis Steam falhou: ')+e(profile.profileLookup.reason||'unavailable'):t('Some public display names are unavailable. Sync your Dashboard to refresh.','Alguns nomes públicos estão indisponíveis. Sincroniza o Dashboard para atualizar.'))+'</small>':'')+'</details></section>';
 }
 
-let activityRows=[],activityLabels=new Map(),activityLoaded=false,activityBusy=false,activityMode='all',activityLimit=12,activityError=false;
+let activityRows=[],activityLabels=new Map(),activityLoaded=false,activityBusy=false,activityMode='all',activityLimit=12,activityError=false,activityMonth='',activityDay='';
 async function fetchActivity(){
  if(activityBusy||window.MidwayPrivateMode!==true)return;activityBusy=true;activityError=false;
  try{let after='',pages=0;const rows=new Map();do{const res=await fetch('/api/party-activity',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({after}),signal:AbortSignal.timeout(15000)});if(!res.ok)throw Error('activity');const x=await res.json();if(!Array.isArray(x.matches)||x.matches.length>100)throw Error('activity');for(const m of x.matches)if(/^\d{1,20}$/.test(m.matchId)&&Array.isArray(m.scores)&&m.scores.length>=2&&Number.isFinite(Date.parse(m.date)))rows.set(m.matchId,m);if(x.next!==null&&(typeof x.next!=='string'||x.next<=after))throw Error('cursor');after=x.next;if(++pages>100)throw Error('limit')}while(after);activityRows=[...rows.values()];activityLabels=new Map();for(const m of activityRows)for(const s of m.scores)if(s.label)activityLabels.set(s.account,s.label);activityLoaded=true}catch{activityError=true;activityLoaded=true}finally{activityBusy=false;draw()}
+}
+function dayKey(date){const a=new Date(date);return a.getFullYear()+'-'+String(a.getMonth()+1).padStart(2,'0')+'-'+String(a.getDate()).padStart(2,'0')}
+function calendar(days,rows){
+ const now=activityMonth?new Date(activityMonth+'-01T12:00:00'):rows.length?new Date(rows[0].date):new Date();
+ const y=now.getFullYear(),m=now.getMonth(),first=new Date(y,m,1),offset=(first.getDay()+6)%7,n=new Date(y,m+1,0).getDate();
+ const label=first.toLocaleDateString(document.documentElement.lang||'en',{month:'long',year:'numeric'});
+ let cells='';for(let i=0;i<offset;i++)cells+='<span class="party-calendar-blank"></span>';
+ for(let i=1;i<=n;i++){const key=dayKey(new Date(y,m,i,12)),v=days.get(key),selected=activityDay===key;
+  cells+='<button class="party-calendar-day '+(v?'has-runs':'')+(selected?' on':'')+'" data-activity-day="'+key+'" aria-pressed="'+selected+'" '+(!v?'disabled':'')+'><b>'+i+'</b>'+(v?'<small>'+v.runs+' · '+(v.known?pct(v.wins/v.known*100):'—')+'</small>':'')+'</button>'}
+ const labels=t('Mon,Tue,Wed,Thu,Fri,Sat,Sun','Seg,Ter,Qua,Qui,Sex,Sáb,Dom').split(',');
+ return '<div class="party-calendar-nav"><button data-activity-month="-1" aria-label="'+t('Previous month','Mês anterior')+'">‹</button><b>'+e(label)+'</b><button data-activity-month="1" aria-label="'+t('Next month','Mês seguinte')+'">›</button></div><div class="party-activity-calendar">'+labels.map(l=>'<small class="party-calendar-week">'+l+'</small>').join('')+cells+'</div>';
 }
 function activityPanel(d){
  if(window.MidwayPrivateMode!==true)return '';
@@ -122,8 +158,12 @@ function activityPanel(d){
  const wr=v=>v.known?pct(v.wins/v.known*100):'—';
  const rank=(items)=>items.length?items.map(v=>'<div class="party-activity-rank"><span>'+v.ids.map(player).join('')+'</span><b>'+v.runs+' · '+wr(v)+'</b></div>').join(''):empty(t('Not enough runs yet.','Ainda sem runs suficientes.'));
  const combinations=n=>[...groups.values()].filter(v=>v.ids.length===n&&v.known>=3).sort((a,b)=>b.wins/b.known-a.wins/a.known||b.runs-a.runs).slice(0,3);
- const cards=rows.slice(0,activityLimit).map(m=>'<article class="party-activity-match '+(m.result==='win'?'is-win':m.result==='loss'?'is-loss':'')+'"><div><b>'+e(new Date(m.date).toLocaleDateString())+'</b><small>'+e(m.result==='win'?t('Win','Vitória'):m.result==='loss'?t('Loss','Derrota'):t('Unknown','Desconhecido'))+'</small></div><div>'+m.scores.map(s=>'<span class="party-activity-person">'+(s.hero&&typeof heroes!=='undefined'&&heroes.includes(s.hero)?heroImage(s.hero):'')+player(s.account)+'</span>').join('')+'</div></article>').join('');
- return '<section class="party-panel party-activity"><div class="topline"><h3>Party Activity</h3><button id="partyActivityRefresh" '+(activityBusy?'disabled':'')+'>'+t('Refresh','Atualizar')+'</button></div><div class="party-mode-tabs" role="group" aria-label="Party activity">'+[['all',t('All runs','Todas as runs')],['with',t('With me','Comigo')],['without',t('Without me','Sem mim')]].map(([k,l])=>'<button data-activity-mode="'+k+'" aria-pressed="'+(activityMode===k)+'" class="'+(activityMode===k?'on':'')+'">'+l+'</button>').join('')+'</div><div class="party-activity-kpis">'+tile(rows.length,t('Runs','Runs'))+tile(wins,t('Wins','Vitórias'))+tile(losses,t('Losses','Derrotas'))+tile(wins+losses?pct(wins/(wins+losses)*100):'—','Win rate')+'</div><p class="muted">'+e(activityError?t('Shared archive unavailable; showing local matches only.','Arquivo partilhado indisponível; apenas partidas locais.'):t('Shared public matches observed by the portal; older runs may be missing.','Partidas públicas observadas pelo portal; podem faltar runs antigas.'))+'</p><div class="party-activity-layout"><div><h4>'+t('Activity calendar','Calendário de atividade')+'</h4><div class="party-activity-calendar">'+[...days.entries()].sort((a,b)=>b[0].localeCompare(a[0])).slice(0,31).map(([day,v])=>'<div title="'+e(day)+'"><small>'+e(day.slice(5))+'</small><b>'+v.runs+'</b><small>'+wr(v)+'</small></div>').join('')+'</div><h4>'+t('Most active','Mais ativos')+'</h4>'+rank([...players.values()].sort((a,b)=>b.runs-a.runs).slice(0,10))+'<h4>'+t('Best duos','Melhores duplas')+'</h4>'+rank(combinations(2))+'<h4>'+t('Best trios','Melhores trios')+'</h4>'+rank(combinations(3))+'</div><div><h4>'+t('Match history','Histórico de partidas')+'</h4>'+(cards||empty(t('No matches for this filter.','Sem partidas para este filtro.')))+(rows.length>activityLimit?'<button id="partyActivityMore">'+t('Show more','Mostrar mais')+'</button>':'')+'</div></div></section>';
+ const selected=activityDay?rows.filter(m=>dayKey(m.date)===activityDay):rows;
+ const cards=selected.slice(0,activityLimit).map(m=>'<article class="party-activity-match '+(m.result==='win'?'is-win':m.result==='loss'?'is-loss':'')+'"><div><b>'+e(new Date(m.date).toLocaleDateString())+'</b><small>'+e(m.result==='win'?t('Win','Vitória'):m.result==='loss'?t('Loss','Derrota'):t('Unknown','Desconhecido'))+'</small></div><div>'+m.scores.map(s=>'<span class="party-activity-person">'+(s.hero&&typeof heroes!=='undefined'&&heroes.includes(s.hero)?heroImage(s.hero):'')+player(s.account)+'</span>').join('')+'</div></article>').join('');
+ const bestDuos=combinations(2),bestTrios=combinations(3);
+ const combos=rows.length?'<div class="party-activity-combos"><div><h4>'+t('Most active','Mais ativos')+'</h4>'+rank([...players.values()].sort((a,b)=>b.runs-a.runs).slice(0,10))+'</div>'+(bestDuos.length?'<div><h4>'+t('Best duos','Melhores duplas')+'</h4>'+rank(bestDuos)+'</div>':'')+(bestTrios.length?'<div><h4>'+t('Best trios','Melhores trios')+'</h4>'+rank(bestTrios)+'</div>':'')+'</div>':'';
+ const content=rows.length?'<div class="party-activity-layout"><div><h4>'+t('Activity calendar','Calendário de atividade')+'</h4>'+calendar(days,rows)+'</div><div><div class="topline"><h4>'+t('Match history','Histórico de partidas')+'</h4>'+(activityDay?'<button id="partyActivityClear">'+t('Show all days','Todos os dias')+'</button>':'')+'</div><div class="party-activity-history">'+(cards||empty(t('No matches for this day.','Sem partidas neste dia.')))+(selected.length>activityLimit?'<button id="partyActivityMore">'+t('Show more','Mostrar mais')+'</button>':'')+'</div></div></div>'+combos:empty(activityBusy?t('Loading group activity…','A carregar atividade do grupo…'):activityMode==='without'?t('No observed group runs without you yet. Friends can sync their own history to add them.','Ainda sem runs observadas sem ti. Os amigos podem sincronizar o histórico para as adicionar.'):t('No matches for this filter yet.','Ainda sem partidas para este filtro.'));
+ return '<section class="party-panel party-activity"><div class="topline"><h3>Party Activity</h3><button id="partyActivityRefresh" '+(activityBusy?'disabled':'')+'>'+t('Refresh','Atualizar')+'</button></div><div class="party-mode-tabs" role="group" aria-label="Party activity">'+[['all',t('All runs','Todas as runs')],['with',t('With me','Comigo')],['without',t('Without me','Sem mim')]].map(([k,l])=>'<button data-activity-mode="'+k+'" aria-pressed="'+(activityMode===k)+'" class="'+(activityMode===k?'on':'')+'">'+l+'</button>').join('')+'</div><div class="party-activity-kpis">'+tile(rows.length,t('Runs','Runs'))+tile(wins,t('Wins','Vitórias'))+tile(losses,t('Losses','Derrotas'))+tile(wins+losses?pct(wins/(wins+losses)*100):'—','Win rate')+'</div>'+(activityError?'<p class="notice">'+t('Shared archive unavailable; local matches only.','Arquivo partilhado indisponível; apenas partidas locais.')+'</p>':'')+content+'</section>';
 }
 function draw(el=document.getElementById('partyHub')){
  if(!el)return;const d=partyData();
@@ -131,18 +171,22 @@ function draw(el=document.getElementById('partyHub')){
  const get=id=>el.querySelector('#'+id);
  if(get('partyActivityRefresh'))get('partyActivityRefresh').onclick=()=>void fetchActivity();
  if(get('partyActivityMore'))get('partyActivityMore').onclick=()=>{activityLimit+=12;draw(el)};
- for(const b of el.querySelectorAll('[data-activity-mode]'))b.onclick=()=>{activityMode=b.dataset.activityMode;activityLimit=12;draw(el)};
+ for(const b of el.querySelectorAll('[data-activity-mode]'))b.onclick=()=>{activityMode=b.dataset.activityMode;activityLimit=12;activityDay='';activityMonth='';draw(el)};
+ if(get('partyActivityClear'))get('partyActivityClear').onclick=()=>{activityDay='';activityLimit=12;draw(el)};
+ for(const b of el.querySelectorAll('[data-activity-day]'))b.onclick=()=>{activityDay=activityDay===b.dataset.activityDay?'':b.dataset.activityDay;activityMonth=b.dataset.activityDay.slice(0,7);activityLimit=12;draw(el)};
+ for(const b of el.querySelectorAll('[data-activity-month]'))b.onclick=()=>{const current=el.querySelector('.party-calendar-day')?.dataset.activityDay;if(!current)return;const date=new Date(current.slice(0,7)+'-01T12:00:00');date.setMonth(date.getMonth()+Number(b.dataset.activityMonth));activityMonth=dayKey(date).slice(0,7);activityDay='';activityLimit=12;draw(el)};
  if(window.MidwayPrivateMode===true&&!activityLoaded&&!activityBusy&&el.getClientRects().length)queueMicrotask(()=>{if(!activityLoaded&&!activityBusy)void fetchActivity()});
  const details=el.querySelector('.party-teammate-details');details.addEventListener('toggle',()=>{if(details.isConnected)teammatesExpanded=details.open});
  get('peerSort').onchange=ev=>{peerSort=ev.target.value;peerLimit=10;draw(el)};
  get('peerMin').onchange=ev=>{peerMin=ev.target.value;peerLimit=10;draw(el)};
  if(get('peerMore'))get('peerMore').onclick=()=>{peerLimit+=10;draw(el)};
  for(const img of el.querySelectorAll('.peer-avatar img'))img.onerror=()=>img.remove();
- get('partyRankLoad').onclick=()=>rankingScope==='party'?void fetchActivity():void loadRankings(el);
- for(const b of el.querySelectorAll('[data-ranking-scope]'))b.onclick=()=>{rankingScope=b.dataset.rankingScope==='party'?'party':'shared';draw(el)};
+ get('partyRankLoad').onclick=()=>void refreshRankings();
+ if(get('partyRecover'))get('partyRecover').onclick=()=>void recoverLeaderboard();
+ if(get('partyRecoveryStop'))get('partyRecoveryStop').onclick=()=>{recoveryStop=true;};
  for(const b of el.querySelectorAll('[data-party-mode]'))b.onclick=()=>{rankingMode=b.dataset.partyMode==='best'?'best':'average';draw(el);el.querySelector('[data-party-mode="'+rankingMode+'"]')?.focus({preventScroll:true})};
  const {key,ids,matches}=groupKey(d);
- if(rankingScope==='shared'&&!loading&&window.MidwayPrivateMode===true&&ids.length>=2&&matches.length&&attemptedKey!==key&&el.getClientRects().length){attemptedKey=key;queueMicrotask(()=>{if(el.isConnected&&groupKey(partyData()).key===key)loadRankings(el);else if(!loading&&attemptedKey===key)attemptedKey='';})}
+ if(!loading&&!recoveryBusy&&window.MidwayPrivateMode===true&&ids.length>=2&&matches.length&&attemptedKey!==key&&el.getClientRects().length){attemptedKey=key;queueMicrotask(()=>{if(el.isConnected&&groupKey(partyData()).key===key)loadRankings(el);else if(!loading&&attemptedKey===key)attemptedKey='';})}
 }
 window.midwayPartyDraw=draw;
 document.getElementById('midwayLanguage')?.addEventListener('change',()=>setTimeout(()=>{drawIdentity();draw()},0));

@@ -47,10 +47,22 @@ export class FreeMetadataEngine{
  saveState(s,id=1){this.sql.exec('INSERT INTO budget(id,payload) VALUES(?,?) ON CONFLICT(id) DO UPDATE SET payload=excluded.payload',id,JSON.stringify(s))}
  reserve(weight,paid,account,session,run,keyHash){return this.ctx.storage.transactionSync(()=>{const now=Date.now(),id=paid?2:1,r=reserveBudget(this.state(id),now,weight,paid?PAID_LIMITS:FREE_LIMITS);if(!r.allowed)return r;if(paid&&!this.access.reservePaid(account,session,run,keyHash,now))return {allowed:false,retryAt:now+HOUR,reason:'paid-protection'};if(!paid&&this.env.PRIVATE_BETA==='1'&&!this.access.active(account,session,run,now))return {allowed:false,retryAt:now+HOUR,reason:'authorization'};this.saveState(r.state,id);return r})}
  cooldown(until,paid){this.ctx.storage.transactionSync(()=>{const id=paid?2:1,s=this.state(id);this.saveState({...s,until:Math.max(Number(s.until)||0,until)},id)})}
+ archiveLegacy(matchId){
+  const row=this.sql.exec('SELECT payload FROM cache WHERE key=?','/__midway_metadata_beta/v1/match/'+matchId).toArray()[0];
+  if(!row)return null;
+  let group;try{group=JSON.parse(row.payload)}catch{return null}
+  if(group?.matchId!==matchId||!group.runs)return null;
+  this.ctx.storage.transactionSync(()=>this.cloud.observe(group));return group;
+ }
+ // Salvage old public scorecards before deleting expired cache entries. Bounded work per request.
+ migrateExpired(){
+  const rows=this.sql.exec("SELECT key,payload FROM cache WHERE expires<=? AND key LIKE '/__midway_metadata_beta/v1/match/%' ORDER BY expires LIMIT 20",Date.now()).toArray();
+  this.ctx.storage.transactionSync(()=>{for(const row of rows){let group;try{group=JSON.parse(row.payload)}catch{}if(group?.runs)this.cloud.observe(group);this.sql.exec('DELETE FROM cache WHERE key=?',row.key)}});
+ }
  cache(){
   return {delete:async key=>{this.sql.exec('DELETE FROM cache WHERE key=?',new URL(key.url).pathname);return true},match:async key=>{const row=this.sql.exec('SELECT payload FROM cache WHERE key=? AND expires>?',new URL(key.url).pathname,Date.now()).toArray()[0];return row?new Response(row.payload):undefined},
    put:async(key,response)=>{const payload=await response.text(),size=new TextEncoder().encode(payload).byteLength;if(size>CACHE_MAX)throw Error('cache-size');const ttl=Number(response.headers.get('cache-control')?.match(/max-age=(\d+)/)?.[1]);if(!Number.isInteger(ttl)||ttl<1||ttl>86400)throw Error('cache-ttl');
-    this.ctx.storage.transactionSync(()=>{const now=Date.now();if(new URL(key.url).pathname.includes('/v1/match/'))this.cloud.observe(JSON.parse(payload));this.sql.exec('DELETE FROM cache WHERE expires<=?',now);this.sql.exec('INSERT INTO cache(key,expires,payload) VALUES(?,?,?) ON CONFLICT(key) DO UPDATE SET expires=excluded.expires,payload=excluded.payload',new URL(key.url).pathname,now+ttl*1000,payload);const excess=this.sql.exec('SELECT COUNT(*) AS n FROM cache').one().n-CACHE_ROWS;if(excess>0)this.sql.exec('DELETE FROM cache WHERE key IN (SELECT key FROM cache ORDER BY expires ASC LIMIT ?)',excess)})}
+    this.migrateExpired();this.ctx.storage.transactionSync(()=>{const now=Date.now();if(new URL(key.url).pathname.includes('/v1/match/'))this.cloud.observe(JSON.parse(payload));this.sql.exec("DELETE FROM cache WHERE expires<=? AND key NOT LIKE '/__midway_metadata_beta/v1/match/%'",now);this.sql.exec('INSERT INTO cache(key,expires,payload) VALUES(?,?,?) ON CONFLICT(key) DO UPDATE SET expires=excluded.expires,payload=excluded.payload',new URL(key.url).pathname,now+ttl*1000,payload);const excess=this.sql.exec('SELECT COUNT(*) AS n FROM cache').one().n-CACHE_ROWS;if(excess>0){const victims=this.sql.exec('SELECT key,payload FROM cache ORDER BY expires ASC LIMIT ?',excess).toArray();for(const v of victims){if(v.key.includes('/v1/match/')){let group;try{group=JSON.parse(v.payload)}catch{}if(group?.runs)this.cloud.observe(group)}this.sql.exec('DELETE FROM cache WHERE key=?',v.key)}}})}
   };
  }
  async fetch(request){
@@ -66,7 +78,7 @@ export class FreeMetadataEngine{
     if(op==='grant'){const grant=await a.grant(data.token,data.run,data.account);return send({...grant,metadataMode:a.paidReady(await a.keyHash())?'paid':'free'})}
     if(op==='admin'){const d=await a.admin(data.token,data.action,data.data);return send({...d,freePausedUntil:Number(this.state(1).until)||0,paidPausedUntil:Number(this.state(2).until)||0})}
     if(op==='observe-steam'){const member=await a.info(data.token);if(!member)return new Response(null,{status:403});return send(this.cloud.observeSteam(member.account,data.runs));}
-    if(['cloud-save','cloud-restore','party-activity'].includes(op)){const member=await a.info(data.token);if(!member)return new Response(null,{status:403});if(op==='cloud-save')return send(this.cloud.save(member.account,data.runs));if(op==='cloud-restore')return send(this.cloud.restore(member.account,data.after));return send(this.cloud.activity(data.after));}
+    if(['cloud-save','cloud-restore','party-activity'].includes(op)){const member=await a.info(data.token);if(!member)return new Response(null,{status:403});if(op==='cloud-save')return send(this.cloud.save(member.account,data.runs));if(op==='cloud-restore')return send(this.cloud.restore(member.account,data.after));this.migrateExpired();return send(this.cloud.activity(data.after));}
     if(op==='party-compare'){
      const member=await a.info(data.token);
      if(!member)return new Response(null,{status:403});
@@ -74,13 +86,11 @@ export class FreeMetadataEngine{
      const metrics=['damage','healing','bossDamage','damageTaken','kills','deaths','goldEarned'];
      const result=[];
      for(const matchId of data.matches){
-      const row=this.sql.exec('SELECT payload FROM cache WHERE key=? AND expires>?','/__midway_metadata_beta/v1/match/'+matchId,Date.now()).toArray()[0];
-      if(!row){const archived=this.cloud.archived(matchId).filter(s=>s.decoded!==false);if(!archived.some(s=>s.account===member.account))continue;const scores=archived.filter(s=>data.players.includes(s.account)).map(({account,hero,stats})=>({account,hero,stats}));if(data.group===true?scores.length>=2:scores.length===data.players.length)result.push({matchId,scores});continue;}
-      let group;try{group=JSON.parse(row.payload)}catch{continue}
+      const group=this.archiveLegacy(matchId);
+      if(!group){const archived=this.cloud.archived(matchId).filter(s=>s.decoded===true);if(!archived.some(s=>s.account===member.account))continue;const scores=archived.filter(s=>data.players.includes(s.account)).map(({account,hero,stats})=>({account,hero,stats}));if(data.group===true?scores.length>=2:scores.length===data.players.length)result.push({matchId,scores});continue;}
       const valid=id=>Object.hasOwn(group?.runs||{},id)&&group.runs[id]?.matchId===matchId&&group.runs[id]?.source==='midway-public-metadata'&&group.runs[id]?.metadataIntegrity==='provisional';
       // Requester must have their own decoded scorecard in this same public match.
       if(group?.matchId!==matchId||!valid(member.account))continue;
-      this.ctx.storage.transactionSync(()=>this.cloud.observe(group));
       const selected=data.players.filter(valid);
       if(data.group===true?selected.length<2:selected.length!==data.players.length)continue;
       const scores=selected.map(id=>{const r=group.runs[id],stats={};for(const k of metrics){const v=r.stats?.[k];if(Number.isFinite(v)&&v>=0)stats[k]=v}return {account:id,hero:typeof r.hero==='string'?r.hero.slice(0,100):'',stats}});
@@ -111,6 +121,7 @@ export class FreeMetadataEngine{
   const keyHash=await this.access.keyHash(),paid=this.access.paidReady(keyHash)&&this.access.active(account,session,run);
   if(requirePaid&&!paid)return send({status:'paid-disabled'});
   if(!validMetadataId(matchId)||typeof account!=='string'||!/^[1-9]\d{0,9}$/.test(account)||Number(account)>=4294967295)return send({status:'metadata-unavailable',reason:'invalid-request'});
+  if(data.recovery===true){if(this.env.PRIVATE_BETA!=='1')return send({status:'metadata-unavailable',reason:'not-authorized'});this.archiveLegacy(matchId);const scores=this.cloud.archived(matchId).filter(s=>s.decoded===true);if(scores.some(s=>s.account===account)&&scores.length>=2)return send({status:'archived',cached:true,paidRequests:0});}
   if(this.inflight.has(matchId))return send({status:'locator-pending'});
   if(data.turbo===true&&this.inflight.size>=3)return send({status:'metadata-busy'});
   this.inflight.add(matchId);
@@ -140,7 +151,7 @@ export class FreeMetadataEngine{
     if(response.body)try{await response.body.cancel()}catch{}
     return send({status:response.ok?'auth-probe-accepted':'metadata-unavailable',reason:response.ok?undefined:'opendota-upstream-http-'+response.status,providerDiagnostic:providerDiagnostic||undefined,metadataMode:'paid',paidRequests});
    }
-   const result=await getMetadata({account,matchId,base:'https://metadata.internal',cache:this.cache(),sharedCache:true,fetchImpl:upstreamFetch});
+   const result=await getMetadata({account,matchId,base:'https://metadata.internal',cache:this.cache(),sharedCache:true,observeGroup:group=>this.ctx.storage.transactionSync(()=>this.cloud.observe(group)),fetchImpl:upstreamFetch});
    if(result.cached)this.access.saved();return send({...result,metadataMode:paid?'paid':'free',paidRequests});
   }catch(e){
    if(['free-budget-paused','upstream-rate-limit'].includes(e?.message))return send({...pause(retryAt||Date.now()+HOUR),reason:pauseReason||'provider-rate-limit',retryScope:retryScope||undefined,metadataMode:paid?'paid':'free',paidRequests});
@@ -152,6 +163,6 @@ export class FreeMetadataEngine{
 }
 export async function freeMetadataProvider(env,args){
  const stub=env.FREE_METADATA.get(env.FREE_METADATA.idFromName('free-metadata-v1'));
- const r=await stub.fetch('https://metadata.internal/score',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({account:args.account,matchId:args.matchId,session:args.session,run:args.run,requirePaid:args.requirePaid===true,turbo:args.turbo===true})});
+ const r=await stub.fetch('https://metadata.internal/score',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({account:args.account,matchId:args.matchId,session:args.session,run:args.run,requirePaid:args.requirePaid===true,turbo:args.turbo===true,recovery:args.recovery===true})});
  if(!r.ok)throw Error('free-storage-unavailable');return r.json();
 }
