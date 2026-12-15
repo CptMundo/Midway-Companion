@@ -97,7 +97,7 @@ try{
  const {AutoSync,autoWindow,nextAuto}=await import('../backend/auto-sync.mjs');
  for(const [stamp,allowed] of [['2026-12-15T02:00:00Z',true],['2026-12-15T03:00:00Z',false],['2026-12-15T09:00:00Z',false],['2026-12-15T10:00:00Z',true],['2026-07-15T01:00:00Z',true],['2026-07-15T02:00:00Z',false],['2026-07-15T09:00:00Z',true]])assert.equal(autoWindow(Date.parse(stamp)),allowed,stamp);
  assert.equal(nextAuto(Date.parse('2026-12-15T02:00:00Z')),Date.parse('2026-12-15T10:00:00Z'));
- const db3=new DatabaseSync(':memory:'),sql3={exec(q,...p){const st=db3.prepare(q);if(/^\\s*SELECT/i.test(q)){const rows=st.all(...p);return {toArray:()=>rows,one:()=>rows[0]}}st.run(...p);return {toArray:()=>[]}}};
+ const db3=new DatabaseSync(':memory:'),sql3={exec(q,...p){const st=db3.prepare(q);if(/^\s*SELECT/i.test(q)){const rows=st.all(...p);return {toArray:()=>rows,one:()=>rows[0]}}st.run(...p);return {toArray:()=>[]}}};
  const ctx3={storage:{sql:sql3,transactionSync(fn){db3.exec('BEGIN IMMEDIATE');try{const v=fn();db3.exec('COMMIT');return v}catch(e){db3.exec('ROLLBACK');throw e}}}};
  const env={PRIVATE_BETA:'1',PRIVATE_ADMIN_ID:'123',STEAM_API_KEY:'a'.repeat(32)},engine=new FreeMetadataEngine(ctx3,env),a=engine.access,auto=engine.auto;
  const now=Date.parse('2026-12-15T10:00:00Z'),clock=()=>now;let calls=0;
