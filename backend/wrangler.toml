@@ -41,3 +41,7 @@ class_name = "FreeMetadataEngine"
 [[migrations]]
 tag = "free-metadata-v1"
 new_sqlite_classes = ["FreeMetadataEngine"]
+
+# UTC trigger; engine checks 11:00–03:00 Europe/Zurich including DST.
+[triggers]
+crons = ["0 * * * *"]

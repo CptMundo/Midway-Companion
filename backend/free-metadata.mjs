@@ -3,6 +3,7 @@
 import {getMetadata,validMetadataId} from './metadata.mjs';
 import {PrivateAccess,validToken,randomToken,validAccount} from './private-auth.mjs';
 import {CloudHistory} from './cloud-history.mjs';
+import {AutoSync} from './auto-sync.mjs';
 const MINUTE=60000,HOUR=3600000,DAY=86400000;
 export const FREE_LIMITS=Object.freeze({minute:20,day:1000,month:15000});
 export const PAID_LIMITS=Object.freeze({minute:330,day:1500,month:45000});
@@ -38,7 +39,7 @@ export async function classifyOpenDota400(response){
 }
 export class FreeMetadataEngine{
  constructor(ctx,env={}){
-  this.ctx=ctx;this.env=env;this.sql=ctx.storage.sql;this.inflight=new Set();this.access=new PrivateAccess(ctx,env);this.cloud=new CloudHistory(ctx,this.access);
+  this.ctx=ctx;this.env=env;this.sql=ctx.storage.sql;this.inflight=new Set();this.access=new PrivateAccess(ctx,env);this.cloud=new CloudHistory(ctx,this.access);this.auto=new AutoSync(ctx,env,this.access,this.cloud);
   this.sql.exec('CREATE TABLE IF NOT EXISTS budget (id INTEGER PRIMARY KEY, payload TEXT NOT NULL)');
   this.sql.exec('CREATE TABLE IF NOT EXISTS cache (key TEXT PRIMARY KEY, expires INTEGER NOT NULL, payload TEXT NOT NULL)');
   this.sql.exec('CREATE INDEX IF NOT EXISTS cache_expiry ON cache(expires)');
@@ -68,6 +69,8 @@ export class FreeMetadataEngine{
  async fetch(request){
   const send=x=>new Response(JSON.stringify(x),{headers:{'Content-Type':'application/json','Cache-Control':'no-store'}});
   const path=new URL(request.url).pathname,data=await request.json();
+  // Internal Durable Object binding only; public Worker never forwards this route.
+  if(path==='/internal/auto-tick'){if(request.method!=='POST')return new Response(null,{status:405});return send(await this.auto.run(data.scheduledAt))}
   if(path.startsWith('/private/')){
    if(this.env.PRIVATE_BETA!=='1')return new Response(null,{status:403});
    try{const op=path.slice(9),a=this.access;
@@ -76,9 +79,10 @@ export class FreeMetadataEngine{
     if(op==='info'){const member=await a.info(data.token);return send({member:member?{...member,metadataMode:a.paidReady(await a.keyHash())?'paid':'free'}:null})}
     if(op==='logout'){await a.logout(data.token);return send({ok:true})}
     if(op==='grant'){const grant=await a.grant(data.token,data.run,data.account);return send({...grant,metadataMode:a.paidReady(await a.keyHash())?'paid':'free'})}
-    if(op==='admin'){const d=await a.admin(data.token,data.action,data.data);return send({...d,freePausedUntil:Number(this.state(1).until)||0,paidPausedUntil:Number(this.state(2).until)||0})}
+    if(op==='admin'){const action=data.action;const d=await a.admin(data.token,action==='auto-settings'?'view':action,data.data);if(action==='auto-settings')this.auto.setEnabled(data.data?.enabled===true);if(action==='remove')this.auto.remove(data.data.account);return send({...d,auto:this.auto.admin(),freePausedUntil:Number(this.state(1).until)||0,paidPausedUntil:Number(this.state(2).until)||0})}
+    if(op==='auto-preference'||op==='auto-delta'){const member=await a.info(data.token);if(!member)return new Response(null,{status:403});if(op==='auto-preference'){this.auto.setPlayer(member.account,data.enabled);return send(this.auto.status(member.account))}return send({...this.cloud.delta(member.account,data.after),auto:this.auto.status(member.account)});}
     if(op==='observe-steam'){const member=await a.info(data.token);if(!member)return new Response(null,{status:403});return send(this.cloud.observeSteam(member.account,data.runs));}
-    if(['cloud-save','cloud-restore','party-activity'].includes(op)){const member=await a.info(data.token);if(!member)return new Response(null,{status:403});if(op==='cloud-save')return send(this.cloud.save(member.account,data.runs));if(op==='cloud-restore')return send(this.cloud.restore(member.account,data.after));this.migrateExpired();return send(this.cloud.activity(data.after));}
+    if(['cloud-save','cloud-restore','party-activity'].includes(op)){const member=await a.info(data.token);if(!member)return new Response(null,{status:403});if(op==='cloud-save')return send(this.cloud.save(member.account,data.runs));if(op==='cloud-restore')return send({...this.cloud.restore(member.account,data.after),auto:this.auto.status(member.account)});this.migrateExpired();return send(this.cloud.activity(data.after));}
     if(op==='party-compare'){
      const member=await a.info(data.token);
      if(!member)return new Response(null,{status:403});
