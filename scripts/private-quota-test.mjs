@@ -83,7 +83,10 @@ try{
  const steam={...r,matchId:'778',source:'steam-sequence',classification:'event-19-lobby-12-four-player',teammates:[{id:'200',hero:'Lina'},{id:'999',hero:'Axe'}]};
  await call('observe-steam',token,{runs:[steam]});assert.equal(engine.cloud.archived('778').length,2);assert.ok(engine.cloud.archived('778').every(s=>s.decoded===false));
  engine.cloud.observe({matchId:'777',runs:{'123':r,'200':{...r,hero:'Lina'},'999':r}});
- const group=await (await call('party-activity',friend,{after:''})).json();assert.equal(group.matches.length,2);assert.equal(group.matches[0].scores.length,2);
+ const legacy={...r,matchId:'779'};sql2.exec('INSERT INTO cache VALUES(?,?,?)','/__midway_metadata_beta/v1/match/779',Date.now()-1000,JSON.stringify({matchId:'779',runs:{'123':legacy,'200':{...legacy,hero:'Lina'}}}));
+ const oldCompare=await (await call('party-compare',token,{players:['123','200'],matches:['779'],group:true})).json();assert.equal(oldCompare.matches.length,1);assert.equal(engine.cloud.archived('779').length,2);
+ const grant=await a.grant(token,'a'.repeat(64),'123');assert.equal(grant.ok,true);const recover=await engine.fetch(new Request('https://metadata.internal/score',{method:'POST',body:JSON.stringify({account:'123',matchId:'779',session:grant.session,run:'a'.repeat(64),recovery:true})}));const skip=await recover.json();assert.equal(skip.status,'archived');assert.equal(skip.paidRequests,0);
+ const group=await (await call('party-activity',friend,{after:''})).json();assert.equal(group.matches.length,3);assert.equal(group.matches[0].scores.length,2);
  assert.equal((await call('cloud-restore','0'.repeat(64),{after:''})).status,403);
  await a.admin(token,'remove',{account:'200'});assert.equal((await (await call('party-activity',token,{after:''})).json()).matches.length,0);
  db2.close();

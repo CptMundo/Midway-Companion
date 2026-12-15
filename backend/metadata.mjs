@@ -39,11 +39,11 @@ const cacheRequest=(base,path)=>new Request(new URL('/__midway_metadata_beta/v1/
 async function cached(cache,key){try{const r=await cache?.match(key);return r?await r.json():null}catch{return null}}
 async function put(cache,key,value,ttl){try{await cache?.put(key,new Response(JSON.stringify(value),{headers:{'Content-Type':'application/json','Cache-Control':'public, max-age='+ttl}}));return !!cache}catch{return false}}
 async function jsonFetch(url,opts,fetchImpl,signal,diagnostic){const r=await fetchImpl(url,{...opts,redirect:'manual',signal});if(!r.ok){if(r.status===429)fail('upstream-rate-limit');fail('upstream-http-'+r.status)}try{return JSON.parse((await readResponse(r,signal)).toString())}catch(e){try{diagnostic?.('json-body',e)}catch{}throw e}}
-export async function getMetadata({account,matchId,base,cache=globalThis.caches?.default,fetchImpl=(url,options)=>globalThis.fetch(url,options),parse=globalThis.MidwayReplay.parsePublicMetadata,diagnostic,sharedCache=false}){
+export async function getMetadata({account,matchId,base,cache=globalThis.caches?.default,fetchImpl=(url,options)=>globalThis.fetch(url,options),parse=globalThis.MidwayReplay.parsePublicMetadata,diagnostic,sharedCache=false,observeGroup}){
  if(!validMetadataId(matchId)||!/^[1-9]\d{0,9}$/.test(account)||!publicId(Number(account)))fail('invalid-request');
  const key=cacheRequest(base,'score/'+matchId+'/'+account),queued=cacheRequest(base,'request/'+matchId);
  const matchKey=cacheRequest(base,'match/'+matchId);
- if(sharedCache){const group=await cached(cache,matchKey);if(group?.matchId===matchId&&group.runs&&typeof group.runs==='object'){const run=group.runs[account];return run?.matchId===matchId&&run.source==='midway-public-metadata'?{status:'decoded',run,cached:true}:{status:'public-account-unavailable'};}}
+ if(sharedCache){const group=await cached(cache,matchKey);if(group?.matchId===matchId&&group.runs&&typeof group.runs==='object'){const run=group.runs[account];if(run?.matchId===matchId&&observeGroup)await observeGroup(group);return run?.matchId===matchId&&run.source==='midway-public-metadata'?{status:'decoded',run,cached:true}:{status:'public-account-unavailable'};}}
  const hit=sharedCache?null:await cached(cache,key);
  if(hit?.status==='decoded'&&hit.run?.matchId===matchId&&hit.run.source==='midway-public-metadata')return {...hit,cached:true};
  const signal=AbortSignal.timeout(24000);
@@ -71,7 +71,7 @@ export async function getMetadata({account,matchId,base,cache=globalThis.caches?
  if(sharedCache){
   const runs=Object.create(null);runs[account]=run;
   for(const peer of match.players){const id=String(peer.account_id);if(id===account||!publicId(peer.account_id)||match.players.filter(p=>p.account_id===peer.account_id).length!==1)continue;try{runs[id]=makeRun(id)}catch{/* Never synthesize a missing/invalid scorecard. */}}
-  await put(cache,matchKey,{matchId,runs},86400);
+  const group={matchId,runs};if(observeGroup)await observeGroup(group);await put(cache,matchKey,group,86400);
  }else await put(cache,key,out,3600);
  return out;
 }
