@@ -71,6 +71,19 @@ export async function privateRoute(request,env,profileProvider){
     return json({account:member.account,name:p?.name??null,avatar:p?.avatar??null});
    }catch{return json({error:'Profile unavailable'},502)}
   }
+  if(['/api/cloud-save','/api/cloud-restore','/api/party-activity'].includes(path)){
+   if(request.method!=='POST'||!request.headers.get('Content-Type')?.startsWith('application/json'))return json({error:'Use JSON POST'},405);
+   const ip=request.headers.get('CF-Connecting-IP'),limiter=env.PAID_METADATA_LIMITER||env.METADATA_LIMITER;
+   if(!ip||!limiter)return json({error:'Storage protection unavailable'},503);
+   const checks=await Promise.all([limiter.limit({key:'cloud-ip:'+ip}),limiter.limit({key:'cloud-account:'+member.account})]);
+   if(checks.some(x=>!x.success))return json({error:'Storage rate limit'},429);
+   const reader=request.body?.getReader();if(!reader)return json({error:'Invalid request'},400);
+   let bytes=0,raw='';const decoder=new TextDecoder();
+   try{for(;;){const {done,value}=await reader.read();if(done)break;bytes+=value.byteLength;if(bytes>1048576)return json({error:'Backup batch too large'},413);raw+=decoder.decode(value,{stream:true})}raw+=decoder.decode()}finally{try{await reader.cancel()}catch{}reader.releaseLock()}
+   let data;try{data=JSON.parse(raw)}catch{return json({error:'Invalid request'},400)}
+   if(!data||typeof data!=='object'||Array.isArray(data)||Object.hasOwn(data,'account')||Object.hasOwn(data,'token'))return json({error:'Invalid request'},400);
+   return json(await privateRPC(env,path.slice(5),{token,...(path==='/api/cloud-save'?{runs:data.runs}:{after:data.after??''})}));
+  }
   if(path==='/api/party-compare'){
    if(request.method!=='POST')return json({error:'Method not allowed'},405);
    if(!request.headers.get('Content-Type')?.startsWith('application/json'))return json({error:'Invalid request'},400);
