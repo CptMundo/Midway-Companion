@@ -580,3 +580,67 @@ header .steam-identity .peer-avatar{width:36px;height:36px;flex:0 0 36px;font-si
 /* Compact shared activity calendar, independent from individual performance rankings. */
 .party-recovery{padding:12px;margin:12px 0;border:1px solid #574769;border-radius:10px;background:#211c2e;display:grid;gap:8px}.party-recovery progress{width:100%;accent-color:#9275d9}.party-calendar-nav{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}.party-calendar-nav button{padding:5px 12px}.party-activity-calendar .party-calendar-day{min-height:48px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:3px;border:1px solid #443b55;border-radius:7px;background:#1d1a27}.party-calendar-day:disabled{opacity:.45}.party-calendar-day.has-runs{background:#302641;border-color:#6d569a;cursor:pointer}.party-calendar-day.on{outline:2px solid #c6afff}.party-calendar-day small{font-size:10px;white-space:nowrap}.party-calendar-week{text-align:center;color:#bcb3d0}.party-activity-history{max-height:430px;overflow:auto}.party-activity-combos{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;margin-top:14px}.party-activity-combos>div{border:1px solid #443b55;border-radius:9px;padding:8px}.party-activity .party-empty{padding:14px 8px;margin:4px 0}.party-activity-match>div+div{gap:10px}.party-activity-person{white-space:normal}
 @media(max-width:700px){.party-calendar-day small{font-size:9px}.party-activity-history{max-height:none}}
+
+/* Party Activity: match the compact Dashboard and Friends Scoreboard visual hierarchy. */
+#partyHub .party-activity{padding:18px}
+.party-activity-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.party-activity-heading h3{margin:0;font-size:17px}
+.party-activity-heading p{margin:4px 0 0;color:var(--muted);font-size:12px}
+#partyHub .party-activity .party-mode-tabs{margin:12px 0 10px}
+.party-activity-kpis{gap:8px;margin:0 0 16px}
+.party-activity-kpi{display:grid;gap:3px;justify-items:center;background:#201d2c;border:1px solid #41374f;border-radius:10px;padding:9px 5px;min-width:0}
+.party-activity-kpi small{color:var(--muted);font-size:11px}
+.party-activity-kpi b{color:#f3ddbd;font-size:clamp(21px,2.1vw,27px);font-variant-numeric:tabular-nums;line-height:1.2}
+.party-activity-kpi.wins b{color:var(--green)}.party-activity-kpi.losses b{color:#e5a0aa}
+.party-activity-layout{grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);gap:12px;align-items:start}
+.party-activity-layout>div{min-width:0;border:1px solid var(--line);border-radius:11px;padding:12px;background:#171724}
+.party-activity h4{margin:0 0 10px;text-align:left;font-size:13px;color:var(--text)}
+.party-activity-calendar-panel h4{text-align:center}
+.party-calendar-nav{margin:0 0 10px;gap:4px}.party-calendar-nav b{font-size:13px;text-align:center}
+.party-calendar-nav button{padding:4px 10px;line-height:1.2}
+.party-activity-calendar{gap:4px}
+.party-activity-calendar .party-calendar-day{min-height:47px;gap:2px;padding:4px 2px;border-color:#393347;background:#1c1a27;font-variant-numeric:tabular-nums}
+.party-calendar-day b{font-size:13px}.party-calendar-day small{font-size:10px;line-height:1.1}.party-calendar-day small span{font-weight:400}
+.party-calendar-day:disabled{opacity:.48}.party-calendar-day.has-runs{background:#2c253b;border-color:#655181}
+.party-calendar-day.on{outline:2px solid var(--purple);outline-offset:-2px;background:#45355c}
+.party-day-track{display:block;width:75%;height:3px;background:#75434d;border-radius:4px;overflow:hidden}
+.party-day-track i{display:block;height:100%;background:var(--green)}
+.party-calendar-legend{display:flex;justify-content:center;gap:13px;flex-wrap:wrap;margin-top:10px;font-size:10px;color:var(--muted)}
+.party-calendar-legend span{display:inline-flex;align-items:center;gap:5px}.party-calendar-legend i{display:inline-block;width:11px;height:7px;border-radius:2px;background:#574372}
+.party-calendar-legend span+span i{background:var(--green)}
+.party-calendar-hint{margin:6px 0 0;color:var(--muted);text-align:center;font-size:11px}
+.party-history-heading{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:9px}
+.party-history-heading h4{margin:0 0 3px}.party-history-heading small{font-size:11px;color:var(--muted)}
+.party-history-heading button,#partyActivityMore,#partyActiveMore{font-size:11px;padding:6px 10px}
+.party-activity-history{display:flex;flex-direction:column;gap:6px;max-height:390px;overflow:auto;overscroll-behavior:contain;padding-right:3px;scrollbar-width:thin}
+.party-activity-match{margin:0;padding:7px 9px;border-radius:8px;flex:0 0 auto;background:#201d2b;border:1px solid #383144;border-left:3px solid #676073}
+.party-activity-match.is-win{background:#1d2928;border-color:#30443b;border-left-color:#65b589}
+.party-activity-match.is-loss{background:#2b222c;border-color:#49343e;border-left-color:#c57b80}
+.party-activity-match .party-match-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.party-match-head time{display:flex;align-items:baseline;gap:7px;font-size:12px}.party-match-head time small{color:var(--muted);font-size:10px}
+.party-match-result{font-size:11px;font-weight:700;color:var(--muted)}
+.is-win .party-match-result{color:var(--green)}.is-loss .party-match-result{color:#e5a0aa}
+.party-activity-match .party-match-team{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 10px;margin-top:6px}
+.party-match-player,.party-activity-person{display:flex;align-items:center;gap:5px;min-width:0}
+.party-activity-person b{font-size:11px;line-height:1.25;overflow-wrap:anywhere;font-weight:600}
+.party-activity-person .peer-avatar{width:22px;height:22px;flex-basis:22px;font-size:9px}
+.party-match-hero{display:inline-flex;flex:0 0 27px;align-items:center}
+.party-match-hero img{width:27px;height:18px;object-fit:cover;border-radius:3px}
+#partyActivityMore{display:block;margin:8px auto 0}
+.party-highlights{margin-top:16px}.party-highlights>h4{margin:0 0 8px}
+.party-activity-combos{grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:0;align-items:start}
+.party-highlight{min-width:0;border:1px solid var(--line);background:#171724;border-radius:10px;padding:10px}
+.party-highlight h5{margin:0 0 9px;text-align:center;font-size:13px}
+.party-highlight-head{display:grid;grid-template-columns:minmax(0,1fr) 33px 49px;gap:7px;color:var(--muted);font-size:10px;padding:0 0 6px 19px}
+.party-highlight-head span:not(:first-child){text-align:right}
+.party-activity-rank{display:grid;grid-template-columns:12px minmax(0,1fr) auto;align-items:center;gap:7px;padding:7px 0;margin:0;border:0;border-top:1px solid #343047;border-radius:0;background:transparent}
+.party-highlight-position{color:var(--muted);font-size:10px;text-align:center}
+.party-highlight-players{display:grid;gap:4px;min-width:0}
+.party-highlight-metrics{display:grid;grid-template-columns:33px 49px;gap:7px;align-items:center;text-align:right;font-size:12px;font-variant-numeric:tabular-nums}
+.party-highlight-metrics b{white-space:nowrap}.party-highlight-metrics b:last-child{color:var(--gold)}
+#partyActiveMore{display:block;margin:6px auto 0}
+#partyHub .party-activity button:focus-visible{outline:2px solid var(--purple);outline-offset:2px}
+@media(min-width:1000px){.party-activity-layout{align-items:stretch}.party-activity-history-panel{display:flex;flex-direction:column}.party-activity-history-panel .party-activity-history{contain:size;flex:1 1 0;min-height:0;max-height:none}}
+@media(max-width:1000px){.party-activity-combos{grid-template-columns:repeat(auto-fit,minmax(225px,1fr))}.party-activity-layout{grid-template-columns:1fr 1.2fr}}
+@media(max-width:760px){#partyHub .party-activity{padding:12px}.party-activity-layout{grid-template-columns:minmax(0,1fr)}.party-activity-history{max-height:390px}.party-activity-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.party-activity-combos{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:420px){.party-activity-layout>div{padding:9px}.party-calendar-day small span{display:none}.party-activity-calendar .party-calendar-day{min-height:40px}.party-activity-match .party-match-team{gap:5px}.party-match-player{gap:3px}.party-match-hero{flex-basis:22px}.party-match-hero img{width:22px;height:15px}.party-activity-person .peer-avatar{width:18px;height:18px;flex-basis:18px}.party-activity-person b{font-size:10px}.party-activity-heading p{font-size:11px}}
