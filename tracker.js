@@ -44,7 +44,7 @@ async function cloudSync(){
  }catch{cloudStatus='error';cloudDirty=true}finally{cloudBusy=false;cloudPaint();if(cloudDirty){if(cloudTimer!==null)clearTimeout(cloudTimer);cloudTimer=setTimeout(()=>{cloudTimer=null;if(!document.hidden)void cloudSync()},65000)}}
 }
 
-function autoStatusText(){if(!autoState)return t('Checking Auto Sync…','A verificar Auto Sync…');if(!autoState.optedIn)return t('Auto Sync off','Auto Sync desligado');if(!autoState.enabled)return t('Waiting for admin activation','À espera da ativação pelo administrador');return t('Hourly Steam sync · 11:00–03:00 (Swiss time)','Sync Steam de hora a hora · 11h–03h (hora suíça)')+(autoState.lastAt?' · '+t('Last check: ','Última consulta: ')+new Date(autoState.lastAt).toLocaleString():'')}
+function autoStatusText(){if(!autoState)return t('Checking Auto Sync…','A verificar Auto Sync…');if(!autoState.optedIn)return t('Auto Sync off','Auto Sync desligado');if(!autoState.enabled)return t('Waiting for admin activation','À espera da ativação pelo administrador');return t('Hourly Steam sync · 11:00–03:00 (Swiss time)','Sync Steam de hora a hora · 11h–03h (hora suíça)')+(autoState.source==='admin-on'?' · '+t('Enabled by admin with permission; you can turn it off.','Ativado pelo administrador com autorização; podes desligar.'):'')+(autoState.lastAt?' · '+t('Last check: ','Última consulta: ')+new Date(autoState.lastAt).toLocaleString():'')}
 async function refreshAutoCloud(){
  if(!privateMode||!cloudReady||autoReading||document.hidden||busy||autoDetail)return;
  autoReading=true;autoLastRead=Date.now();

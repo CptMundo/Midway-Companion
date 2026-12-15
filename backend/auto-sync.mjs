@@ -12,20 +12,34 @@ export class AutoSync{
  this.sql.exec('CREATE TABLE IF NOT EXISTS auto_settings (id INTEGER PRIMARY KEY, enabled INTEGER NOT NULL)');
  this.sql.exec('CREATE TABLE IF NOT EXISTS auto_players (account TEXT PRIMARY KEY, enabled INTEGER NOT NULL, last_at INTEGER NOT NULL, status TEXT NOT NULL)');
  this.sql.exec('CREATE TABLE IF NOT EXISTS auto_ticks (slot INTEGER PRIMARY KEY, checks INTEGER NOT NULL, matches INTEGER NOT NULL, calls INTEGER NOT NULL, reused INTEGER NOT NULL, errors INTEGER NOT NULL, status TEXT NOT NULL)');
+ this.sql.exec('CREATE TABLE IF NOT EXISTS auto_preference_source (account TEXT PRIMARY KEY, source TEXT NOT NULL)');
+ this.sql.exec('CREATE TABLE IF NOT EXISTS auto_tick_timing (slot INTEGER PRIMARY KEY, started INTEGER NOT NULL, ended INTEGER)');
  this.sql.exec('CREATE TABLE IF NOT EXISTS auto_seen (account TEXT NOT NULL, match_id TEXT NOT NULL, sequence TEXT, detailed INTEGER NOT NULL, attempts INTEGER NOT NULL, PRIMARY KEY(account,match_id))');
  }
  enabled(){return this.sql.exec('SELECT enabled FROM auto_settings WHERE id=1').toArray()[0]?.enabled===1}
  setEnabled(v){this.sql.exec('INSERT INTO auto_settings VALUES(1,?) ON CONFLICT(id) DO UPDATE SET enabled=excluded.enabled',v?1:0)}
- setPlayer(account,v){if(!this.access.member(account)||typeof v!=='boolean')throw Error('invalid-auto-player');this.sql.exec("INSERT INTO auto_players VALUES(?,?,0,'never') ON CONFLICT(account) DO UPDATE SET enabled=excluded.enabled",account,v?1:0)}
- remove(account){this.sql.exec('DELETE FROM auto_players WHERE account=?',account);this.sql.exec('DELETE FROM auto_seen WHERE account=?',account)}
- status(account,now=Date.now()){const p=this.sql.exec('SELECT enabled,last_at,status FROM auto_players WHERE account=?',account).toArray()[0];return {enabled:this.enabled(),optedIn:p?.enabled===1,lastAt:p?.last_at||0,status:p?.status||'never',nextAt:nextAuto(now),activeWindow:autoWindow(now)}}
- admin(now=Date.now()){const players=this.sql.exec('SELECT account,enabled,last_at,status FROM auto_players').toArray().filter(p=>this.access.member(p.account));const day=Math.floor(now/DAY)*24;
+ preferenceSource(account){return this.sql.exec('SELECT source FROM auto_preference_source WHERE account=?',account).toArray()[0]?.source||''}
+ setPlayer(account,v,source='player',confirmed=false){
+ if(!this.access.member(account)||typeof v!=='boolean'||!['admin','player'].includes(source))throw Error('invalid-auto-player');
+ this.ctx.storage.transactionSync(()=>{const p=this.sql.exec('SELECT enabled FROM auto_players WHERE account=?',account).toArray()[0],old=this.preferenceSource(account);
+ if(source==='admin'&&v&&(!confirmed||old==='player-off'||p?.enabled===0&&!old))throw Error('player-consent-required');
+ const next=source==='player'?(v?'player-on':'player-off'):old==='player-off'||p?.enabled===0&&!old?'player-off':v?'admin-on':'admin-off';
+ this.sql.exec("INSERT INTO auto_players VALUES(?,?,0,'never') ON CONFLICT(account) DO UPDATE SET enabled=excluded.enabled",account,v?1:0);
+ this.sql.exec('INSERT INTO auto_preference_source VALUES(?,?) ON CONFLICT(account) DO UPDATE SET source=excluded.source',account,next);
+ });
+ }
+ remove(account){this.sql.exec('DELETE FROM auto_preference_source WHERE account=?',account);this.sql.exec('DELETE FROM auto_players WHERE account=?',account);this.sql.exec('DELETE FROM auto_seen WHERE account=?',account)}
+ status(account,now=Date.now()){const p=this.sql.exec('SELECT enabled,last_at,status FROM auto_players WHERE account=?',account).toArray()[0];return {enabled:this.enabled(),optedIn:p?.enabled===1,source:this.preferenceSource(account),lastAt:p?.last_at||0,status:p?.status||'never',nextAt:nextAuto(now),activeWindow:autoWindow(now)}}
+ admin(now=Date.now()){const players=this.sql.exec('SELECT account,enabled,last_at,status FROM auto_players').toArray().filter(p=>this.access.member(p.account)).map(p=>({...p,source:this.preferenceSource(p.account)||(!p.enabled?'player-off':'player-on')}));const day=Math.floor(now/DAY)*24;
  const totals=this.sql.exec('SELECT COALESCE(SUM(checks),0) AS checks,COALESCE(SUM(matches),0) AS matches,COALESCE(SUM(calls),0) AS calls,COALESCE(SUM(reused),0) AS reused,COALESCE(SUM(errors),0) AS errors FROM auto_ticks WHERE slot>=?',day).one();
- const last=this.sql.exec('SELECT slot,status FROM auto_ticks ORDER BY slot DESC LIMIT 1').toArray()[0];return {enabled:this.enabled(),players,totals,lastAt:last?last.slot*HOUR:0,lastStatus:last?.status||'never',nextAt:nextAuto(now),activeWindow:autoWindow(now),limit:AUTO_MAX_CALLS}}
+ const last=this.sql.exec('SELECT slot,status FROM auto_ticks ORDER BY slot DESC LIMIT 1').toArray()[0];
+ const cycles=this.sql.exec('SELECT t.*,s.started,s.ended FROM auto_ticks t LEFT JOIN auto_tick_timing s ON s.slot=t.slot ORDER BY t.slot DESC LIMIT 30').toArray();
+ const usage=this.sql.exec('SELECT CAST(slot/24 AS INTEGER) AS day,SUM(calls) AS calls,SUM(matches) AS matches,SUM(errors) AS errors FROM auto_ticks WHERE slot>=? GROUP BY CAST(slot/24 AS INTEGER)',day-24*13).toArray();
+ return {cycles,usage,enabled:this.enabled(),players,totals,lastAt:last?last.slot*HOUR:0,lastStatus:last?.status||'never',nextAt:nextAuto(now),activeWindow:autoWindow(now),limit:AUTO_MAX_CALLS}}
  async run(scheduledAt,fetchImpl=(url,opts)=>globalThis.fetch(url,opts),clock=()=>Date.now()){
  const now=clock();if(this.env.PRIVATE_BETA!=='1'||!this.enabled()||!Number.isFinite(scheduledAt)||!autoWindow(now)||!autoWindow(scheduledAt)||Math.abs(now-scheduledAt)>HOUR||!/^[a-f0-9]{32}$/i.test(this.env.STEAM_API_KEY||''))return {status:'skipped'};
  const slot=Math.floor(scheduledAt/HOUR),day=Math.floor(now/DAY)*24;
- const claimed=this.ctx.storage.transactionSync(()=>{if(this.sql.exec('SELECT slot FROM auto_ticks WHERE slot=?',slot).toArray().length)return false;this.sql.exec("INSERT INTO auto_ticks VALUES(?,0,0,0,0,0,'running')",slot);this.sql.exec('DELETE FROM auto_ticks WHERE slot<?',day-24*32);return true});if(!claimed)return {status:'duplicate'};
+ const claimed=this.ctx.storage.transactionSync(()=>{if(this.sql.exec('SELECT slot FROM auto_ticks WHERE slot=?',slot).toArray().length)return false;this.sql.exec("INSERT INTO auto_ticks VALUES(?,0,0,0,0,0,'running')",slot);this.sql.exec('INSERT INTO auto_tick_timing VALUES(?,?,NULL)',slot,now);this.sql.exec('DELETE FROM auto_ticks WHERE slot<?',day-24*32);this.sql.exec('DELETE FROM auto_tick_timing WHERE slot<?',day-24*32);return true});if(!claimed)return {status:'duplicate'};
  const users=this.sql.exec('SELECT account FROM auto_players WHERE enabled=1 ORDER BY account').toArray().map(p=>p.account).filter(id=>this.access.member(id)).slice(0,MAX_USERS);
  const memo=new Map(),tickIds=new Set();let checks=0,matches=0,calls=0,reused=0,errors=0,paused=false;
  const update=()=>this.sql.exec('UPDATE auto_ticks SET checks=?,matches=?,calls=?,reused=?,errors=? WHERE slot=?',checks,matches,calls,reused,errors,slot);
@@ -56,7 +70,7 @@ export class AutoSync{
  if(!out.discovered)state='no-public-history';
  }catch{errors++;state='temporarily-unavailable'}
  this.sql.exec('UPDATE auto_players SET last_at=?,status=? WHERE account=?',clock(),state,account);update();
- }}finally{this.sql.exec('UPDATE auto_ticks SET status=? WHERE slot=?',errors||paused?'partial':'finished',slot)}
+ }}finally{this.sql.exec('UPDATE auto_ticks SET status=? WHERE slot=?',errors||paused?'partial':'finished',slot);this.sql.exec('UPDATE auto_tick_timing SET ended=? WHERE slot=?',clock(),slot)}
  return {status:errors||paused?'partial':'finished',checks,matches,calls,reused,errors};
  }
 }
