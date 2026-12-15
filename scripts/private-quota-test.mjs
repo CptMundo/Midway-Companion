@@ -66,3 +66,23 @@ try{
  }finally{globalThis.fetch=originalFetch}
  console.log('SQLite quota checks: ten users, fifteen explicit Resyncs, 45000 rolling cap, key rotation and logout passed.');
 }finally{Date.now=original;db.close()}
+
+// Cloud records are additive and account-bound; uploaded rows cannot create party evidence.
+{
+ const db2=new DatabaseSync(':memory:'),sql2={exec(q,...p){const st=db2.prepare(q);if(/^\s*SELECT/i.test(q)){const rows=st.all(...p);return {toArray:()=>rows,one:()=>rows[0]}}st.run(...p);return {toArray:()=>[]}}};
+ const ctx2={storage:{sql:sql2,transactionSync(fn){db2.exec('BEGIN IMMEDIATE');try{const v=fn();db2.exec('COMMIT');return v}catch(e){db2.exec('ROLLBACK');throw e}}}};
+ const engine=new FreeMetadataEngine(ctx2,{PRIVATE_BETA:'1',PRIVATE_ADMIN_ID:'123'}),a=engine.access,token=randomToken(),friend=randomToken();
+ sql2.exec('INSERT INTO sessions VALUES(?,?,?)',await hash(token),'123',Date.now()+86400000);await a.admin(token,'add',{account:'200',label:'Friend',daily:15});sql2.exec('INSERT INTO sessions VALUES(?,?,?)',await hash(friend),'200',Date.now()+86400000);
+ const call=(op,tok,data={})=>engine.fetch(new Request('https://metadata.internal/private/'+op,{method:'POST',body:JSON.stringify({token:tok,...data})}));
+ const r={matchId:'777',hero:'Axe',source:'midway-public-metadata',classification:'dark-carnival-metadata',metadataIntegrity:'provisional',metadataTransport:'https',date:'2026-12-14T10:00:00Z',result:'win',itemIds:[],stats:{damage:500}};
+ assert.equal((await (await call('cloud-save',token,{runs:[r]})).json()).ok,true);
+ assert.equal((await (await call('cloud-restore',friend,{after:''})).json()).runs.length,0);
+ assert.equal((await (await call('party-activity',token,{after:''})).json()).matches.length,0);
+ const weak={...r,source:'steam-history',classification:'event-history-lobby-12-four-player',result:'unknown',stats:{}};
+ await call('cloud-save',token,{runs:[weak]});const restored=await (await call('cloud-restore',token,{after:''})).json();assert.equal(restored.runs.length,1);assert.equal(restored.runs[0].stats.damage,500);
+ engine.cloud.observe({matchId:'777',runs:{'123':r,'200':{...r,hero:'Lina'},'999':r}});
+ const group=await (await call('party-activity',friend,{after:''})).json();assert.equal(group.matches.length,1);assert.equal(group.matches[0].scores.length,2);
+ assert.equal((await call('cloud-restore','0'.repeat(64),{after:''})).status,403);
+ await a.admin(token,'remove',{account:'200'});assert.equal((await (await call('party-activity',token,{after:''})).json()).matches.length,0);
+ db2.close();
+}

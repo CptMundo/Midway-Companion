@@ -2,6 +2,7 @@
 // No IP rotation, automatic paid retries, or alternate provider.
 import {getMetadata,validMetadataId} from './metadata.mjs';
 import {PrivateAccess,validToken,randomToken,validAccount} from './private-auth.mjs';
+import {CloudHistory} from './cloud-history.mjs';
 const MINUTE=60000,HOUR=3600000,DAY=86400000;
 export const FREE_LIMITS=Object.freeze({minute:20,day:1000,month:15000});
 export const PAID_LIMITS=Object.freeze({minute:330,day:1500,month:45000});
@@ -37,7 +38,7 @@ export async function classifyOpenDota400(response){
 }
 export class FreeMetadataEngine{
  constructor(ctx,env={}){
-  this.ctx=ctx;this.env=env;this.sql=ctx.storage.sql;this.inflight=new Set();this.access=new PrivateAccess(ctx,env);
+  this.ctx=ctx;this.env=env;this.sql=ctx.storage.sql;this.inflight=new Set();this.access=new PrivateAccess(ctx,env);this.cloud=new CloudHistory(ctx,this.access);
   this.sql.exec('CREATE TABLE IF NOT EXISTS budget (id INTEGER PRIMARY KEY, payload TEXT NOT NULL)');
   this.sql.exec('CREATE TABLE IF NOT EXISTS cache (key TEXT PRIMARY KEY, expires INTEGER NOT NULL, payload TEXT NOT NULL)');
   this.sql.exec('CREATE INDEX IF NOT EXISTS cache_expiry ON cache(expires)');
@@ -49,7 +50,7 @@ export class FreeMetadataEngine{
  cache(){
   return {delete:async key=>{this.sql.exec('DELETE FROM cache WHERE key=?',new URL(key.url).pathname);return true},match:async key=>{const row=this.sql.exec('SELECT payload FROM cache WHERE key=? AND expires>?',new URL(key.url).pathname,Date.now()).toArray()[0];return row?new Response(row.payload):undefined},
    put:async(key,response)=>{const payload=await response.text(),size=new TextEncoder().encode(payload).byteLength;if(size>CACHE_MAX)throw Error('cache-size');const ttl=Number(response.headers.get('cache-control')?.match(/max-age=(\d+)/)?.[1]);if(!Number.isInteger(ttl)||ttl<1||ttl>86400)throw Error('cache-ttl');
-    this.ctx.storage.transactionSync(()=>{const now=Date.now();this.sql.exec('DELETE FROM cache WHERE expires<=?',now);this.sql.exec('INSERT INTO cache(key,expires,payload) VALUES(?,?,?) ON CONFLICT(key) DO UPDATE SET expires=excluded.expires,payload=excluded.payload',new URL(key.url).pathname,now+ttl*1000,payload);const excess=this.sql.exec('SELECT COUNT(*) AS n FROM cache').one().n-CACHE_ROWS;if(excess>0)this.sql.exec('DELETE FROM cache WHERE key IN (SELECT key FROM cache ORDER BY expires ASC LIMIT ?)',excess)})}
+    this.ctx.storage.transactionSync(()=>{const now=Date.now();if(new URL(key.url).pathname.includes('/v1/match/'))this.cloud.observe(JSON.parse(payload));this.sql.exec('DELETE FROM cache WHERE expires<=?',now);this.sql.exec('INSERT INTO cache(key,expires,payload) VALUES(?,?,?) ON CONFLICT(key) DO UPDATE SET expires=excluded.expires,payload=excluded.payload',new URL(key.url).pathname,now+ttl*1000,payload);const excess=this.sql.exec('SELECT COUNT(*) AS n FROM cache').one().n-CACHE_ROWS;if(excess>0)this.sql.exec('DELETE FROM cache WHERE key IN (SELECT key FROM cache ORDER BY expires ASC LIMIT ?)',excess)})}
   };
  }
  async fetch(request){
@@ -64,6 +65,7 @@ export class FreeMetadataEngine{
     if(op==='logout'){await a.logout(data.token);return send({ok:true})}
     if(op==='grant'){const grant=await a.grant(data.token,data.run,data.account);return send({...grant,metadataMode:a.paidReady(await a.keyHash())?'paid':'free'})}
     if(op==='admin'){const d=await a.admin(data.token,data.action,data.data);return send({...d,freePausedUntil:Number(this.state(1).until)||0,paidPausedUntil:Number(this.state(2).until)||0})}
+    if(['cloud-save','cloud-restore','party-activity'].includes(op)){const member=await a.info(data.token);if(!member)return new Response(null,{status:403});if(op==='cloud-save')return send(this.cloud.save(member.account,data.runs));if(op==='cloud-restore')return send(this.cloud.restore(member.account,data.after));return send(this.cloud.activity(data.after));}
     if(op==='party-compare'){
      const member=await a.info(data.token);
      if(!member)return new Response(null,{status:403});
@@ -72,11 +74,12 @@ export class FreeMetadataEngine{
      const result=[];
      for(const matchId of data.matches){
       const row=this.sql.exec('SELECT payload FROM cache WHERE key=? AND expires>?','/__midway_metadata_beta/v1/match/'+matchId,Date.now()).toArray()[0];
-      if(!row)continue;
+      if(!row){const archived=this.cloud.archived(matchId);if(!archived.some(s=>s.account===member.account))continue;const scores=archived.filter(s=>data.players.includes(s.account)).map(({account,hero,stats})=>({account,hero,stats}));if(data.group===true?scores.length>=2:scores.length===data.players.length)result.push({matchId,scores});continue;}
       let group;try{group=JSON.parse(row.payload)}catch{continue}
       const valid=id=>Object.hasOwn(group?.runs||{},id)&&group.runs[id]?.matchId===matchId&&group.runs[id]?.source==='midway-public-metadata'&&group.runs[id]?.metadataIntegrity==='provisional';
       // Requester must have their own decoded scorecard in this same public match.
       if(group?.matchId!==matchId||!valid(member.account))continue;
+      this.ctx.storage.transactionSync(()=>this.cloud.observe(group));
       const selected=data.players.filter(valid);
       if(data.group===true?selected.length<2:selected.length!==data.players.length)continue;
       const scores=selected.map(id=>{const r=group.runs[id],stats={};for(const k of metrics){const v=r.stats?.[k];if(Number.isFinite(v)&&v>=0)stats[k]=v}return {account:id,hero:typeof r.hero==='string'?r.hero.slice(0,100):'',stats}});
