@@ -111,7 +111,6 @@ const knownNumber=v=>Number.isFinite(v)&&v>=0;
 const validLevel=v=>Number.isSafeInteger(v)&&v>=1&&v<=100;
 const fullScorecard=r=>hasScorecard(r)&&validLevel(r.difficulty)&&['win','loss'].includes(r.result)&&knownNumber(r.duration)&&coreStats.every(k=>knownNumber(r.stats?.[k]))&&['items','souvenirs','augments'].every(k=>Array.isArray(r[k]));
 function mergeEventFields(best,other){
-
  const fields={};if(hasScorecard(best)&&hasScorecard(other)){
   const stats={...other.stats,...best.stats};for(const [k,v] of Object.entries(other.stats||{}))if(!knownNumber(stats[k])&&knownNumber(v))stats[k]=v;fields.stats=stats;
   for(const k of ['items','souvenirs','augments','abilities','rounds'])if(!Array.isArray(best[k])&&Array.isArray(other[k]))fields[k]=other[k];
@@ -402,7 +401,8 @@ function scheduleMetadata(session){
     if(item.status==='metadata-busy'){retry=true;continue;}
     if(item.status==='decoded'){
      try{
-      if(!validRun(item.run)||!isMetadata(item.run)||item.run.matchId!==target.matchId||item.run.hero!==target.hero||Math.abs(Date.parse(item.run.date)-Date.parse(target.date))>1000||(target.duration!=null&&target.duration!==item.run.duration)||(target.deaths!=null&&target.deaths!==item.run.deaths))throw Error('Metadata run identity mismatch');
+      // Missing Steam fields are not conflicts. Still reject any supplied value that disagrees.
+      if(!validRun(item.run)||!isMetadata(item.run)||item.run.matchId!==target.matchId||item.run.hero!==target.hero||Math.abs(Date.parse(item.run.date)-Date.parse(target.date))>1000||(target.duration!=null&&item.run.duration!=null&&target.duration!==item.run.duration)||(target.deaths!=null&&item.run.deaths!=null&&target.deaths!==item.run.deaths))throw Error('Metadata run identity mismatch');
       ingest({schema:'midway-steam-runs-v1',accountId:session.account,runs:[item.run],checkedAt:new Date().toISOString(),mode:'metadata'});
      }catch{const current=profile();current.metadataAttempts={...current.metadataAttempts,[target.matchId]:{at:Date.now(),status:'validation-failed'}};save();session.remaining.delete(target.matchId);processed++;continue;}
     }
