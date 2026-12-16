@@ -39,22 +39,26 @@ const cacheRequest=(base,path)=>new Request(new URL('/__midway_metadata_beta/v1/
 async function cached(cache,key){try{const r=await cache?.match(key);return r?await r.json():null}catch{return null}}
 async function put(cache,key,value,ttl){try{await cache?.put(key,new Response(JSON.stringify(value),{headers:{'Content-Type':'application/json','Cache-Control':'public, max-age='+ttl}}));return !!cache}catch{return false}}
 async function jsonFetch(url,opts,fetchImpl,signal,diagnostic){const r=await fetchImpl(url,{...opts,redirect:'manual',signal});if(!r.ok){if(r.status===429)fail('upstream-rate-limit');fail('upstream-http-'+r.status)}try{return JSON.parse((await readResponse(r,signal)).toString())}catch(e){try{diagnostic?.('json-body',e)}catch{}throw e}}
-export async function getMetadata({account,matchId,base,cache=globalThis.caches?.default,fetchImpl=(url,options)=>globalThis.fetch(url,options),parse=globalThis.MidwayReplay.parsePublicMetadata,diagnostic,sharedCache=false,observeGroup,parseRejectionDiagnostic,authorizedAccounts=[],reuseLocator=false}){
+export async function getMetadata({account,matchId,base,cache=globalThis.caches?.default,fetchImpl=(url,options)=>globalThis.fetch(url,options),parse=globalThis.MidwayReplay.parsePublicMetadata,diagnostic,sharedCache=false,observeGroup,parseRejectionDiagnostic,authorizedAccounts=[],reuseLocator=false,cacheOnly=false,redecode=false,retainRaw=false}){
  if(!validMetadataId(matchId)||!/^[1-9]\d{0,9}$/.test(account)||!publicId(Number(account)))fail('invalid-request');
  const key=cacheRequest(base,'score/'+matchId+'/'+account),queued=cacheRequest(base,'request/'+matchId);
- const matchKey=cacheRequest(base,'match/'+matchId),locatorKey=cacheRequest(base,'locator/'+matchId);
+ const matchKey=cacheRequest(base,'match/'+matchId),locatorKey=cacheRequest(base,'locator/'+matchId),rawKey=cacheRequest(base,'raw/'+matchId);
  const allowed=new Set([account,...(Array.isArray(authorizedAccounts)?authorizedAccounts.filter(a=>typeof a==='string'&&publicId(Number(a))):[])]);
  const eligible=m=>m.players.filter(p=>allowed.has(String(p.account_id))&&publicId(p.account_id)&&m.players.filter(q=>q.account_id===p.account_id).length===1);
- if(sharedCache){const group=await cached(cache,matchKey);if(group?.matchId===matchId&&group.runs&&typeof group.runs==='object'){const run=group.runs[account];if(observeGroup&&(run?.matchId===matchId||Object.keys(group.runs).some(a=>allowed.has(a))))await observeGroup(group);return run?.matchId===matchId&&run.source==='midway-public-metadata'?{status:'decoded',run,cached:true}:{status:'public-account-unavailable'};}}
+ if(sharedCache&&!redecode){const group=await cached(cache,matchKey);if(group?.matchId===matchId&&group.runs&&typeof group.runs==='object'){const run=group.runs[account];if(observeGroup&&(run?.matchId===matchId||Object.keys(group.runs).some(a=>allowed.has(a))))await observeGroup(group);return run?.matchId===matchId&&run.source==='midway-public-metadata'?{status:'decoded',run,cached:true}:{status:'public-account-unavailable'};}}
  const hit=sharedCache?null:await cached(cache,key);
  if(hit?.status==='decoded'&&hit.run?.matchId===matchId&&hit.run.source==='midway-public-metadata')return {...hit,cached:true};
  const signal=AbortSignal.timeout(24000);
- let match=reuseLocator?await cached(cache,locatorKey):null,url=null,fromLocatorCache=false;
- if(match){try{url=metadataLocator(match,matchId);fromLocatorCache=!!url&&eligible(match).length>0;}catch{}if(!fromLocatorCache){match=null;url=null;}}
+ let raw=redecode?await cached(cache,rawKey):null,match=null,url=null,fromLocatorCache=false,packed=null,downloadUrl=null;
+ if(raw?.match&&typeof raw.packed==='string'&&raw.packed.length<=450000&&['http','https'].includes(raw.transport)){try{const verified=metadataLocator(raw.match,matchId);if(verified&&eligible(raw.match).length){packed=Buffer.from(raw.packed,'base64');if(packed.length>0&&packed.length<=MAX){match=raw.match;url=verified;downloadUrl=new URL(verified);downloadUrl.protocol=raw.transport+':';downloadUrl=downloadUrl.href;fromLocatorCache=true}else packed=null;}}catch{packed=null;match=null;url=null;}}
+ if(!match)match=reuseLocator?await cached(cache,locatorKey):null;
+ if(match&&!packed){try{url=metadataLocator(match,matchId);fromLocatorCache=!!url&&eligible(match).length>0;}catch{}if(!fromLocatorCache){match=null;url=null;}}
+ if(cacheOnly&&!packed)return {status:'raw-cache-unavailable'};
  if(!match){match=await stage('opendota',()=>jsonFetch(API+'/matches/'+matchId+'?meta=true',{},fetchImpl,signal,diagnostic),diagnostic);url=await stage('locator',()=>metadataLocator(match,matchId),diagnostic);}
  if(!eligible(match).length)return {status:'public-account-unavailable'};
  // Reuse only the validated public locator and fields needed for identity/decoding. No credentials or arbitrary upstream response are stored.
- if(reuseLocator&&url&&!fromLocatorCache){const clean={match_id:match.match_id,game_mode:match.game_mode,lobby_type:match.lobby_type,start_time:match.start_time,duration:match.duration,replay_url:url.replace(/\.meta\.bz2$/,'.dem.bz2'),players:match.players.map(p=>({account_id:p.account_id,player_slot:p.player_slot,hero_id:p.hero_id,deaths:p.deaths,...Object.fromEntries(Array.from({length:6},(_,i)=>['item_'+i,p['item_'+i]]))}))};await put(cache,locatorKey,clean,86400);}
+ const cleanLocator=()=>({match_id:match.match_id,game_mode:match.game_mode,lobby_type:match.lobby_type,start_time:match.start_time,duration:match.duration,replay_url:url.replace(/\.meta\.bz2$/,'.dem.bz2'),players:match.players.map(p=>({account_id:p.account_id,player_slot:p.player_slot,hero_id:p.hero_id,deaths:p.deaths,...Object.fromEntries(Array.from({length:6},(_,i)=>['item_'+i,p['item_'+i]]))}))});
+ if(reuseLocator&&url&&!fromLocatorCache)await put(cache,locatorKey,cleanLocator(),86400);
  if(!url){
   // Best-effort per-location deduplication, not an atomic or worldwide quota.
   const previous=await cached(cache,queued);
@@ -76,8 +80,8 @@ export async function getMetadata({account,matchId,base,cache=globalThis.caches?
   return {status:'locator-requested'};
  }
  // The provider's original HTTP URL is allowed ONLY for this public file, never credentials or private metadata.
- const {r,url:downloadUrl}=await stage('valve-download',()=>download(url,fetchImpl,signal),diagnostic);if(!r.ok){if([403,404,410].includes(r.status)){if(reuseLocator)try{await cache?.delete?.(locatorKey)}catch{}return {status:'metadata-unavailable',reason:'valve-http-'+r.status};}fail('valve-http-'+r.status)}
- const packed=await stage('valve-body',()=>readResponse(r,signal),diagnostic);
+ if(!packed){const {r,url:resolved}=await stage('valve-download',()=>download(url,fetchImpl,signal),diagnostic);downloadUrl=resolved;if(!r.ok){if([403,404,410].includes(r.status)){if(reuseLocator)try{await cache?.delete?.(locatorKey)}catch{}return {status:'metadata-unavailable',reason:'valve-http-'+r.status};}fail('valve-http-'+r.status)}
+ packed=await stage('valve-body',()=>readResponse(r,signal),diagnostic);}
  const bytes=await stage('decompress',()=>decodeMetadata(packed,signal),diagnostic);
  const makeRun=id=>{const run=parse(bytes,match,id);if(run.matchId!==matchId||run.source!=='midway-public-metadata')fail('decoded-identity-mismatch');const self=match.players.find(p=>String(p.account_id)===id);const itemIds=Array.from({length:6},(_,i)=>self['item_'+i]).filter(x=>Number.isSafeInteger(x)&&x>0);const out={...run,itemIds,metadataTransport:new URL(downloadUrl).protocol==='http:'?'http':'https',metadataIntegrity:'provisional',metadataVersion:2};if(JSON.stringify(out).length>512000)fail('scorecard-too-large');return out};
  if(!sharedCache){const run=await stage('scorecard',()=>makeRun(account),diagnostic);const out={status:'decoded',run};await put(cache,key,out,3600);return out;}
@@ -86,6 +90,8 @@ export async function getMetadata({account,matchId,base,cache=globalThis.caches?
  for(const peer of match.players){const id=String(peer.account_id);if(!publicId(peer.account_id)||match.players.filter(p=>p.account_id===peer.account_id).length!==1)continue;try{runs[id]=await stage('scorecard',()=>makeRun(id),diagnostic)}catch(e){if(id===account)requestedError=e;}}
  if(!Object.keys(runs).some(a=>allowed.has(a))){if(requestedError)throw requestedError;return {status:'public-account-unavailable'};}
  const group={matchId,runs};if(observeGroup)await observeGroup(group);await put(cache,matchKey,group,86400);
- if(runs[account])return {status:'decoded',run:runs[account]};
+ // Only retain validated public metadata, bounded to fit existing cache limits. No private metadata access.
+ if(retainRaw&&!cacheOnly&&packed.length<=300000&&Object.keys(runs).some(a=>allowed.has(a)))await put(cache,rawKey,{match:cleanLocator(),packed:packed.toString('base64'),transport:new URL(downloadUrl).protocol.slice(0,-1)},86400);
+ if(runs[account])return {status:'decoded',run:runs[account],...(cacheOnly?{cached:true,rawCache:true}:{})};
  return {status:'public-account-unavailable',reason:'requested-player-not-decoded',peerRecovered:true};
 }
