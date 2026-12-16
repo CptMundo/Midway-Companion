@@ -284,6 +284,18 @@ console.log('Scheduled scorecards: cache, shared matches, retry delay, authoriza
   assert.equal(catchup.mode,'recent-catchup');assert.equal(catchup.status,'metadata-paused');
   const job=sql.exec('SELECT attempts,next_at FROM auto_metadata_jobs WHERE match_id=?',freshId).one();assert.equal(job.attempts,0);assert.ok(job.next_at>=now+1800000);
   assert.equal(engine.metadataTargets(now,true).length,0);
+  // Verified locator survives exhaustion of paid access and full retry attempts.
+  sql.exec("UPDATE party_archive SET payload=json_remove(payload,'$.stats.goldEarned') WHERE match_id=?",id);
+  sql.exec("UPDATE cloud_runs SET payload=json_remove(payload,'$.stats.goldEarned') WHERE match_id=?",id);
+  sql.exec("DELETE FROM cache WHERE key IN (?,?)",'/__midway_metadata_beta/v1/match/'+id,'/__midway_metadata_beta/v1/raw/'+id);
+  sql.exec("UPDATE auto_metadata_jobs SET attempts=3,status='unavailable',next_at=? WHERE match_id=?",now+86400000,id);
+  await a.admin(token,'settings',{cap:20,enabled:false});
+  let cdn=0;globalThis.fetch=async(url,opts)=>{assert.equal(new URL(url).hostname,'replay193.valve.net');assert.equal(new Headers(opts.headers).get('Authorization'),null);cdn++;return new Response(packed)};
+  assert.equal(engine.incompleteScorecard(id),true);assert.ok(engine.metadataTargets().some(j=>j.match_id===id));
+  const cachedRepair=await engine.recoverScheduledMetadata();assert.equal(cachedRepair.recovered,1);assert.equal(cachedRepair.paidRequests,0);assert.equal(cdn,1);
+  assert.equal(engine.cloud.delta(owner,0).runs.find(r=>r.matchId===id).stats.goldEarned,1000);
+  const fixed=sql.exec("SELECT attempts,status FROM auto_metadata_jobs WHERE match_id=?",id).one();assert.equal(fixed.attempts,3);assert.equal(fixed.status,'done');
+  assert.equal(engine.incompleteScorecard(id),false);
  }finally{Date.now=originalNow;globalThis.fetch=originalFetch;db.close()}
 }
 console.log('End-to-end hourly Steam + metadata + cloud publication passed.');
