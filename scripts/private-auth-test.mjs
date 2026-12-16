@@ -21,7 +21,7 @@ assert.equal((csp.match(/sha256-/g)||[]).length,5);await assert.rejects(()=>appC
 console.log('Steam signed assertions, fixed provider, nonce freshness, duplicate rejection and CSP tests passed.');
 
 const fixture={members:[{account:'123',label:'Owner <test>',admin:true,syncs:2,daily:15,calls:262}],cap:15000,used:262,enabled:true,keyConfigured:true,cacheHits:39,paidDaily:[],auto:{enabled:true,players:[{account:'123',enabled:1,source:'admin-on'}],totals:{calls:3},limit:510,cycles:[],usage:[],recovery:{pending:9,recovered:4,unavailable:1}}};
-for(const [tab,expected] of [['overview','Budget at a glance'],['players','Player management'],['sync','Match Recovery Engine'],['budget','Budget protection'],['system','Advanced diagnostics']]){
+for(const [tab,expected] of [['overview','Budget at a glance'],['players','Player management'],['access','Portal usage'],['sync','Match Recovery Engine'],['budget','Budget protection'],['system','Advanced diagnostics']]){
  const res=adminPage(null,fixture,null,tab),html=await res.text();assert.ok(html.includes('data-tab="'+tab+'"'));assert.ok(html.includes(expected));assert.ok(html.includes('href="/admin?tab='+tab+'" aria-current="page"'));assert.ok(res.headers.get('Content-Security-Policy').startsWith("default-src 'none'"));assert.ok(!html.includes('<script>'));assert.ok(!html.includes('Owner <test>'));
  if(tab==='overview'){assert.ok(html.includes('0.03 CHF'));assert.ok(!html.includes('name="action" value="settings"'))}
  if(tab==='budget'){assert.ok(html.includes('name="cap"'));assert.ok(html.includes('value="15000"'));assert.ok(html.includes('Disable paid access now'))}

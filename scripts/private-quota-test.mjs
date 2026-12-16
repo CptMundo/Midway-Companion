@@ -93,7 +93,14 @@ try{
  for(let i=0;i<105;i++){const id=String(2000+i);engine.cloud.observeSteam('123',[{matchId:id,sequence:id,source:'steam-history',classification:'event-history-lobby-12-four-player',hero:'Axe',date:'2026-12-15T12:00:00Z',result:'unknown',itemIds:[],teammates:[{id:'200',hero:'Lina'}]}]);}
  const first=await (await call('party-activity',friend,{after:''})).json();assert.equal(first.matches.length,100);assert.ok(first.next);
  const second=await (await call('party-activity',friend,{after:first.next})).json();assert.equal(second.matches.length,8);assert.equal(second.next,null);assert.equal(new Set([...first.matches,...second.matches].map(m=>m.matchId)).size,108);
- await a.admin(token,'remove',{account:'200'});assert.equal((await (await call('party-activity',token,{after:''})).json()).matches.length,0);
+ // Only authenticated non-owner portal openings are counted; no auto-sync or anonymous activity.
+ assert.equal((await call('portal-load','0'.repeat(64))).status,403);assert.equal((await call('portal-load',token)).status,200);
+ assert.equal((await call('portal-load',friend)).status,200);assert.equal((await call('portal-load',friend)).status,200);
+ const usage=engine.usageReport();assert.equal(usage.people.length,1);assert.equal(usage.people[0].account,'200');assert.equal(usage.people[0].loads,2);assert.equal(usage.people[0].last%900000,0);
+ assert.equal((await call('admin',friend,{action:'view'})).status,403);
+ assert.equal((await (await call('admin',token,{action:'view'})).json()).usage.people[0].loads,2);
+ sql2.exec('INSERT INTO portal_usage VALUES(?,?,?,?)','200',Math.floor(Date.now()/86400000)-30,10,0);assert.equal(engine.usageReport().people[0].loads,2);
+ await call('admin',token,{action:'remove',data:{account:'200'}});assert.equal(engine.usageReport().people.length,0);assert.equal(sql2.exec('SELECT COUNT(*) AS n FROM portal_usage').one().n,0);assert.equal((await (await call('party-activity',token,{after:''})).json()).matches.length,0);
  db2.close();
 }
 
