@@ -85,7 +85,7 @@ try{
  await page.locator('[data-activity-day="2026-12-08"]').click();assert.ok(await page.locator('#partyActivityClear').isVisible());await page.locator('#partyActivityClear').click();
  // Party Activity: compact desktop grid, accessible filters, mobile without horizontal overflow.
  assert.equal(await page.locator('.party-activity-kpi').count(),4);
- assert.equal(await page.locator('#partyDifficulty').count(),0);await page.locator('[data-party-difficulty="4"]').click();assert.equal(await page.locator('.party-activity-match').count(),1);assert.equal(await page.locator('.party-match-difficulty').textContent(),'D4');await page.locator('[data-party-difficulty="unknown"]').click();assert.equal(await page.locator('.party-activity-match').count(),4);await page.locator('[data-party-difficulty="unknown"]').click();
+ assert.equal(await page.locator('#partyDifficulty').count(),0);await page.locator('[data-party-difficulty="4"]').click();assert.equal(await page.locator('.party-activity-match').count(),2);assert.deepEqual(await page.locator('.party-match-difficulty').allTextContents(),['D4','D4']);await page.locator('[data-party-difficulty="unknown"]').click();assert.equal(await page.locator('.party-activity-match').count(),3);await page.locator('[data-party-difficulty="unknown"]').click();
  assert.equal(await page.locator('.party-highlight').count(),3);
  assert.equal(await page.locator('.party-match-result').first().textContent(),'Win');
  const desktopCalendar=await page.locator('.party-activity-calendar-panel').boundingBox(),desktopHistory=await page.locator('.party-activity-history-panel').boundingBox();
