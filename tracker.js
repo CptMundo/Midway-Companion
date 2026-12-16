@@ -22,11 +22,22 @@ function nextScheduledAuto(now=Date.now()){
  return null;
 }
 function autoNextLabel(){const next=nextScheduledAuto();return next?new Date(next).toLocaleTimeString('en-GB',{timeZone:'Europe/Zurich',hour:'2-digit',minute:'2-digit'}):''}
+let manualRefreshPrompt=null;
 function confirmManualRefresh(){
  const now=Date.now(),next=nextScheduledAuto(now);
- if(!next||next-now>=300000)return true;
+ if(!next||next-now>=300000)return Promise.resolve(true);
+ if(manualRefreshPrompt)return Promise.resolve(false);
  const minutes=Math.max(1,Math.ceil((next-now)/60000));
- return confirm('O próximo Auto Sync está previsto dentro de '+minutes+(minutes===1?' minuto':' minutos')+'. Esperar poupa um Resync e possíveis créditos. Queres sincronizar agora?\n\nOK: sincronizar agora · Cancelar: esperar.');
+ const dialog=document.createElement('dialog');dialog.id='ptWaitForAuto';dialog.className='pt-wait-dialog';dialog.setAttribute('data-no-i18n','');dialog.setAttribute('aria-labelledby','ptWaitTitle');dialog.setAttribute('aria-describedby','ptWaitMessage');
+ dialog.innerHTML='<h3 id="ptWaitTitle">Auto Sync quase a chegar</h3><p id="ptWaitMessage"></p><div class="pt-wait-actions"><button type="button" id="ptWaitYes" class="primary" autofocus>Sim, esperar</button><button type="button" id="ptWaitNo">Não, sincronizar agora</button></div>';
+ dialog.querySelector('#ptWaitMessage').textContent='Faltam cerca de '+minutes+(minutes===1?' minuto':' minutos')+' para o próximo Auto Sync. Queres esperar e poupar um Resync e possíveis créditos?';
+ document.body.append(dialog);manualRefreshPrompt=dialog;
+ return new Promise(resolve=>{
+  dialog.addEventListener('close',()=>{const proceed=dialog.returnValue==='sync';dialog.remove();manualRefreshPrompt=null;resolve(proceed)},{once:true});
+  dialog.querySelector('#ptWaitYes').onclick=()=>dialog.close('wait');
+  dialog.querySelector('#ptWaitNo').onclick=()=>dialog.close('sync');
+  try{dialog.showModal()}catch{dialog.remove();manualRefreshPrompt=null;resolve(false)}
+ });
 }
 function welcomeMarkup(all){
  if(!privateMode||welcomeDismissed)return '';
@@ -440,11 +451,11 @@ function render(){
  el.appendChild(document.getElementById('ptAdvanced'));
  document.getElementById('ptChangeAccount')?.addEventListener('click',()=>{accountEditing=!accountEditing;render();if(accountEditing)document.getElementById('steamAccount')?.focus({preventScroll:true})});
  if(privateMode){const input=document.getElementById('steamAccount');if(input){input.readOnly=true;input.value=String(76561197960265728n+BigInt(window.MidwayPrivateAccount));}document.getElementById('ptChangeAccount')?.remove();}
- document.getElementById('ptSaveAccount').onclick=()=>{try{if(syncEndpoint()&&!confirmManualRefresh())return;selectAccount();if(syncEndpoint()){beginFullSync();return}status=t('Steam ID saved. Online service unavailable.','Steam ID guardado. Serviço online indisponível.')}catch(e){status=e.message}render()};
+ document.getElementById('ptSaveAccount').onclick=async()=>{try{if(syncEndpoint()&&!(await confirmManualRefresh()))return;if(busy||autoDetail||!trackerVisible())return;selectAccount();if(syncEndpoint()){beginFullSync();return}status=t('Steam ID saved. Online service unavailable.','Steam ID guardado. Serviço online indisponível.')}catch(e){status=e.message}render()};
  document.getElementById('ptCloudRetry')?.addEventListener('click',()=>void cloudSync());
  document.getElementById('ptAutoAuthorize')?.addEventListener('click',()=>void changeAutoPreference(true));
  document.getElementById('ptStopSync')?.addEventListener('click',()=>stopAutomatic(t('Sync stopped. Saved progress retained; an in-flight request may finish.','Sincronização parada. Progresso guardado; um pedido em curso pode terminar.')));
- document.getElementById('ptSync').onclick=()=>{try{if(!confirmManualRefresh())return;selectAccount();startSync(false)}catch(e){status=e.message;render()}};
+ document.getElementById('ptSync').onclick=async()=>{try{if(!(await confirmManualRefresh())||busy||autoDetail||!trackerVisible())return;selectAccount();startSync(false)}catch(e){status=e.message;render()}};
  document.getElementById('ptOlder').onclick=()=>startSync(true);
  document.getElementById('ptEnrich').onclick=()=>startSync(false,true);
  document.getElementById('ptAutoDetails')?.addEventListener('click',()=>autoDetail?stopAutomatic(t('Automatic details stopped.','Detalhes automáticos interrompidos.')):startAutomatic());
