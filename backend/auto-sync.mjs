@@ -4,6 +4,7 @@ import {MAX_USERS} from './private-auth.mjs';
 import {validBackupRun} from './cloud-history.mjs';
 const HOUR=3600000,DAY=86400000;
 const MAX_RECOVERY_ATTEMPTS=5;
+export const FORCE_COOLDOWN=5*60000;
 export const AUTO_MAX_CALLS=510;
 const fmt=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Zurich',hour:'2-digit',hourCycle:'h23'});
 export function autoWindow(now){const h=Number(fmt.format(new Date(now)));return h>=11||h<=3}
@@ -15,6 +16,7 @@ export class AutoSync{
  this.sql.exec('CREATE TABLE IF NOT EXISTS auto_ticks (slot INTEGER PRIMARY KEY, checks INTEGER NOT NULL, matches INTEGER NOT NULL, calls INTEGER NOT NULL, reused INTEGER NOT NULL, errors INTEGER NOT NULL, status TEXT NOT NULL)');
  this.sql.exec('CREATE TABLE IF NOT EXISTS auto_preference_source (account TEXT PRIMARY KEY, source TEXT NOT NULL)');
  this.sql.exec('CREATE TABLE IF NOT EXISTS auto_tick_timing (slot INTEGER PRIMARY KEY, started INTEGER NOT NULL, ended INTEGER)');
+ this.sql.exec('CREATE TABLE IF NOT EXISTS auto_force_ticks (slot INTEGER PRIMARY KEY, checks INTEGER NOT NULL, matches INTEGER NOT NULL, calls INTEGER NOT NULL, reused INTEGER NOT NULL, errors INTEGER NOT NULL, status TEXT NOT NULL, ended INTEGER)');
  this.sql.exec('CREATE TABLE IF NOT EXISTS match_recovery (match_id TEXT PRIMARY KEY, attempts INTEGER NOT NULL, next_at INTEGER NOT NULL, status TEXT NOT NULL)');
  this.sql.exec('CREATE TABLE IF NOT EXISTS auto_history_cursor (account TEXT PRIMARY KEY, cursor TEXT)');
  this.sql.exec('CREATE TABLE IF NOT EXISTS auto_seen (account TEXT NOT NULL, match_id TEXT NOT NULL, sequence TEXT, detailed INTEGER NOT NULL, attempts INTEGER NOT NULL, PRIMARY KEY(account,match_id))');
@@ -33,13 +35,19 @@ export class AutoSync{
  }
  remove(account){this.sql.exec('DELETE FROM auto_preference_source WHERE account=?',account);this.sql.exec('DELETE FROM auto_players WHERE account=?',account);this.sql.exec('DELETE FROM auto_seen WHERE account=?',account);this.sql.exec('DELETE FROM auto_history_cursor WHERE account=?',account)}
  status(account,now=Date.now()){const p=this.sql.exec('SELECT enabled,last_at,status FROM auto_players WHERE account=?',account).toArray()[0];return {enabled:this.enabled(),optedIn:p?.enabled===1,source:this.preferenceSource(account)||(p?(p.enabled?'player-on':'player-off'):''),lastAt:p?.last_at||0,status:p?.status||'never',nextAt:nextAuto(now),activeWindow:autoWindow(now)}}
+ forceNext(now=Date.now()){const last=this.sql.exec('SELECT MAX(slot) AS n FROM auto_force_ticks').one()?.n||0;return Math.max(now,last+FORCE_COOLDOWN)}
+ dailyCalls(now){const day=Math.floor(now/DAY);return this.sql.exec('SELECT COALESCE(SUM(calls),0) AS n FROM auto_ticks WHERE slot>=?',day*24).one().n+this.sql.exec('SELECT COALESCE(SUM(calls),0) AS n FROM auto_force_ticks WHERE slot>=?',day*DAY).one().n}
  admin(now=Date.now()){const players=this.sql.exec('SELECT account,enabled,last_at,status FROM auto_players').toArray().filter(p=>this.access.member(p.account)).map(p=>({...p,source:this.preferenceSource(p.account)||(!p.enabled?'player-off':'player-on')}));const day=Math.floor(now/DAY)*24;
  const totals=this.sql.exec('SELECT COALESCE(SUM(checks),0) AS checks,COALESCE(SUM(matches),0) AS matches,COALESCE(SUM(calls),0) AS calls,COALESCE(SUM(reused),0) AS reused,COALESCE(SUM(errors),0) AS errors FROM auto_ticks WHERE slot>=?',day).one();
  const last=this.sql.exec('SELECT slot,status FROM auto_ticks ORDER BY slot DESC LIMIT 1').toArray()[0];
  const cycles=this.sql.exec('SELECT t.*,s.started,s.ended FROM auto_ticks t LEFT JOIN auto_tick_timing s ON s.slot=t.slot ORDER BY t.slot DESC LIMIT 30').toArray();
+ const forced=this.sql.exec('SELECT * FROM auto_force_ticks WHERE slot>=? ORDER BY slot DESC',now-32*DAY).toArray();
+ for(const r of forced){if(r.slot>=Math.floor(now/DAY)*DAY)for(const k of ['checks','matches','calls','reused','errors'])totals[k]+=r[k];}
+ cycles.push(...forced.slice(0,30).map(r=>({...r,started:r.slot,slot:Math.floor(r.slot/HOUR),forced:true})));cycles.sort((a,b)=>(b.started??b.slot*HOUR)-(a.started??a.slot*HOUR));cycles.splice(30);
  const usage=this.sql.exec('SELECT CAST(slot/24 AS INTEGER) AS day,SUM(calls) AS calls,SUM(matches) AS matches,SUM(errors) AS errors FROM auto_ticks WHERE slot>=? GROUP BY CAST(slot/24 AS INTEGER)',day-24*13).toArray();
+ for(const r of forced){const d=Math.floor(r.slot/DAY);if(d<Math.floor(now/DAY)-13)continue;let u=usage.find(x=>x.day===d);if(!u){u={day:d,calls:0,matches:0,errors:0};usage.push(u)}for(const k of ['calls','matches','errors'])u[k]+=r[k];}
  const recovery=this.recoveryStats(now);
- return {cycles,usage,recovery,enabled:this.enabled(),players,totals,lastAt:last?last.slot*HOUR:0,lastStatus:last?.status||'never',nextAt:nextAuto(now),activeWindow:autoWindow(now),limit:AUTO_MAX_CALLS}}
+ return {cycles,usage,recovery,enabled:this.enabled(),players,totals,lastAt:cycles[0]?(cycles[0].started??cycles[0].slot*HOUR):last?last.slot*HOUR:0,lastStatus:cycles[0]?.status||last?.status||'never',nextAt:nextAuto(now),forceNextAt:this.forceNext(now),activeWindow:autoWindow(now),limit:AUTO_MAX_CALLS}}
  recoveryStats(now=Date.now()){
  // SQLite aggregates only current authorized members; no per-match JS storage queries.
  const rows=this.sql.exec("SELECT SUM(CASE WHEN known=1 AND status='recovered' THEN 1 ELSE 0 END) recovered,SUM(CASE WHEN known!=1 AND attempts<5 THEN 1 ELSE 0 END) pending,SUM(CASE WHEN known!=1 AND attempts>=5 THEN 1 ELSE 0 END) unavailable,SUM(CASE WHEN known!=1 THEN 1 ELSE 0 END) unknown FROM (SELECT p.match_id,CASE WHEN COUNT(DISTINCT CASE WHEN json_extract(p.payload,'$.decoded')=1 AND json_extract(p.payload,'$.result') IN ('win','loss') THEN json_extract(p.payload,'$.result') END)>0 THEN COUNT(DISTINCT CASE WHEN json_extract(p.payload,'$.decoded')=1 AND json_extract(p.payload,'$.result') IN ('win','loss') THEN json_extract(p.payload,'$.result') END) ELSE COUNT(DISTINCT CASE WHEN json_extract(p.payload,'$.result') IN ('win','loss') THEN json_extract(p.payload,'$.result') END) END AS known,COALESCE(j.attempts,0) attempts,j.status FROM party_archive p LEFT JOIN match_recovery j ON j.match_id=p.match_id WHERE (p.account=? OR EXISTS(SELECT 1 FROM members m WHERE m.account=p.account)) GROUP BY p.match_id HAVING COUNT(*)>=2)",this.access.owner()||'').one();
@@ -63,24 +71,26 @@ export class AutoSync{
  const prev=this.sql.exec('SELECT attempts FROM match_recovery WHERE match_id=?',id).toArray()[0],attempts=(prev?.attempts||0)+1,ok=this.cloud.outcome(id).result!=='unknown';
  this.sql.exec('INSERT INTO match_recovery VALUES(?,?,?,?) ON CONFLICT(match_id) DO UPDATE SET attempts=excluded.attempts,next_at=excluded.next_at,status=excluded.status',id,attempts,now+Math.min(24,2**attempts)*HOUR,ok?'recovered':attempts>=MAX_RECOVERY_ATTEMPTS?'unavailable':'pending');
  }
- async run(scheduledAt,fetchImpl=(url,opts)=>globalThis.fetch(url,opts),clock=()=>Date.now()){
+ async run(scheduledAt,fetchImpl=(url,opts)=>globalThis.fetch(url,opts),clock=()=>Date.now(),forced=false,progress=()=>{}){
  const now=clock();if(this.env.PRIVATE_BETA!=='1'||!this.enabled()||!Number.isFinite(scheduledAt)||!autoWindow(now)||!autoWindow(scheduledAt)||Math.abs(now-scheduledAt)>HOUR||!/^[a-f0-9]{32}$/i.test(this.env.STEAM_API_KEY||''))return {status:'skipped'};
- const slot=Math.floor(scheduledAt/HOUR),day=Math.floor(now/DAY)*24;
- const claimed=this.ctx.storage.transactionSync(()=>{if(this.sql.exec('SELECT slot FROM auto_ticks WHERE slot=?',slot).toArray().length)return false;this.sql.exec("INSERT INTO auto_ticks VALUES(?,0,0,0,0,0,'running')",slot);this.sql.exec('INSERT INTO auto_tick_timing VALUES(?,?,NULL)',slot,now);this.sql.exec('DELETE FROM auto_ticks WHERE slot<?',day-24*32);this.sql.exec('DELETE FROM auto_tick_timing WHERE slot<?',day-24*32);return true});if(!claimed)return {status:'duplicate'};
+ if(forced&&this.forceNext(now)>now)return {status:'cooldown'};
+ const slot=forced?now:Math.floor(scheduledAt/HOUR),day=Math.floor(now/DAY)*24,table=forced?'auto_force_ticks':'auto_ticks';
+ const claimed=this.ctx.storage.transactionSync(()=>{if(forced){if(this.forceNext(now)>now)return false;this.sql.exec("INSERT INTO auto_force_ticks VALUES(?,0,0,0,0,0,'running',NULL)",slot);this.sql.exec('DELETE FROM auto_force_ticks WHERE slot<?',now-32*DAY);return true}if(this.sql.exec('SELECT slot FROM auto_ticks WHERE slot=?',slot).toArray().length)return false;this.sql.exec("INSERT INTO auto_ticks VALUES(?,0,0,0,0,0,'running')",slot);this.sql.exec('INSERT INTO auto_tick_timing VALUES(?,?,NULL)',slot,now);this.sql.exec('DELETE FROM auto_ticks WHERE slot<?',day-24*32);this.sql.exec('DELETE FROM auto_tick_timing WHERE slot<?',day-24*32);return true});if(!claimed)return {status:'duplicate'};
  const users=this.sql.exec('SELECT account FROM auto_players WHERE enabled=1 ORDER BY account').toArray().map(p=>p.account).filter(id=>this.access.member(id)).slice(0,MAX_USERS);
- const memo=new Map(),tickIds=new Set();let checks=0,matches=0,calls=0,reused=0,errors=0,paused=false,partial=false;
- const update=()=>this.sql.exec('UPDATE auto_ticks SET checks=?,matches=?,calls=?,reused=?,errors=? WHERE slot=?',checks,matches,calls,reused,errors,slot);
+ const memo=new Map(),tickIds=new Set();let checks=0,matches=0,calls=0,reused=0,errors=0,paused=false,partial=false,processed=0;
+ progress({users,total:users.length,processed,matches,calls,errors});
+ const update=()=>this.sql.exec('UPDATE '+table+' SET checks=?,matches=?,calls=?,reused=?,errors=? WHERE slot=?',checks,matches,calls,reused,errors,slot);
  const active=()=>!paused&&this.enabled()&&autoWindow(clock());
  const request=async(url,opts)=>{
  if(!active())throw Error('auto-stopped');const u=new URL(url);if(u.origin!=='https://api.steampowered.com'||!/^\/IDOTA2Match_570\/(GetMatchHistory|GetMatchHistoryBySequenceNum)\/v1\/$/.test(u.pathname))throw Error('auto-provider-denied');
  const key=u.pathname.includes('BySequenceNum')?u.searchParams.get('start_at_match_seq_num'):null;
  if(key&&memo.has(key)){reused++;update();return new Response(memo.get(key),{status:200})}
- if(calls>=MAX_USERS*3||this.sql.exec('SELECT COALESCE(SUM(calls),0) AS n FROM auto_ticks WHERE slot>=?',day).one().n>=AUTO_MAX_CALLS)throw Error('auto-cap');
+ if(calls>=MAX_USERS*3||this.dailyCalls(clock())>=AUTO_MAX_CALLS)throw Error('auto-cap');
  calls++;update();const response=await fetchImpl(url,opts);if(response.status===429){paused=true;throw Error('auto-rate-limit')}
  if(!key||!response.ok)return response;const raw=await response.text();if(raw.length>1000000)throw Error('auto-size');memo.set(key,raw);return new Response(raw,{status:200});
  };
  try{for(const account of users){if(!active())break;if(!this.access.member(account)||!this.status(account).optedIn)continue;
- checks++;update();let state='ok';
+ checks++;update();progress({account,total:users.length,processed,matches,calls,errors});let state='ok';
  try{
  const seen=this.sql.exec('SELECT match_id FROM auto_seen WHERE account=? ORDER BY LENGTH(match_id) DESC,match_id DESC LIMIT 2000',account).toArray().map(r=>r.match_id);
  const out=await syncSteam({account,apiKey:this.env.STEAM_API_KEY,known:seen,maxLookups:0,fetchImpl:request});
@@ -105,8 +115,8 @@ export class AutoSync{
  for(const run of discovered)if(!tickIds.has(run.matchId)){tickIds.add(run.matchId);matches++}
  if(!out.discovered&&state==='ok')state='no-public-history';if(state==='partial')partial=true;
  }catch{errors++;state='temporarily-unavailable'}
- this.sql.exec('UPDATE auto_players SET last_at=?,status=? WHERE account=?',clock(),state,account);update();
- }}finally{this.sql.exec('UPDATE auto_ticks SET status=? WHERE slot=?',errors||paused||partial?'partial':'finished',slot);this.sql.exec('UPDATE auto_tick_timing SET ended=? WHERE slot=?',clock(),slot)}
+ this.sql.exec('UPDATE auto_players SET last_at=?,status=? WHERE account=?',clock(),state,account);update();processed++;progress({account,done:true,total:users.length,processed,matches,calls,errors});
+ }}finally{if(processed<users.length)partial=true;this.sql.exec('UPDATE '+table+' SET status=? WHERE slot=?',errors||paused||partial?'partial':'finished',slot);if(forced)this.sql.exec('UPDATE auto_force_ticks SET ended=? WHERE slot=?',clock(),slot);else this.sql.exec('UPDATE auto_tick_timing SET ended=? WHERE slot=?',clock(),slot)}
  return {status:errors||paused||partial?'partial':'finished',checks,matches,calls,reused,errors};
  }
 }
