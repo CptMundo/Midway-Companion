@@ -151,7 +151,7 @@ try{
   engine.auto.setEnabled(true);engine.auto.setPlayer('123',true);engine.auto.setPlayer('200',true);
   globalThis.fetch=async(url,opts)=>{calls++;assert.equal(new URL(url).origin,'https://api.opendota.com');assert.equal(new Headers(opts.headers).get('Authorization'),'Bearer test-only');return new Response(null,{status:404})};
   const steam=id=>({matchId:id,hero:'Axe',source:'steam-history',classification:'event-history-lobby-12-four-player',date:'2026-12-14T10:00:00Z',result:'unknown',itemIds:[],teammates:[{id:'200',hero:'Lina'}]});
-  const score=id=>({...steam(id),source:'midway-public-metadata',classification:'dark-carnival-metadata',metadataIntegrity:'provisional',metadataTransport:'https',result:'win',difficulty:4,stats:{damage:500}});
+  const score=id=>({...steam(id),source:'midway-public-metadata',classification:'dark-carnival-metadata',metadataIntegrity:'provisional',metadataTransport:'https',result:'win',difficulty:4,items:[{id:'item_dc_vambrace',souvenir:false},{id:'item_dark_carnival_relic_eldwurms_heart',souvenir:true}],stats:{damage:500}});
   engine.cloud.save('123',[steam('9999')]); // untrusted backup alone cannot initiate a paid lookup
   assert.equal((await engine.recoverScheduledMetadata()).paidRequests,0);assert.equal(calls,0);
   engine.cloud.observeSteam('123',[steam('1001')]);
@@ -159,6 +159,15 @@ try{
   const cached=await engine.recoverScheduledMetadata();assert.equal(cached.recovered,1);assert.equal(calls,0);
   assert.equal(engine.cloud.delta('123',0).runs[0].difficulty,4);assert.equal(engine.cloud.delta('200',0).runs[0].stats.damage,500);
   assert.equal(engine.metadataTargets().length,0);
+  // Old decoded archive rows may have a difficulty but no item collection. Salvage a full cached group.
+  const {items:omitted,...legacy}=score('1000');
+  engine.publishScheduledGroup({matchId:'1000',runs:{'123':legacy,'200':{...legacy,hero:'Lina'}}});
+  sql.exec("INSERT INTO auto_metadata_jobs VALUES('1000',1,0,'done')");
+  assert.equal(engine.metadataTargets()[0].match_id,'1000');
+  sql.exec('INSERT INTO cache VALUES(?,?,?)','/__midway_metadata_beta/v1/match/1000',now-1000,JSON.stringify({matchId:'1000',runs:{'123':score('1000'),'200':{...score('1000'),hero:'Lina'}}}));
+  assert.equal((await engine.recoverScheduledMetadata()).recovered,1);assert.equal(calls,0);
+  assert.ok(!engine.missingCollection('1000'));assert.equal(engine.metadataTargets().length,0);
+  assert.ok(engine.cloud.activity().collections.find(v=>v.account==='123').antiques.includes('item_dc_vambrace'));
   // A shared match without the owner was incorrectly marked done by a partial cache hit.
   await a.admin(token,'add',{account:'300',label:'Another',daily:15});
   engine.auto.setPlayer('300',true);

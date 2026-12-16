@@ -64,6 +64,9 @@ export class FreeMetadataEngine{
    try{this.cloud.save(id,[r],true)}catch{console.warn('scheduled-scorecard: cloud save failed')}
   }
  }
+ missingCollection(matchId){
+  return this.cloud.archived(matchId).some(s=>this.auto.status(s.account).optedIn&&(s.decoded!==true||!s.collection));
+ }
  metadataTargets(now=Date.now()){
   // Only trusted Steam/decoded archive rows can initiate recovery, never uploaded backups.
   const rows=this.sql.exec(`
@@ -83,8 +86,9 @@ export class FreeMetadataEngine{
     LEFT JOIN auto_metadata_jobs j ON j.match_id=p.match_id
     LEFT JOIN cloud_runs c ON c.account=p.account AND c.match_id=p.match_id
     WHERE COALESCE(j.attempts,0)<? AND COALESCE(j.next_at,0)<=?
-      AND (j.status IS NULL OR j.status='pending' OR (j.status='done' AND v.players>=2 AND v.known=0))
+      AND (j.status IS NULL OR j.status='pending' OR (j.status='done' AND ((v.players>=2 AND v.known=0) OR COALESCE(json_type(p.payload,'$.collection'),'null')!='object')))
       AND ((v.players>=2 AND v.known=0) OR COALESCE(json_extract(p.payload,'$.decoded'),0)!=1
+        OR COALESCE(json_type(p.payload,'$.collection'),'null')!='object'
         OR COALESCE(json_extract(c.payload,'$.source'),'') NOT IN ('midway-public-metadata','midway-replay'))
     GROUP BY p.match_id
     ORDER BY (v.players>=2 AND v.known=0) DESC,attempts,LENGTH(p.match_id) DESC,p.match_id DESC LIMIT ?
@@ -102,13 +106,13 @@ export class FreeMetadataEngine{
     const scores=this.cloud.archived(matchId);
     return scores.length>=2&&!scores.some(s=>s.decoded===true&&validDifficulty(s.difficulty));
    };
-   if(!needsLevel()&&cached?.runs?.[account]&&validBackupRun(cached.runs[account])){
+   if(!needsLevel()&&!this.missingCollection(matchId)&&cached?.runs?.[account]&&validBackupRun(cached.runs[account])){
     this.publishScheduledGroup(cached);this.sql.exec("INSERT INTO auto_metadata_jobs VALUES(?,0,0,'done') ON CONFLICT(match_id) DO UPDATE SET status='done'",matchId);report.recovered++;continue;
    }
    const current=this.metadataAdmin();if(!this.access.paidReady(keyHash)||current.callsToday>=AUTO_META_DAILY||this.access.paidUsed()>=this.access.settings().cap)continue;
    let out;try{out=await this.score({account,matchId,requirePaid:true},x=>x,true)}catch{out={status:'metadata-unavailable'}}
    report.checked++;report.paidRequests+=out.paidRequests||0;
-   if(out.status==='decoded'&&!needsLevel()){report.recovered++;this.sql.exec("INSERT INTO auto_metadata_jobs VALUES(?,?,0,'done') ON CONFLICT(match_id) DO UPDATE SET status='done'",matchId,job.attempts+1);continue}
+   if(out.status==='decoded'&&!needsLevel()&&!this.missingCollection(matchId)){report.recovered++;this.sql.exec("INSERT INTO auto_metadata_jobs VALUES(?,?,0,'done') ON CONFLICT(match_id) DO UPDATE SET status='done'",matchId,job.attempts+1);continue}
    if(['metadata-paused','paid-disabled','metadata-busy'].includes(out.status)){if(!out.paidRequests)break;}
    const attempts=job.attempts+1,delay=attempts===1&&['locator-requested','locator-pending'].includes(out.status)?30*60000:[6,24,72][Math.min(attempts-1,2)]*HOUR;
    this.sql.exec('INSERT INTO auto_metadata_jobs VALUES(?,?,?,?) ON CONFLICT(match_id) DO UPDATE SET attempts=excluded.attempts,next_at=excluded.next_at,status=excluded.status',matchId,attempts,Math.max(Date.now()+delay,out.retryAt||0),attempts>=AUTO_META_ATTEMPTS?'unavailable':'pending');
@@ -247,7 +251,7 @@ export class FreeMetadataEngine{
      const hit=await read(key);
      if(hit&&new URL(key.url).pathname.endsWith('/match/'+matchId)){
       const scores=this.cloud.archived(matchId);
-      if(scores.length>=2&&!scores.some(s=>s.decoded===true&&validDifficulty(s.difficulty)))return undefined;
+      if((scores.length>=2&&!scores.some(s=>s.decoded===true&&validDifficulty(s.difficulty)))||(scheduled&&this.missingCollection(matchId)))return undefined;
      }
      return hit;
     };
