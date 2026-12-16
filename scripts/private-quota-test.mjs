@@ -152,7 +152,7 @@ try{
   engine.auto.setEnabled(true);engine.auto.setPlayer('123',true);engine.auto.setPlayer('200',true);
   globalThis.fetch=async(url,opts)=>{calls++;assert.equal(new URL(url).origin,'https://api.opendota.com');assert.equal(new Headers(opts.headers).get('Authorization'),'Bearer test-only');return new Response(null,{status:404})};
   const steam=id=>({matchId:id,hero:'Axe',source:'steam-history',classification:'event-history-lobby-12-four-player',date:'2026-12-14T10:00:00Z',result:'unknown',itemIds:[],teammates:[{id:'200',hero:'Lina'}]});
-  const score=id=>({...steam(id),source:'midway-public-metadata',classification:'dark-carnival-metadata',metadataIntegrity:'provisional',metadataTransport:'https',result:'win',difficulty:4,items:[{id:'item_dc_vambrace',souvenir:false},{id:'item_dark_carnival_relic_eldwurms_heart',souvenir:true}],stats:{damage:500}});
+  const score=id=>({...steam(id),source:'midway-public-metadata',classification:'dark-carnival-metadata',metadataIntegrity:'provisional',metadataTransport:'https',result:'win',difficulty:4,duration:1200,items:[{id:'item_dc_vambrace',souvenir:false},{id:'item_dark_carnival_relic_eldwurms_heart',souvenir:true}],souvenirs:['item_dark_carnival_relic_eldwurms_heart'],augments:[],stats:{damage:500,healing:0,bossDamage:100,damageTaken:40,kills:20,deaths:0,goldEarned:2000}});
   engine.cloud.save('123',[steam('9999')]); // untrusted backup alone cannot initiate a paid lookup
   assert.equal((await engine.recoverScheduledMetadata()).paidRequests,0);assert.equal(calls,0);
   engine.cloud.observeSteam('123',[steam('1001')]);
@@ -162,6 +162,24 @@ try{
   assert.equal(engine.metadataTargets().length,0);
   assert.equal(engine.historyRecoveryReport().complete,1);
   assert.equal((await engine.historyRecoveryTick(now)).status,'skipped');
+  // Difficulty and items alone must not mark a game complete. A missing gold value is not zero.
+  const goldMissing={...score('1005'),stats:{...score('1005').stats,goldEarned:null}};
+  engine.publishScheduledGroup({matchId:'1005',runs:{'123':goldMissing}});
+  sql.exec("INSERT INTO auto_metadata_jobs VALUES('1005',1,0,'done')");
+  assert.equal(engine.historyRecoveryReport().missingStats,1);assert.equal(engine.metadataTargets()[0].match_id,'1005');
+  sql.exec('INSERT INTO cache VALUES(?,?,?)','/__midway_metadata_beta/v1/match/1005',now+86400000,JSON.stringify({matchId:'1005',runs:{'123':score('1005')}}));
+  assert.equal((await engine.recoverScheduledMetadata()).recovered,1);assert.equal(calls,0);
+  assert.equal(engine.historyRecoveryReport().missingStats,0);
+  engine.publishScheduledGroup({matchId:'1005',runs:{'123':goldMissing}});
+  assert.equal(engine.cloud.restore('123').runs.find(r=>r.matchId==='1005').stats.goldEarned,2000);
+  assert.equal(engine.cloud.restore('123').runs.find(r=>r.matchId==='1005').stats.healing,0);
+  assert.equal(engine.incompleteScorecard('1005'),false);
+  // Missing publication is a recovery target even when the trusted shared archive has every stat.
+  engine.cloud.observe({matchId:'1006',runs:{'123':score('1006')}});
+  assert.equal(engine.historyRecoveryReport().missingPublication,1);
+  sql.exec('INSERT INTO cache VALUES(?,?,?)','/__midway_metadata_beta/v1/match/1006',now+86400000,JSON.stringify({matchId:'1006',runs:{'123':score('1006')}}));
+  assert.equal((await engine.recoverScheduledMetadata()).recovered,1);assert.equal(calls,0);
+  assert.equal(engine.historyRecoveryReport().missingPublication,0);
   // Old decoded archive rows may have a difficulty but no item collection. Salvage a full cached group.
   const {items:omitted,...legacy}=score('1000');
   engine.publishScheduledGroup({matchId:'1000',runs:{'123':legacy,'200':{...legacy,hero:'Lina'}}});
@@ -169,7 +187,7 @@ try{
   assert.equal(engine.metadataTargets()[0].match_id,'1000');assert.equal(engine.historyRecoveryReport().missingItems,1);
   sql.exec('INSERT INTO cache VALUES(?,?,?)','/__midway_metadata_beta/v1/match/1000',now-1000,JSON.stringify({matchId:'1000',runs:{'123':score('1000'),'200':{...score('1000'),hero:'Lina'}}}));
   engine.setHistoryRecovery(true);assert.equal((await engine.historyRecoveryTick(now)).recovered,1);assert.equal(calls,0);
-  assert.equal(engine.historyRecoveryReport().complete,2);assert.equal(engine.historyRecoveryEnabled(),false);
+  assert.equal(engine.historyRecoveryReport().complete,4);assert.equal(engine.historyRecoveryEnabled(),false);
   assert.ok(!engine.missingCollection('1000'));assert.equal(engine.metadataTargets().length,0);
   assert.ok(engine.cloud.activity().collections.find(v=>v.account==='123').antiques.includes('item_dc_vambrace'));
   // A shared match without the owner was incorrectly marked done by a partial cache hit.
@@ -186,7 +204,7 @@ try{
   engine.setHistoryRecovery(true);const result=await engine.historyRecoveryTick(now+300000,now);assert.equal(result.paidRequests,1);assert.equal((await engine.historyRecoveryTick(now+300000,now)).status,'duplicate');assert.equal(engine.historyRecoveryReport().waiting,1);assert.equal(engine.historyRecoveryReport().recent[0].paid_calls,1);engine.setHistoryRecovery(false);assert.equal((await engine.historyRecoveryTick(now+600000,now+600000)).status,'skipped');assert.equal(calls,1);assert.equal(a.paidUsed(now),1);
   assert.equal((await engine.recoverScheduledMetadata()).paidRequests,0);assert.equal(calls,1);
   assert.equal(sql.exec("SELECT status FROM auto_metadata_jobs WHERE match_id='1002'").one().status,'pending');
-  engine.cloud.observe({matchId:'1002',runs:{'300':score('1002')}});
+  engine.publishScheduledGroup({matchId:'1002',runs:{'200':score('1002'),'300':score('1002')}});
   assert.equal(engine.cloud.activity().matches.find(m=>m.matchId==='1002').difficulty,4);
   assert.ok(!engine.metadataTargets(now+86400000).some(j=>j.match_id==='1002'));
   engine.cloud.observeSteam('123',[steam('1003')]);assert.equal((await engine.recoverScheduledMetadata()).paidRequests,1);assert.equal(a.paidUsed(now),2);
