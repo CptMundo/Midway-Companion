@@ -40,6 +40,7 @@ export async function classifyOpenDota400(response){
 export class FreeMetadataEngine{
  constructor(ctx,env={}){
   this.ctx=ctx;this.env=env;this.sql=ctx.storage.sql;this.inflight=new Set();this.access=new PrivateAccess(ctx,env);this.cloud=new CloudHistory(ctx,this.access);this.auto=new AutoSync(ctx,env,this.access,this.cloud);
+  this.sql.exec('CREATE TABLE IF NOT EXISTS portal_usage (account TEXT NOT NULL, day INTEGER NOT NULL, loads INTEGER NOT NULL, last INTEGER NOT NULL, PRIMARY KEY(account,day))');
   this.sql.exec('CREATE TABLE IF NOT EXISTS budget (id INTEGER PRIMARY KEY, payload TEXT NOT NULL)');
   this.sql.exec('CREATE TABLE IF NOT EXISTS cache (key TEXT PRIMARY KEY, expires INTEGER NOT NULL, payload TEXT NOT NULL)');
   this.sql.exec('CREATE INDEX IF NOT EXISTS cache_expiry ON cache(expires)');
@@ -66,20 +67,27 @@ export class FreeMetadataEngine{
     this.migrateExpired();this.ctx.storage.transactionSync(()=>{const now=Date.now();if(new URL(key.url).pathname.includes('/v1/match/'))this.cloud.observe(JSON.parse(payload));this.sql.exec("DELETE FROM cache WHERE expires<=? AND key NOT LIKE '/__midway_metadata_beta/v1/match/%'",now);this.sql.exec('INSERT INTO cache(key,expires,payload) VALUES(?,?,?) ON CONFLICT(key) DO UPDATE SET expires=excluded.expires,payload=excluded.payload',new URL(key.url).pathname,now+ttl*1000,payload);const excess=this.sql.exec('SELECT COUNT(*) AS n FROM cache').one().n-CACHE_ROWS;if(excess>0){const victims=this.sql.exec('SELECT key,payload FROM cache ORDER BY expires ASC LIMIT ?',excess).toArray();for(const v of victims){if(v.key.includes('/v1/match/')){let group;try{group=JSON.parse(v.payload)}catch{}if(group?.runs)this.cloud.observe(group)}this.sql.exec('DELETE FROM cache WHERE key=?',v.key)}}})}
   };
  }
+ pruneUsage(now=Date.now()){this.sql.exec('DELETE FROM portal_usage WHERE day<?',Math.floor(now/DAY)-29)}
+ recordUsage(member,now=Date.now()){if(!member||member.admin||!this.access.member(member.account))return;const day=Math.floor(now/DAY),rounded=Math.floor(now/900000)*900000;
+  this.pruneUsage(now);this.sql.exec('INSERT INTO portal_usage VALUES(?,?,1,?) ON CONFLICT(account,day) DO UPDATE SET loads=loads+1,last=MAX(last,excluded.last)',member.account,day,rounded);
+ }
+ usageReport(now=Date.now()){this.pruneUsage(now);const day=Math.floor(now/DAY);const people=this.sql.exec('SELECT p.account, SUM(CASE WHEN p.day=? THEN p.loads ELSE 0 END) AS todayLoads, SUM(p.loads) AS loads, MAX(p.last) AS last, COUNT(*) AS activeDays FROM portal_usage p JOIN members m ON m.account=p.account GROUP BY p.account',day).toArray();
+ const daily=this.sql.exec('SELECT p.day,COUNT(*) AS active,SUM(p.loads) AS loads FROM portal_usage p JOIN members m ON m.account=p.account GROUP BY p.day ORDER BY p.day').toArray();return {people,daily};}
  async fetch(request){
   const send=x=>new Response(JSON.stringify(x),{headers:{'Content-Type':'application/json','Cache-Control':'no-store'}});
   const path=new URL(request.url).pathname,data=await request.json();
   // Internal Durable Object binding only; public Worker never forwards this route.
-  if(path==='/internal/auto-tick'){if(request.method!=='POST')return new Response(null,{status:405});return send(await this.auto.run(data.scheduledAt))}
+  if(path==='/internal/auto-tick'){if(request.method!=='POST')return new Response(null,{status:405});try{this.pruneUsage()}catch{}return send(await this.auto.run(data.scheduledAt))}
   if(path.startsWith('/private/')){
    if(this.env.PRIVATE_BETA!=='1')return new Response(null,{status:403});
    try{const op=path.slice(9),a=this.access;
     if(op==='challenge')return send({state:await a.challenge()});
     if(op==='complete'){if(!validToken(data.state)||data.origin!==this.env.PRIVATE_ORIGIN)throw Error('invalid-state');return send({token:await a.complete(data.state,data.query,data.origin)})}
     if(op==='info'){const member=await a.info(data.token);return send({member:member?{...member,metadataMode:a.paidReady(await a.keyHash())?'paid':'free'}:null})}
+    if(op==='portal-load'){const member=await a.info(data.token);if(!member)return new Response(null,{status:403});this.recordUsage(member);return send({ok:true})}
     if(op==='logout'){await a.logout(data.token);return send({ok:true})}
     if(op==='grant'){const grant=await a.grant(data.token,data.run,data.account);return send({...grant,metadataMode:a.paidReady(await a.keyHash())?'paid':'free'})}
-    if(op==='admin'){const action=data.action;const d=await a.admin(data.token,['auto-settings','auto-player'].includes(action)?'view':action,data.data);if(action==='auto-settings')this.auto.setEnabled(data.data?.enabled===true);if(action==='auto-player'){if(typeof data.data?.enabled!=='boolean')throw Error('invalid-auto-player');this.auto.setPlayer(data.data.account,data.data.enabled,'admin',data.data.confirmed===true)}if(action==='remove')this.auto.remove(data.data.account);const day=Math.floor(Date.now()/DAY);const paidDaily=this.sql.exec('SELECT day,SUM(count) AS calls FROM paid_calls WHERE day>=? GROUP BY day ORDER BY day',day-13).toArray();return send({...d,paidDaily,auto:this.auto.admin(),freePausedUntil:Number(this.state(1).until)||0,paidPausedUntil:Number(this.state(2).until)||0})}
+    if(op==='admin'){const action=data.action;const d=await a.admin(data.token,['auto-settings','auto-player'].includes(action)?'view':action,data.data);if(action==='auto-settings')this.auto.setEnabled(data.data?.enabled===true);if(action==='auto-player'){if(typeof data.data?.enabled!=='boolean')throw Error('invalid-auto-player');this.auto.setPlayer(data.data.account,data.data.enabled,'admin',data.data.confirmed===true)}if(action==='remove'){this.auto.remove(data.data.account);this.sql.exec('DELETE FROM portal_usage WHERE account=?',data.data.account)}const day=Math.floor(Date.now()/DAY);const paidDaily=this.sql.exec('SELECT day,SUM(count) AS calls FROM paid_calls WHERE day>=? GROUP BY day ORDER BY day',day-13).toArray();return send({...d,paidDaily,usage:this.usageReport(),auto:this.auto.admin(),freePausedUntil:Number(this.state(1).until)||0,paidPausedUntil:Number(this.state(2).until)||0})}
     if(op==='auto-preference'||op==='auto-delta'){const member=await a.info(data.token);if(!member)return new Response(null,{status:403});if(op==='auto-preference'){const current=this.auto.status(member.account);if(data.enabled!==true||current.source!=='player-off')return new Response(null,{status:403});this.auto.setPlayer(member.account,true);return send(this.auto.status(member.account))}return send({...this.cloud.delta(member.account,data.after),auto:this.auto.status(member.account)});}
     if(op==='observe-steam'){const member=await a.info(data.token);if(!member)return new Response(null,{status:403});return send(this.cloud.observeSteam(member.account,data.runs));}
     if(['cloud-save','cloud-restore','party-activity'].includes(op)){const member=await a.info(data.token);if(!member)return new Response(null,{status:403});if(op==='cloud-save')return send(this.cloud.save(member.account,data.runs));if(op==='cloud-restore')return send({...this.cloud.restore(member.account,data.after),auto:this.auto.status(member.account)});// Cache salvage is best effort: an old cache entry must not prevent archive reads.

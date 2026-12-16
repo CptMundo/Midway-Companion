@@ -100,12 +100,12 @@ try{
  try{
   await admin.route('**/admin?*',async route=>{const res=adminPage(null,fixture,null,new URL(route.request().url()).searchParams.get('tab'));return route.fulfill({status:200,headers:Object.fromEntries(res.headers),body:await res.text()})});
   await admin.goto(origin+'/admin?tab=overview');
-  assert.equal(await admin.locator('.admin-nav a').count(),5);assert.equal(await admin.locator('.admin-nav [aria-current=page]').count(),1);assert.equal(await admin.locator('.admin-chart .day').count(),14);
+  assert.equal(await admin.locator('.admin-nav a').count(),6);assert.equal(await admin.locator('.admin-nav [aria-current=page]').count(),1);assert.equal(await admin.locator('.admin-chart .day').count(),14);
   assert.equal(await admin.locator('input[name=cap]').count(),0);
   await admin.getByRole('link',{name:'Players Access & sync'}).click();assert.equal(await admin.locator('.admin-player').count(),2);assert.equal(await admin.locator('input[name=confirmed]').count(),1);
   await admin.getByRole('link',{name:'Budget Costs & limits'}).click();assert.equal(await admin.locator('input[name=cap][type=number]').inputValue(),'15000');assert.equal(await admin.locator('.admin-chart .day').count(),28);
   await admin.setViewportSize({width:390,height:844});
-  for(const tab of ['overview','players','sync','budget','system']){
+  for(const tab of ['overview','players','access','sync','budget','system']){
    await admin.locator('.admin-nav a[href="/admin?tab='+tab+'"]').click();assert.equal(await admin.locator('#admin-content').getAttribute('data-tab'),tab);
    assert.ok(await admin.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1),tab+' mobile horizontal overflow');
   }

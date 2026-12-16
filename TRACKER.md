@@ -190,3 +190,7 @@ Dedicated header and full mechanics source link; two main boss cards with prep a
 
 ## Party archive read reliability
 Separate rate-limit keys for archive and auto-delta reads versus backups/restores; preserve bounded quotas and session checks. Batch archive reads by match range with current membership join; best-effort cached difficulty migration in bounded chunks cannot block activity response. Display specific temporary rate-limit/session errors; retain last successful in-memory shared snapshot on transient errors, clear on auth failure. Regression tests for quota isolation and 100-match pagination. Production error cause not independently confirmed; no upstream requests or paid quota changes.
+
+
+## Private beta Access Logs (minimal portal usage)
+Admin-only sixth tab reports authenticated friend portal HTML openings, unique active friends per UTC day, 14-day chart, per-member totals and last access rounded to 15 minutes, retained for 30 UTC dates. Owner, background requests and Auto Sync excluded. Refreshes count as openings, not sessions or live presence. No browsing paths, IPs or extra upstream provider requests; no individual notifications, concise notice in private portal footer. Usage rows removed on access revocation and expiry pruned during cron, reporting and writes. Existing permissions, budgets and schedule unchanged. No retroactive logs. Deployment required.
