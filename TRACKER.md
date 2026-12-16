@@ -246,3 +246,9 @@ The hourly cycle now imports Steam candidates first, then immediately runs share
 
 ## Recovery checkpoint — 2026-12-16
 Base main `6485a28` (PR #73 merged; CI and Pages successful; Worker deployment not verified). Recovered interrupted branch `targeted-sync-recovery`, commits `c890755` (exact decimal uint64/string Gold and evidence) and `d546e29` (validated locator reuse and independent participant decoding). These commits were not in main and had no PR or CI yet. Review and tests pending; do not deploy or merge without green audit/browser/Worker checks. Next: test exact Gold, zero, invalid/absent, account isolation, shared recovery and locator/cache behavior; verify production caller authorization and quota handling. Keep bounded retries, budget and consent unchanged. No real provider calls made. Work in small commits, append checkpoint after each validated stage; distinguish synthetic CI, Pages deployment and live Worker verification. Never infer missing scorecard values.
+
+### Implementation checkpoint
+- Recovered original parser and locator commits; added regression fixtures for actual VBKV uint64 values, exact decimal strings, zero, unsafe/invalid and absent Gold, distinct player slots, and both replay and public metadata paths (`bba1c62`).
+- Wired scheduled locator reuse to server-verified archived, opted-in members only (`6d51a49`); no new caller-supplied permissions, no higher quotas or reset of exhausted attempts.
+- Added synthetic metadata recovery tests for independent peer decode, reuse of the validated locator without another API GET and unrelated-account denial (`d4e1f7f`).
+- CI has not yet run for these commits. Open PR against main, inspect audit/browser/Worker runtime results for exact head, fix failures before merge. After merge Worker deployment and live next-hour verification remain separate gates. Do not imply complete provider coverage.
