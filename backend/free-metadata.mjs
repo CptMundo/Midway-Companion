@@ -79,14 +79,14 @@ export class FreeMetadataEngine{
  historyRecoveryEnabled(){return this.sql.exec('SELECT enabled FROM history_recovery WHERE id=1').toArray()[0]?.enabled===1}
  setHistoryRecovery(enabled){this.sql.exec("INSERT INTO history_recovery VALUES(1,?,-1,0) ON CONFLICT(id) DO UPDATE SET enabled=excluded.enabled",enabled?1:0)}
  // Scope is the server-observed history of current, opted-in members; never use uploaded match IDs as paid targets.
- historyRecoveryCoverage(now=Date.now(),matchId=null,targets=false){
+ historyRecoveryCoverage(now=Date.now(),matchId=null,targets=false,recentOnly=false){
   // One definition of completeness for the dashboard, queue, cache and completion checks.
   const filter=matchId?' AND p.match_id=?':'',params=[this.access.owner()||''];if(matchId)params.push(matchId);
   const targetFilter=targets?`WHERE (v.levels!=1 OR v.difficulty_missing=1 OR v.items_missing=1 OR v.stats_missing=1 OR v.publication_missing=1)
     AND COALESCE(j.attempts,0)<? AND COALESCE(j.next_at,0)<=?
-    AND (j.status IS NULL OR j.status IN ('pending','done'))
+    AND (j.status IS NULL OR j.status IN ('pending','done'))${recentOnly?' AND v.latest>=?':''}
     ORDER BY (v.latest>=?) DESC,CASE WHEN v.latest>=? THEN v.latest END DESC,(v.players>=2 AND v.levels!=1) DESC,(v.levels!=1) DESC,attempts,LENGTH(v.match_id) DESC,v.match_id DESC LIMIT ?`:'';
-  if(targets){const recent=new Date(now-DAY).toISOString();params.push(AUTO_META_ATTEMPTS,now,recent,recent,AUTO_META_BATCH);}
+  if(targets){const recent=new Date(now-DAY).toISOString();params.push(AUTO_META_ATTEMPTS,now);if(recentOnly)params.push(recent);params.push(recent,recent,AUTO_META_BATCH);}
   return this.sql.exec(`
    WITH active AS (
     SELECT p.*,c.payload AS run FROM party_archive p JOIN auto_players a ON a.account=p.account AND a.enabled=1
@@ -126,24 +126,26 @@ export class FreeMetadataEngine{
   this.sql.exec('INSERT INTO history_recovery_diagnostics VALUES(?,?,?,?,?) ON CONFLICT(match_id) DO UPDATE SET status=excluded.status,reason=excluded.reason,last_at=excluded.last_at,paid_calls=history_recovery_diagnostics.paid_calls+excluded.paid_calls',matchId,status,reason,now,Math.max(0,Math.min(2,Number(out.paidRequests)||0)));
  }
  async historyRecoveryTick(scheduledAt,now=Date.now()){
-  if(this.env.PRIVATE_BETA!=='1'||!this.historyRecoveryEnabled()||!this.metadataEnabled()||!this.auto.enabled()||!autoWindow(now)||!Number.isFinite(scheduledAt)||!autoWindow(scheduledAt)||Math.abs(now-scheduledAt)>5*MINUTE)return {status:'skipped'};
+  if(this.env.PRIVATE_BETA!=='1'||!this.metadataEnabled()||!this.auto.enabled()||!autoWindow(now)||!Number.isFinite(scheduledAt)||!autoWindow(scheduledAt)||Math.abs(now-scheduledAt)>5*MINUTE)return {status:'skipped'};
+  const recentOnly=!this.historyRecoveryEnabled();
+  // Without bulk recovery, only recent eligible matches may use the five-minute catch-up.
+  if(recentOnly&&!this.metadataTargets(now,true).length)return {status:'skipped'};
   const slot=Math.floor(scheduledAt/(5*MINUTE));
-  const claimed=this.ctx.storage.transactionSync(()=>{const state=this.sql.exec('SELECT enabled,last_slot FROM history_recovery WHERE id=1').toArray()[0];if(!state?.enabled||state.last_slot>=slot)return false;this.sql.exec('UPDATE history_recovery SET last_slot=?,last_at=? WHERE id=1',slot,now);return true});
+  const claimed=this.ctx.storage.transactionSync(()=>{const state=this.sql.exec('SELECT enabled,last_slot FROM history_recovery WHERE id=1').toArray()[0];if((state?.last_slot??-1)>=slot||(!recentOnly&&!state?.enabled))return false;this.sql.exec('INSERT INTO history_recovery VALUES(1,0,?,?) ON CONFLICT(id) DO UPDATE SET last_slot=excluded.last_slot,last_at=excluded.last_at',slot,now);return true});
   if(!claimed)return {status:'duplicate'};
-  const report=await this.recoverScheduledMetadata(now,true);
-  const coverage=this.historyRecoveryReport();
-  if(coverage.missing===coverage.unavailable)this.setHistoryRecovery(false);
-  return {status:'finished',...report};
+  const report=await this.recoverScheduledMetadata(now,true,recentOnly);
+  if(!recentOnly){const coverage=this.historyRecoveryReport();if(coverage.missing===coverage.unavailable)this.setHistoryRecovery(false);}
+  return {...report,mode:recentOnly?'recent-catchup':'full-history'};
  }
- metadataTargets(now=Date.now()){
+ metadataTargets(now=Date.now(),recentOnly=false){
   // The same coverage predicate drives hourly and accelerated batches.
-  return this.historyRecoveryCoverage(now,null,true).filter(v=>validMetadataId(v.match_id));
+  return this.historyRecoveryCoverage(now,null,true,recentOnly).filter(v=>validMetadataId(v.match_id));
  }
- async recoverScheduledMetadata(now=Date.now(),accelerated=false){
+ async recoverScheduledMetadata(now=Date.now(),accelerated=false,recentOnly=false){
   const report={status:'finished',checked:0,recovered:0,paidRequests:0};if(this.recoveryBusy)return {...report,status:'busy'};if(!this.metadataEnabled()||!this.auto.enabled()||!autoWindow(now))return {...report,status:'skipped'};
   this.recoveryBusy=true;try{const keyHash=await this.access.keyHash();
-  for(const job of this.metadataTargets(now)){
-   if(accelerated&&!this.historyRecoveryEnabled())break;
+  for(const job of this.metadataTargets(now,recentOnly)){
+   if(accelerated&&!recentOnly&&!this.historyRecoveryEnabled())break;
    const account=job.account,matchId=job.match_id;if(!this.metadataAllowed(account,matchId))continue;
    if(this.inflight.has(matchId))continue;
    const cached=this.archiveLegacy(matchId);
@@ -155,8 +157,12 @@ export class FreeMetadataEngine{
    let out;try{out=await this.score({account,matchId,requirePaid:true},x=>x,true)}catch{out={status:'metadata-unavailable'}}
    report.checked++;report.paidRequests+=out.paidRequests||0;this.recordHistoryDiagnostic(matchId,{...out,reason:out.providerDiagnostic&&out.reason==='parse-request-upstream-http-400'?'parse-rejected-'+out.providerDiagnostic:out.reason||(out.status==='decoded'&&this.incompleteScorecard(matchId)?'incomplete-scorecard':'')});
    if(out.status==='decoded'&&!this.incompleteScorecard(matchId)){report.recovered++;this.sql.exec("INSERT INTO auto_metadata_jobs VALUES(?,?,0,'done') ON CONFLICT(match_id) DO UPDATE SET status='done'",matchId,job.attempts+1);continue}
-   if(['metadata-paused','paid-disabled','metadata-busy'].includes(out.status)){report.status=out.status;if(!out.paidRequests)break;}
-   const attempts=job.attempts+1,delay=attempts===1&&['locator-requested','locator-pending'].includes(out.status)?30*60000:[6,24,72][Math.min(attempts-1,2)]*HOUR;
+   if(['metadata-paused','paid-disabled','metadata-busy'].includes(out.status)){
+    report.status=out.status;
+    // Throttling/authorization is not a completed match attempt. Preserve existing attempt count and defer.
+    this.sql.exec("INSERT INTO auto_metadata_jobs VALUES(?,?,?,'pending') ON CONFLICT(match_id) DO UPDATE SET next_at=excluded.next_at,status='pending'",matchId,job.attempts,Math.max(Date.now()+30*MINUTE,out.retryAt||0));break;
+   }
+   const attempts=job.attempts+1,delay=['locator-requested','locator-pending'].includes(out.status)?Math.min(attempts,3)*30*MINUTE:[6,24,72][Math.min(attempts-1,2)]*HOUR;
    this.sql.exec('INSERT INTO auto_metadata_jobs VALUES(?,?,?,?) ON CONFLICT(match_id) DO UPDATE SET attempts=excluded.attempts,next_at=excluded.next_at,status=excluded.status',matchId,attempts,Math.max(Date.now()+delay,out.retryAt||0),attempts>=AUTO_META_ATTEMPTS?'unavailable':'pending');
    if(out.status==='metadata-paused'||out.status==='paid-disabled')break;
   }
