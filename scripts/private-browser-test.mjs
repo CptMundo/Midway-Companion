@@ -93,7 +93,19 @@ try{
  assert.ok(await page.locator('.party-activity').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
  await page.locator('[data-activity-mode=without]').click();assert.equal(await page.locator('.party-activity-match').count(),1);
  await page.locator('[data-activity-mode=all]').click();await page.setViewportSize({width:1440,height:900});
- await page.goBack();await page.locator('.party-award').first().waitFor();assert.equal(await page.locator('.party-activity').count(),0);await page.goForward();await page.locator('.party-activity').waitFor();await page.locator('#navParty').click();await page.locator('.party-award').first().waitFor();await page.locator('.party-collection-card').first().waitFor();const collectionCards=await page.locator('.party-collection-card').all();const cb1=await collectionCards[0].boundingBox(),cb2=await collectionCards[1].boundingBox();assert.ok(cb2.y>=cb1.y+cb1.height-1);assert.ok(await page.locator('.party-collections').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+ await page.goBack();await page.locator('.party-award').first().waitFor();assert.equal(await page.locator('.party-activity').count(),0);await page.goForward();await page.locator('.party-activity').waitFor();await page.locator('#navParty').click();await page.locator('.party-award').first().waitFor();await page.locator('.party-collection-card').first().waitFor();
+ const rankingBoxes = () => page.locator('.party-collection-card').evaluateAll(cards =>
+   cards.map(card => card.getBoundingClientRect().toJSON()));
+ const [leftCard, rightCard] = await rankingBoxes();
+ assert.ok(Math.abs(leftCard.top-rightCard.top)<=1 && rightCard.left>=leftCard.right-1,
+   'Collection rankings should be side by side at 1440px');
+ await page.setViewportSize({width:390,height:844});
+ const [topCard, bottomCard] = await rankingBoxes();
+ assert.ok(bottomCard.top>=topCard.bottom-1 && Math.abs(topCard.left-bottomCard.left)<=1,
+   'Collection rankings should stack at 390px');
+ assert.ok(await page.locator('.party-collections').evaluate(el=>el.scrollWidth<=el.clientWidth+1),
+   'Mobile collection rankings should fit without horizontal scrolling');
+ await page.setViewportSize({width:1440,height:900});
  assert.equal(await page.locator('.party-award').count(),7);assert.equal(await page.locator('.party-member-chip').count(),3);assert.equal(await page.locator('.party-member-chip').first().locator('b').textContent(),'Fixture owner');assert.equal(await page.locator('.party-member-chip').first().locator('img').getAttribute('src'),avatar);assert.equal(identityCalls,1);assert.equal(await page.locator('.party-award').first().locator('.party-podium-place').count(),3);assert.ok((await page.locator('.party-award').first().locator('.rank-1').textContent()).includes('Fixture friend'));assert.ok((await page.locator('.party-ranking-coverage').textContent()).includes('5/5'));assert.equal(calls.length,5);
  assert.equal(await page.locator('.party-podium-place small').count(),0);
  assert.equal(await page.locator('.party-member-chip small').count(),0);
