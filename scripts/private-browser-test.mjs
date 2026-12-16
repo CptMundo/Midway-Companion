@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import {chromium} from 'playwright';
-import {appCSP} from '../backend/private-routes.mjs';
+import {appCSP,adminPage} from '../backend/private-routes.mjs';
 const origin='https://private-test.workers.dev',html=await fs.readFile(new URL('../index.html',import.meta.url),'utf8'),csp=await appCSP(html);
 const assets=new Set(['quality.js','language.js','replay-parser.js','player-stats.js','tracker.js','party-core.js','party.js','augment-data.js','augments.js','v20.css','favicon.svg','souvenirs.json']);
 const browser=await chromium.launch({headless:true});const page=await browser.newPage({viewport:{width:1440,height:900}}),errors=[],calls=[],runHeaders=[];let identityCalls=0;const avatar='https://avatars.steamstatic.com/'+ 'a'.repeat(40)+'_medium.jpg';
@@ -95,4 +95,23 @@ try{
  await page.locator('#navPlanner').click();assert.ok(await page.locator('#manageHeroes').isVisible());assert.deepEqual(errors,[]);
  if(await page.locator('#heroDialog').evaluate(e=>e.open))await page.locator('#poolCancel').click();await page.locator('#navTracker').click();await page.locator('.pt-private-bar form button').click();await page.waitForURL(origin+'/auth/logout');assert.ok((await page.locator('body').textContent()).includes('Signed out fixture'));
  console.log('Private browser app renders under hashed CSP, blocks unapproved inline script, and sends one account-bound explicit Resync.');
+ const admin=await browser.newPage({viewport:{width:1440,height:900}});
+ const day=Math.floor(Date.now()/86400000),fixture={members:[{account:'123',label:'Owner',admin:true,syncs:2,daily:15,calls:262},{account:'456',label:'Friend',admin:false,syncs:1,daily:15,calls:20}],cap:15000,used:282,enabled:true,keyConfigured:true,cacheHits:39,paidDaily:[{day:day-1,calls:220},{day,calls:62}],auto:{enabled:true,players:[{account:'123',enabled:1,source:'admin-on',status:'ok',last_at:Date.now()}],totals:{calls:3},limit:510,cycles:[],usage:[{day,calls:3}],recovery:{pending:9,recovered:4,unavailable:1},nextAt:Date.now()+3600000}};
+ try{
+  await admin.route('**/admin?*',async route=>{const res=adminPage(null,fixture,null,new URL(route.request().url()).searchParams.get('tab'));return route.fulfill({status:200,headers:Object.fromEntries(res.headers),body:await res.text()})});
+  await admin.goto(origin+'/admin?tab=overview');
+  assert.equal(await admin.locator('.admin-nav a').count(),5);assert.equal(await admin.locator('.admin-nav [aria-current=page]').count(),1);assert.equal(await admin.locator('.admin-chart .day').count(),14);
+  assert.equal(await admin.locator('input[name=cap]').count(),0);
+  await admin.getByRole('link',{name:'Players Access & sync'}).click();assert.equal(await admin.locator('.admin-player').count(),2);assert.equal(await admin.locator('input[name=confirmed]').count(),1);
+  await admin.getByRole('link',{name:'Budget Costs & limits'}).click();assert.equal(await admin.locator('input[name=cap][type=number]').inputValue(),'15000');assert.equal(await admin.locator('.admin-chart .day').count(),28);
+  await admin.setViewportSize({width:390,height:844});
+  for(const tab of ['overview','players','sync','budget','system']){
+   await admin.locator('.admin-nav a[href="/admin?tab='+tab+'"]').click();assert.equal(await admin.locator('#admin-content').getAttribute('data-tab'),tab);
+   assert.ok(await admin.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1),tab+' mobile horizontal overflow');
+  }
+  await admin.locator('.admin-diagnostics summary').click();assert.ok(await admin.locator('input[name=matchId]').isVisible());
+  await admin.goBack();assert.equal(await admin.locator('#admin-content').getAttribute('data-tab'),'budget');
+ }finally{await admin.close()}
+ console.log('Admin desktop and mobile navigation, charts and isolated forms passed.');
+
 }finally{await browser.close()}
