@@ -63,6 +63,21 @@ try{
  await page.locator('[data-party-mode=average]').click();assert.equal(await page.locator('.party-award-head small').first().textContent(),'Average damage');assert.equal(await page.locator('.party-record-hero').count(),0);assert.equal(await page.locator('.party-ranking-coverage').isVisible(),false);assert.ok(await page.getByRole('heading',{name:'Performance Rankings',exact:true}).isVisible());
  await page.locator('[data-activity-mode=without]').click();await page.locator('.party-activity-match').first().waitFor();assert.equal(await page.locator('.party-activity-match').count(),1);assert.ok((await page.locator('.party-activity-match').first().textContent()).includes('Fixture friend'));await page.locator('[data-activity-mode=all]').click();
  assert.equal(await page.locator('[data-ranking-scope]').count(),0);await page.locator('[data-party-mode=best]').click();assert.equal(await page.locator('.party-award').first().locator('.rank-1 .party-record-hero').getAttribute('title'),'Muerta');await page.locator('[data-party-mode=average]').click();await page.locator('[data-activity-day="2026-12-08"]').click();assert.ok(await page.locator('#partyActivityClear').isVisible());await page.locator('#partyActivityClear').click();
+ // Party Activity: compact desktop grid, accessible filters, mobile without horizontal overflow.
+ assert.equal(await page.locator('.party-activity-kpi').count(),4);
+ assert.equal(await page.locator('.party-highlight').count(),3);
+ assert.equal(await page.locator('.party-match-result').first().textContent(),'Win');
+ const desktopCalendar=await page.locator('.party-activity-calendar-panel').boundingBox(),desktopHistory=await page.locator('.party-activity-history-panel').boundingBox();
+ assert.ok(desktopHistory.x>desktopCalendar.x+desktopCalendar.width-1);assert.ok(Math.abs(desktopHistory.y-desktopCalendar.y)<2);
+ assert.ok(Math.abs(desktopCalendar.height-desktopHistory.height)<2);
+ await page.locator('[data-activity-mode=with]').click();assert.equal(await page.locator('.party-activity-match').count(),4);
+ await page.locator('[data-activity-mode=all]').click();assert.equal(await page.locator('.party-activity-match').count(),5);
+ await page.setViewportSize({width:390,height:844});
+ const mobileCalendar=await page.locator('.party-activity-calendar-panel').boundingBox(),mobileHistory=await page.locator('.party-activity-history-panel').boundingBox();
+ assert.ok(mobileHistory.y>=mobileCalendar.y+mobileCalendar.height-1);
+ assert.ok(await page.locator('.party-activity').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+ await page.locator('[data-activity-mode=without]').click();assert.equal(await page.locator('.party-activity-match').count(),1);
+ await page.locator('[data-activity-mode=all]').click();await page.setViewportSize({width:1440,height:900});
  assert.equal(await page.locator('.party-award').count(),7);assert.equal(await page.locator('.party-member-chip').count(),3);assert.equal(await page.locator('.party-member-chip').first().locator('b').textContent(),'Fixture owner');assert.equal(await page.locator('.party-member-chip').first().locator('img').getAttribute('src'),avatar);assert.equal(identityCalls,1);assert.equal(await page.locator('.party-award').first().locator('.party-podium-place').count(),3);assert.ok((await page.locator('.party-award').first().locator('.rank-1').textContent()).includes('Fixture friend'));assert.ok((await page.locator('.party-ranking-coverage').textContent()).includes('5/5'));assert.equal(calls.length,5);
  assert.equal(await page.locator('.party-podium-place small').count(),0);
  assert.equal(await page.locator('.party-member-chip small').count(),0);

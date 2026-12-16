@@ -166,3 +166,7 @@ Owner-only per-player enable with explicit confirmation of player permission; di
 
 ### Admin-managed Auto Sync controls
 Dashboard now displays Auto Sync status without an on/off switch. Only owner can enable/disable the scheduled collection, with player permission. Direct player disable requests to the former preference endpoint are rejected; previous player opt-outs remain protected, and only those players may explicitly reauthorize via their Dashboard. Players may request the owner to stop collection or stop publishing match data in Steam/Dota. Manual Resync remains unchanged. No actual player settings changed in this PR.
+
+
+## Party Activity visual polish
+Compact color-coded KPIs; matched calendar/history panels, readable day counts and win-rate strips with accessible numeric labels; timestamped match rows with hero and Steam avatars in a two-column lineup; top-three Group Highlights with aligned Runs/WR columns and expandable Most active; preserve history scroll on background refresh, reset on filter changes, restore keyboard focus, and responsive mobile layout. Filters, match sources, ranking calculations, scheduled sync and paid quotas unchanged. Browser regression checks desktop/mobile geometry and filter counts using synthetic fixtures. Production visual validation requires deploy.
