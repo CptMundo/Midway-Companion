@@ -7,6 +7,10 @@ const good={...match,replay_url:'http://replay193.valve.net/570/12345_456.dem.bz
 assert.equal(metadataLocator(good,id),'http://replay193.valve.net/570/12345_456.meta.bz2');
 assert.equal(metadataLocator({...good,replay_url:good.replay_url.replace('http:','https:')},id),'https://replay193.valve.net/570/12345_456.meta.bz2');
 for(const replay_url of ['http://evil.example/570/12345_456.dem.bz2','http://replay193.valve.net/570/98765_456.dem.bz2','http://replay193.valve.net/570/12345_456.dem.bz2?x=1'])assert.throws(()=>metadataLocator({...match,replay_url},id));
+assert.equal(metadataLocator({...match,cluster:193,replay_salt:456},id),'https://replay193.valve.net/570/12345_456.meta.bz2');
+assert.equal(metadataLocator({...match,cluster:193,replay_salt:0},id),null);
+assert.equal(metadataLocator({...match,cluster:'evil.example',replay_salt:456},id),null);
+assert.equal(metadataLocator({...match,cluster:193,replay_salt:4294967296},id),null);
 const m=new Map(),cache={match:async k=>m.get(k.url)?.clone(),put:async(k,v)=>m.set(k.url,v.clone())};
 let posts=0;const fetchImpl=async(url,opts)=>{assert.equal(opts.redirect,'manual');if(opts.method==='POST'){posts++;return new Response(JSON.stringify({job:{jobId:'1'}}))}return new Response(JSON.stringify(match))};
 assert.equal((await getMetadata({account,matchId:id,base,cache,fetchImpl})).status,'locator-requested');
@@ -49,6 +53,12 @@ assert.equal((await getMetadata({account,matchId:id,base,cache,fetchImpl:success
  const unknown=await getMetadata({...args,parseRejectionDiagnostic:()=> 'secret arbitrary provider body'});
  assert.equal(unknown.providerDiagnostic,'unclassified-http-400');
  assert.ok(!JSON.stringify(unknown).includes('secret'));
+}
+// A validated cluster and salt can avoid the rejected parse POST entirely.
+{
+ let calls=0;
+ const direct=await getMetadata({account,matchId:id,base,cache:null,fetchImpl:async(url,opts)=>{calls++;assert.notEqual(opts.method,'POST');if(url.startsWith('https://replay193'))return new Response(packed);return new Response(JSON.stringify({...match,cluster:193,replay_salt:456}));},parse:()=>({matchId:id,source:'midway-public-metadata'})});
+ assert.equal(direct.status,'decoded');assert.equal(calls,2);
 }
 const allow={limit:async()=>({success:true})},env={STEAM_API_KEY:'test',SYNC_LIMITER:allow,GLOBAL_LIMITER:allow,METADATA_LIMITER:allow,METADATA_BETA:'1'};
 const req=body=>new Request(base,{method:'POST',headers:{Origin:'https://cptmundo.github.io','Content-Type':'application/json','CF-Connecting-IP':'192.0.2.1'},body:JSON.stringify(body)});

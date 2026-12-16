@@ -2,7 +2,7 @@
 // No IP rotation, automatic paid retries, or alternate provider.
 import {getMetadata,validMetadataId} from './metadata.mjs';
 import {PrivateAccess,validToken,randomToken,validAccount} from './private-auth.mjs';
-import {CloudHistory,validBackupRun,validDifficulty} from './cloud-history.mjs';
+import {CloudHistory,validBackupRun,validDifficulty,metrics} from './cloud-history.mjs';
 import {AutoSync,autoWindow} from './auto-sync.mjs';
 const MINUTE=60000,HOUR=3600000,DAY=86400000;
 export const FREE_LIMITS=Object.freeze({minute:20,day:1000,month:15000});
@@ -26,6 +26,11 @@ export function rateLimitUntil(headers,now){
 const pause=retryAt=>({status:'metadata-paused',reason:'free-budget-paused',retryAt});
 const CACHE_MAX=512*1024,CACHE_ROWS=1000;
 const AUTO_META_BATCH=5,AUTO_META_ATTEMPTS=3,AUTO_META_DAILY=170;
+// Static SQL fragments: absent/null values are not zeros, and both archive and published run must have the core metrics.
+const missingStats=column=>metrics.map(k=>`(COALESCE(json_type(${column},'$.stats.${k}'),'null') NOT IN ('integer','real') OR json_extract(${column},'$.stats.${k}')<0)`).join(' OR ');
+const missingLevel=column=>`(COALESCE(json_type(${column},'$.difficulty'),'null')!='integer' OR json_extract(${column},'$.difficulty') NOT BETWEEN 1 AND 100)`;
+const missingItems=column=>['items','souvenirs','augments'].map(k=>`COALESCE(json_type(${column},'$.${k}'),'null')!='array'`).join(' OR ');
+const incomplete=v=>v.levels!==1||v.difficulty_missing===1||v.items_missing===1||v.stats_missing===1||v.publication_missing===1;
 // Only exact known provider messages become fixed diagnostic codes. Never persist or emit upstream bodies, URLs, or keys.
 export async function classifyOpenDota400(response){
  if(response.status!==400||!response.body)return 'unclassified-http-400';
@@ -50,6 +55,7 @@ export class FreeMetadataEngine{
   this.sql.exec('CREATE TABLE IF NOT EXISTS auto_metadata_jobs (match_id TEXT PRIMARY KEY, attempts INTEGER NOT NULL, next_at INTEGER NOT NULL, status TEXT NOT NULL)');
   this.sql.exec('CREATE TABLE IF NOT EXISTS auto_metadata_usage (day INTEGER PRIMARY KEY, calls INTEGER NOT NULL)');
   this.sql.exec("CREATE TABLE IF NOT EXISTS history_recovery (id INTEGER PRIMARY KEY, enabled INTEGER NOT NULL, last_slot INTEGER NOT NULL, last_at INTEGER NOT NULL)");
+  this.sql.exec('CREATE TABLE IF NOT EXISTS auto_metadata_hourly (id INTEGER PRIMARY KEY, at INTEGER NOT NULL, payload TEXT NOT NULL)');
   this.sql.exec("CREATE TABLE IF NOT EXISTS history_recovery_diagnostics (match_id TEXT PRIMARY KEY, status TEXT NOT NULL, reason TEXT NOT NULL, last_at INTEGER NOT NULL, paid_calls INTEGER NOT NULL)");
  }
  state(id=1){const row=this.sql.exec('SELECT payload FROM budget WHERE id=?',id).toArray()[0];return row?JSON.parse(row.payload):{}}
@@ -58,7 +64,7 @@ export class FreeMetadataEngine{
  metadataAllowed(account,matchId,now=Date.now()){
   return this.env.PRIVATE_BETA==='1'&&this.metadataEnabled()&&this.auto.enabled()&&autoWindow(now)&&this.access.member(account)&&this.auto.status(account,now).optedIn&&!!this.sql.exec('SELECT account FROM party_archive WHERE match_id=? AND account=?',matchId,account).toArray()[0];
  }
- metadataAdmin(now=Date.now()){const day=Math.floor(now/DAY),jobs=this.sql.exec("SELECT status,COUNT(*) AS n FROM auto_metadata_jobs GROUP BY status").toArray();return {enabled:this.metadataEnabled(),callsToday:this.sql.exec('SELECT calls FROM auto_metadata_usage WHERE day=?',day).toArray()[0]?.calls||0,limit:AUTO_META_DAILY,recovered:jobs.find(j=>j.status==='done')?.n||0,pending:jobs.find(j=>j.status==='pending')?.n||0,unavailable:jobs.find(j=>j.status==='unavailable')?.n||0};}
+ metadataAdmin(now=Date.now()){const day=Math.floor(now/DAY),jobs=this.sql.exec("SELECT status,COUNT(*) AS n FROM auto_metadata_jobs GROUP BY status").toArray();const hourly=this.sql.exec('SELECT at,payload FROM auto_metadata_hourly WHERE id=1').toArray()[0];return {hourly:hourly?{at:hourly.at,...JSON.parse(hourly.payload)}:null,enabled:this.metadataEnabled(),callsToday:this.sql.exec('SELECT calls FROM auto_metadata_usage WHERE day=?',day).toArray()[0]?.calls||0,limit:AUTO_META_DAILY,recovered:jobs.find(j=>j.status==='done')?.n||0,pending:jobs.find(j=>j.status==='pending')?.n||0,unavailable:jobs.find(j=>j.status==='unavailable')?.n||0};}
  publishScheduledGroup(group){
   if(!group?.runs||!validMetadataId(group.matchId))return;
   this.ctx.storage.transactionSync(()=>this.cloud.observe(group));
@@ -73,27 +79,46 @@ export class FreeMetadataEngine{
  historyRecoveryEnabled(){return this.sql.exec('SELECT enabled FROM history_recovery WHERE id=1').toArray()[0]?.enabled===1}
  setHistoryRecovery(enabled){this.sql.exec("INSERT INTO history_recovery VALUES(1,?,-1,0) ON CONFLICT(id) DO UPDATE SET enabled=excluded.enabled",enabled?1:0)}
  // Scope is the server-observed history of current, opted-in members; never use uploaded match IDs as paid targets.
- historyRecoveryCoverage(now=Date.now()){
+ historyRecoveryCoverage(now=Date.now(),matchId=null,targets=false,recentOnly=false){
+  // One definition of completeness for the dashboard, queue, cache and completion checks.
+  const filter=matchId?' AND p.match_id=?':'',params=[this.access.owner()||''];if(matchId)params.push(matchId);
+  const targetFilter=targets?`WHERE (v.levels!=1 OR v.difficulty_missing=1 OR v.items_missing=1 OR v.stats_missing=1 OR v.publication_missing=1)
+    AND COALESCE(j.attempts,0)<? AND COALESCE(j.next_at,0)<=?
+    AND (j.status IS NULL OR j.status IN ('pending','done'))${recentOnly?' AND v.latest>=?':''}
+    ORDER BY (v.latest>=?) DESC,CASE WHEN v.latest>=? THEN v.latest END DESC,(v.players>=2 AND v.levels!=1) DESC,(v.levels!=1) DESC,attempts,LENGTH(v.match_id) DESC,v.match_id DESC LIMIT ?`:'';
+  if(targets){const recent=new Date(now-DAY).toISOString();params.push(AUTO_META_ATTEMPTS,now);if(recentOnly)params.push(recent);params.push(recent,recent,AUTO_META_BATCH);}
   return this.sql.exec(`
    WITH active AS (
-    SELECT p.* FROM party_archive p JOIN auto_players a ON a.account=p.account AND a.enabled=1
-    WHERE p.account=? OR EXISTS(SELECT 1 FROM members m WHERE m.account=p.account)
+    SELECT p.*,c.payload AS run FROM party_archive p JOIN auto_players a ON a.account=p.account AND a.enabled=1
+    LEFT JOIN cloud_runs c ON c.account=p.account AND c.match_id=p.match_id
+    WHERE (p.account=? OR EXISTS(SELECT 1 FROM members m WHERE m.account=p.account))${filter}
+   ), per_player AS (
+    SELECT match_id,account,payload,
+      CASE WHEN COALESCE(json_extract(payload,'$.decoded'),0)!=1 OR ${missingLevel('payload')} THEN 1 ELSE 0 END AS difficulty_missing,
+      CASE WHEN COALESCE(json_type(payload,'$.collection'),'null')!='object' OR ${missingItems('run')} THEN 1 ELSE 0 END AS items_missing,
+      CASE WHEN ${missingStats('payload')} OR ${missingStats('run')} THEN 1 ELSE 0 END AS stats_missing,
+      CASE WHEN COALESCE(json_extract(run,'$.source'),'') NOT IN ('midway-public-metadata','midway-replay')
+         OR ${missingLevel('run')} OR COALESCE(json_extract(run,'$.result'),'unknown') NOT IN ('win','loss')
+         OR COALESCE(json_type(run,'$.duration'),'null') NOT IN ('integer','real') OR json_extract(run,'$.duration')<0 THEN 1 ELSE 0 END AS publication_missing
+    FROM active
    ), coverage AS (
-    SELECT match_id,COUNT(*) AS players,
-     COUNT(DISTINCT CASE WHEN json_extract(payload,'$.decoded')=1 AND json_type(payload,'$.difficulty')='integer' AND json_extract(payload,'$.difficulty') BETWEEN 1 AND 100 THEN json_extract(payload,'$.difficulty') END) AS levels,
-     MAX(CASE WHEN COALESCE(json_extract(payload,'$.decoded'),0)!=1 OR COALESCE(json_type(payload,'$.collection'),'null')!='object' THEN 1 ELSE 0 END) AS items_missing
-    FROM active GROUP BY match_id
+    SELECT match_id,COUNT(*) AS players,MAX(json_extract(payload,'$.date')) AS latest,
+     COUNT(DISTINCT CASE WHEN difficulty_missing=0 THEN json_extract(payload,'$.difficulty') END) AS levels,
+     MAX(difficulty_missing) AS difficulty_missing,MAX(items_missing) AS items_missing,MAX(stats_missing) AS stats_missing,MAX(publication_missing) AS publication_missing,
+     COALESCE(MIN(CASE WHEN difficulty_missing=1 OR items_missing=1 OR stats_missing=1 OR publication_missing=1 THEN account END),MIN(account)) AS account
+    FROM per_player GROUP BY match_id
    )
-   SELECT v.match_id,v.players,v.levels,v.items_missing,COALESCE(j.attempts,0) AS attempts,COALESCE(j.next_at,0) AS next_at,COALESCE(j.status,'new') AS job_status
-   FROM coverage v LEFT JOIN auto_metadata_jobs j ON j.match_id=v.match_id
-  `,this.access.owner()||'').toArray();
+   SELECT v.*,COALESCE(j.attempts,0) AS attempts,COALESCE(j.next_at,0) AS next_at,COALESCE(j.status,'new') AS job_status
+   FROM coverage v LEFT JOIN auto_metadata_jobs j ON j.match_id=v.match_id ${targetFilter}
+  `,...params).toArray();
  }
+ incompleteScorecard(matchId){const row=this.historyRecoveryCoverage(Date.now(),matchId)[0];return !!row&&incomplete(row)}
  historyRecoveryReport(now=Date.now()){
-  const rows=this.historyRecoveryCoverage(now),missing=rows.filter(v=>v.levels!==1||v.items_missing===1);
+  const rows=this.historyRecoveryCoverage(now),missing=rows.filter(incomplete);
   const blocked=missing.filter(v=>v.attempts>=AUTO_META_ATTEMPTS||v.job_status==='unavailable'),waiting=missing.filter(v=>v.attempts<AUTO_META_ATTEMPTS&&v.job_status!=='unavailable'&&v.next_at>now),ready=missing.length-blocked.length-waiting.length;
   const state=this.sql.exec('SELECT enabled,last_at FROM history_recovery WHERE id=1').toArray()[0],byId=new Map(missing.map(v=>[v.match_id,v]));
   const recent=this.sql.exec('SELECT match_id,status,reason,last_at,paid_calls FROM history_recovery_diagnostics ORDER BY last_at DESC LIMIT 100').toArray().filter(v=>byId.has(v.match_id)).slice(0,20).map(v=>({...v,attempts:byId.get(v.match_id).attempts,nextAt:byId.get(v.match_id).next_at}));
-  return {enabled:state?.enabled===1,lastAt:state?.last_at||0,total:rows.length,complete:rows.length-missing.length,missing:missing.length,ready,waiting:waiting.length,unavailable:blocked.length,missingDifficulty:missing.filter(v=>v.levels!==1).length,missingItems:missing.filter(v=>v.items_missing===1).length,nextRetry:waiting.length?Math.min(...waiting.map(v=>v.next_at)):0,estimatedCalls:ready*2,recent};
+  return {enabled:state?.enabled===1,lastAt:state?.last_at||0,total:rows.length,complete:rows.length-missing.length,missing:missing.length,ready,waiting:waiting.length,unavailable:blocked.length,missingDifficulty:missing.filter(v=>v.levels!==1||v.difficulty_missing===1).length,missingItems:missing.filter(v=>v.items_missing===1).length,missingStats:missing.filter(v=>v.stats_missing===1).length,missingPublication:missing.filter(v=>v.publication_missing===1).length,nextRetry:waiting.length?Math.min(...waiting.map(v=>v.next_at)):0,estimatedCalls:ready*2,recent};
  }
  recordHistoryDiagnostic(matchId,out,now=Date.now()){
   const status=typeof out.status==='string'&&/^[a-z0-9-]{1,60}$/.test(out.status)?out.status:'metadata-unavailable';
@@ -101,64 +126,43 @@ export class FreeMetadataEngine{
   this.sql.exec('INSERT INTO history_recovery_diagnostics VALUES(?,?,?,?,?) ON CONFLICT(match_id) DO UPDATE SET status=excluded.status,reason=excluded.reason,last_at=excluded.last_at,paid_calls=history_recovery_diagnostics.paid_calls+excluded.paid_calls',matchId,status,reason,now,Math.max(0,Math.min(2,Number(out.paidRequests)||0)));
  }
  async historyRecoveryTick(scheduledAt,now=Date.now()){
-  if(this.env.PRIVATE_BETA!=='1'||!this.historyRecoveryEnabled()||!this.metadataEnabled()||!this.auto.enabled()||!autoWindow(now)||!Number.isFinite(scheduledAt)||!autoWindow(scheduledAt)||Math.abs(now-scheduledAt)>5*MINUTE)return {status:'skipped'};
+  if(this.env.PRIVATE_BETA!=='1'||!this.metadataEnabled()||!this.auto.enabled()||!autoWindow(now)||!Number.isFinite(scheduledAt)||!autoWindow(scheduledAt)||Math.abs(now-scheduledAt)>5*MINUTE)return {status:'skipped'};
+  const recentOnly=!this.historyRecoveryEnabled();
+  // Without bulk recovery, only recent eligible matches may use the five-minute catch-up.
+  if(recentOnly&&!this.metadataTargets(now,true).length)return {status:'skipped'};
   const slot=Math.floor(scheduledAt/(5*MINUTE));
-  const claimed=this.ctx.storage.transactionSync(()=>{const state=this.sql.exec('SELECT enabled,last_slot FROM history_recovery WHERE id=1').toArray()[0];if(!state?.enabled||state.last_slot>=slot)return false;this.sql.exec('UPDATE history_recovery SET last_slot=?,last_at=? WHERE id=1',slot,now);return true});
+  const claimed=this.ctx.storage.transactionSync(()=>{const state=this.sql.exec('SELECT enabled,last_slot FROM history_recovery WHERE id=1').toArray()[0];if((state?.last_slot??-1)>=slot||(!recentOnly&&!state?.enabled))return false;this.sql.exec('INSERT INTO history_recovery VALUES(1,0,?,?) ON CONFLICT(id) DO UPDATE SET last_slot=excluded.last_slot,last_at=excluded.last_at',slot,now);return true});
   if(!claimed)return {status:'duplicate'};
-  const report=await this.recoverScheduledMetadata(now,true);
-  const coverage=this.historyRecoveryReport();
-  if(coverage.missing===coverage.unavailable)this.setHistoryRecovery(false);
-  return {status:'finished',...report};
+  const report=await this.recoverScheduledMetadata(now,true,recentOnly);
+  if(!recentOnly){const coverage=this.historyRecoveryReport();if(coverage.missing===coverage.unavailable)this.setHistoryRecovery(false);}
+  return {...report,mode:recentOnly?'recent-catchup':'full-history'};
  }
- metadataTargets(now=Date.now()){
-  // Only trusted Steam/decoded archive rows can initiate recovery, never uploaded backups.
-  const rows=this.sql.exec(`
-    WITH active AS (
-      SELECT p.* FROM party_archive p
-      WHERE p.account=? OR EXISTS(SELECT 1 FROM members m WHERE m.account=p.account)
-    ), coverage AS (
-      SELECT match_id, COUNT(*) AS players,
-        COUNT(DISTINCT CASE WHEN json_extract(payload,'$.decoded')=1
-          AND json_type(payload,'$.difficulty')='integer'
-          AND json_extract(payload,'$.difficulty') BETWEEN 1 AND 100 THEN json_extract(payload,'$.difficulty') END) AS known
-      FROM active GROUP BY match_id
-    )
-    SELECT p.match_id,MIN(p.account) AS account,COALESCE(j.attempts,0) AS attempts
-    FROM active p JOIN coverage v ON v.match_id=p.match_id
-    JOIN auto_players a ON a.account=p.account AND a.enabled=1
-    LEFT JOIN auto_metadata_jobs j ON j.match_id=p.match_id
-    LEFT JOIN cloud_runs c ON c.account=p.account AND c.match_id=p.match_id
-    WHERE COALESCE(j.attempts,0)<? AND COALESCE(j.next_at,0)<=?
-      AND (j.status IS NULL OR j.status='pending' OR (j.status='done' AND ((v.known!=1) OR COALESCE(json_type(p.payload,'$.collection'),'null')!='object')))
-      AND ((v.known!=1) OR COALESCE(json_extract(p.payload,'$.decoded'),0)!=1
-        OR COALESCE(json_type(p.payload,'$.collection'),'null')!='object'
-        OR COALESCE(json_extract(c.payload,'$.source'),'') NOT IN ('midway-public-metadata','midway-replay'))
-    GROUP BY p.match_id
-    ORDER BY (MAX(json_extract(p.payload,'$.date'))>=?) DESC,(v.players>=2 AND v.known!=1) DESC,(v.known!=1) DESC,attempts,LENGTH(p.match_id) DESC,p.match_id DESC LIMIT ?
-  `,this.access.owner()||'',AUTO_META_ATTEMPTS,now,new Date(now-DAY).toISOString(),AUTO_META_BATCH).toArray();
-  return rows.filter(v=>validMetadataId(v.match_id));
+ metadataTargets(now=Date.now(),recentOnly=false){
+  // The same coverage predicate drives hourly and accelerated batches.
+  return this.historyRecoveryCoverage(now,null,true,recentOnly).filter(v=>validMetadataId(v.match_id));
  }
- async recoverScheduledMetadata(now=Date.now(),accelerated=false){
-  const report={checked:0,recovered:0,paidRequests:0};if(this.recoveryBusy||!this.metadataEnabled()||!this.auto.enabled()||!autoWindow(now))return report;
+ async recoverScheduledMetadata(now=Date.now(),accelerated=false,recentOnly=false){
+  const report={status:'finished',checked:0,recovered:0,paidRequests:0};if(this.recoveryBusy)return {...report,status:'busy'};if(!this.metadataEnabled()||!this.auto.enabled()||!autoWindow(now))return {...report,status:'skipped'};
   this.recoveryBusy=true;try{const keyHash=await this.access.keyHash();
-  for(const job of this.metadataTargets(now)){
-   if(accelerated&&!this.historyRecoveryEnabled())break;
+  for(const job of this.metadataTargets(now,recentOnly)){
+   if(accelerated&&!recentOnly&&!this.historyRecoveryEnabled())break;
    const account=job.account,matchId=job.match_id;if(!this.metadataAllowed(account,matchId))continue;
    if(this.inflight.has(matchId))continue;
    const cached=this.archiveLegacy(matchId);
-   const needsLevel=()=>{
-    const scores=this.cloud.archived(matchId);
-    return new Set(scores.filter(s=>s.decoded===true&&validDifficulty(s.difficulty)).map(s=>s.difficulty)).size!==1;
-   };
-   if(!needsLevel()&&!this.missingCollection(matchId)&&cached?.runs?.[account]&&validBackupRun(cached.runs[account])){
-    this.publishScheduledGroup(cached);this.sql.exec("INSERT INTO auto_metadata_jobs VALUES(?,0,0,'done') ON CONFLICT(match_id) DO UPDATE SET status='done'",matchId);report.recovered++;this.recordHistoryDiagnostic(matchId,{status:'decoded',reason:'cache-hit'});continue;
+   if(cached?.runs?.[account]&&validBackupRun(cached.runs[account])){
+    this.publishScheduledGroup(cached);
+    if(!this.incompleteScorecard(matchId)){this.sql.exec("INSERT INTO auto_metadata_jobs VALUES(?,0,0,'done') ON CONFLICT(match_id) DO UPDATE SET status='done'",matchId);report.recovered++;this.recordHistoryDiagnostic(matchId,{status:'decoded',reason:'cache-hit'});continue;}
    }
-   const current=this.metadataAdmin();if(!this.access.paidReady(keyHash)||current.callsToday>=AUTO_META_DAILY||this.access.paidUsed()>=this.access.settings().cap)continue;
+   const current=this.metadataAdmin();if(!this.access.paidReady(keyHash)||current.callsToday>=AUTO_META_DAILY||this.access.paidUsed()>=this.access.settings().cap){report.status='budget-or-disabled';continue;}
    let out;try{out=await this.score({account,matchId,requirePaid:true},x=>x,true)}catch{out={status:'metadata-unavailable'}}
-   report.checked++;report.paidRequests+=out.paidRequests||0;this.recordHistoryDiagnostic(matchId,{...out,reason:out.providerDiagnostic&&out.reason==='parse-request-upstream-http-400'?'parse-rejected-'+out.providerDiagnostic:out.reason||(out.status==='decoded'&&(needsLevel()||this.missingCollection(matchId))?'incomplete-scorecard':'')});
-   if(out.status==='decoded'&&!needsLevel()&&!this.missingCollection(matchId)){report.recovered++;this.sql.exec("INSERT INTO auto_metadata_jobs VALUES(?,?,0,'done') ON CONFLICT(match_id) DO UPDATE SET status='done'",matchId,job.attempts+1);continue}
-   if(['metadata-paused','paid-disabled','metadata-busy'].includes(out.status)){if(!out.paidRequests)break;}
-   const attempts=job.attempts+1,delay=attempts===1&&['locator-requested','locator-pending'].includes(out.status)?30*60000:[6,24,72][Math.min(attempts-1,2)]*HOUR;
+   report.checked++;report.paidRequests+=out.paidRequests||0;this.recordHistoryDiagnostic(matchId,{...out,reason:out.providerDiagnostic&&out.reason==='parse-request-upstream-http-400'?'parse-rejected-'+out.providerDiagnostic:out.reason||(out.status==='decoded'&&this.incompleteScorecard(matchId)?'incomplete-scorecard':'')});
+   if(out.status==='decoded'&&!this.incompleteScorecard(matchId)){report.recovered++;this.sql.exec("INSERT INTO auto_metadata_jobs VALUES(?,?,0,'done') ON CONFLICT(match_id) DO UPDATE SET status='done'",matchId,job.attempts+1);continue}
+   if(['metadata-paused','paid-disabled','metadata-busy'].includes(out.status)){
+    report.status=out.status;
+    // Throttling/authorization is not a completed match attempt. Preserve existing attempt count and defer.
+    this.sql.exec("INSERT INTO auto_metadata_jobs VALUES(?,?,?,'pending') ON CONFLICT(match_id) DO UPDATE SET next_at=excluded.next_at,status='pending'",matchId,job.attempts,Math.max(Date.now()+30*MINUTE,out.retryAt||0));break;
+   }
+   const attempts=job.attempts+1,delay=['locator-requested','locator-pending'].includes(out.status)?Math.min(attempts,3)*30*MINUTE:[6,24,72][Math.min(attempts-1,2)]*HOUR;
    this.sql.exec('INSERT INTO auto_metadata_jobs VALUES(?,?,?,?) ON CONFLICT(match_id) DO UPDATE SET attempts=excluded.attempts,next_at=excluded.next_at,status=excluded.status',matchId,attempts,Math.max(Date.now()+delay,out.retryAt||0),attempts>=AUTO_META_ATTEMPTS?'unavailable':'pending');
    if(out.status==='metadata-paused'||out.status==='paid-disabled')break;
   }
@@ -195,7 +199,7 @@ export class FreeMetadataEngine{
   const path=new URL(request.url).pathname,data=await request.json();
   // Internal Durable Object binding only; public Worker never forwards this route.
   if(path==='/internal/history-recovery-tick'){if(request.method!=='POST')return new Response(null,{status:405});return send(await this.historyRecoveryTick(data.scheduledAt))}
-  if(path==='/internal/auto-tick'){if(request.method!=='POST')return new Response(null,{status:405});try{this.pruneUsage()}catch{}const tick=await this.auto.run(data.scheduledAt);if(tick.status==='finished'||tick.status==='partial'){try{tick.metadata=await this.recoverScheduledMetadata()}catch{tick.metadata={status:'unavailable'}}}return send(tick)}
+  if(path==='/internal/auto-tick'){if(request.method!=='POST')return new Response(null,{status:405});try{this.pruneUsage()}catch{}const tick=await this.auto.run(data.scheduledAt);if(tick.status==='finished'||tick.status==='partial'){try{tick.metadata=await this.recoverScheduledMetadata()}catch{tick.metadata={status:'unavailable'}}this.sql.exec('INSERT INTO auto_metadata_hourly VALUES(1,?,?) ON CONFLICT(id) DO UPDATE SET at=excluded.at,payload=excluded.payload',Date.now(),JSON.stringify(tick.metadata));}return send(tick)}
   if(path.startsWith('/private/')){
    if(this.env.PRIVATE_BETA!=='1')return new Response(null,{status:403});
    try{const op=path.slice(9),a=this.access;
@@ -296,7 +300,7 @@ export class FreeMetadataEngine{
      const hit=await read(key);
      if(hit&&new URL(key.url).pathname.endsWith('/match/'+matchId)){
       const scores=this.cloud.archived(matchId);
-      if((new Set(scores.filter(s=>s.decoded===true&&validDifficulty(s.difficulty)).map(s=>s.difficulty)).size!==1)||(scheduled&&this.missingCollection(matchId)))return undefined;
+      if((new Set(scores.filter(s=>s.decoded===true&&validDifficulty(s.difficulty)).map(s=>s.difficulty)).size!==1)||(scheduled&&this.incompleteScorecard(matchId)))return undefined;
      }
      return hit;
     };

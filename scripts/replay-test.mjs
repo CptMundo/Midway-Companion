@@ -36,6 +36,10 @@ assert.throws(()=>globalThis.MidwayReplay.parsePublicMetadata(metadata,publicMat
 assert.throws(()=>globalThis.MidwayReplay.parsePublicMetadata(metadata,{...publicMatch,duration:1201},String(account)),/duration differ/);
 assert.throws(()=>globalThis.MidwayReplay.parsePublicMetadata(metadata,{...publicMatch,players:publicMatch.players.map((p,i)=>({...p,player_slot:0}))},String(account)),/slots/);
 assert.throws(()=>globalThis.MidwayReplay.parsePublicMetadata(metadata,{...publicMatch,players:publicMatch.players.map((p,i)=>({...p,deaths:4}))},String(account)),/slot verification/);
+assert.equal(standalone.stats.goldEarned,1000);assert.equal(standalone.stats.bossDamage,100);assert.equal(standalone.stats.damageTaken,789);
+const missingLists={...data,player_list:{...data.player_list,0:{...data.player_list[0]}}};delete missingLists.player_list[0].item_list;delete missingLists.player_list[0].ability_list;delete missingLists.round_list;
+const missingMetadata=cat(integer(2,matchId),bytes(3,bytes(5,cat(enc.encode('VBKV'),[0,0,0,0],kv({dark_carnival_event_metadata:missingLists})))));
+const missing=globalThis.MidwayReplay.parsePublicMetadata(missingMetadata,publicMatch,String(account));assert.equal(missing.items,null);assert.equal(missing.souvenirs,null);assert.equal(missing.augments,null);assert.equal(missing.abilities,null);assert.equal(missing.rounds,null);
 console.log('Public metadata scorecard fixture checks passed; real CDN data not verified.');
 
 export {metadata,publicMatch,account};

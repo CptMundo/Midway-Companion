@@ -3,7 +3,21 @@ import {validAccount} from './private-auth.mjs';
 const rank={'steam-history':1,'steam-sequence':2,'midway-public-metadata':3,'midway-replay':4};
 const mid=id=>typeof id==='string'&&/^[1-9]\d{0,19}$/.test(id);
 export const validDifficulty=v=>Number.isSafeInteger(v)&&v>=1&&v<=100;
-const metrics=['damage','healing','bossDamage','damageTaken','kills','deaths','goldEarned'];
+export const metrics=['damage','healing','bossDamage','damageTaken','kills','deaths','goldEarned'];
+const knownNumber=v=>Number.isFinite(v)&&v>=0;
+const eventSource=r=>r?.source==='midway-public-metadata'||r?.source==='midway-replay';
+// Preserve known values when a newer or higher-priority event scorecard is partial. Steam is not a source of event metrics.
+export function mergeEventFields(best,other){
+ if(!eventSource(best))return {};
+ const fields={};
+ if(eventSource(other)){
+  const stats={...other.stats,...best.stats};for(const [k,v] of Object.entries(other.stats||{}))if(!knownNumber(stats[k])&&knownNumber(v))stats[k]=v;fields.stats=stats;
+  for(const k of ['items','souvenirs','augments','abilities','rounds'])if(!Array.isArray(best[k])&&Array.isArray(other[k]))fields[k]=other[k];
+  if(!validDifficulty(best.difficulty)&&validDifficulty(other.difficulty))fields.difficulty=other.difficulty;
+ }
+ for(const k of ['duration','deaths'])if(!knownNumber(best[k])&&knownNumber(other?.[k]))fields[k]=other[k];
+ return fields;
+}
 const collectionId=id=>typeof id==='string'&&/^item_[a-z0-9_]{1,100}$/.test(id);
 function collectionEvidence(r,prior){
  if(!Array.isArray(r.items))return prior?.collection??null;
@@ -22,7 +36,7 @@ export function mergeBackupRun(old,r){
  const peers=new Map();
  for(const p of [...(Array.isArray(other.teammates)?other.teammates:[]),...(Array.isArray(best.teammates)?best.teammates:[])])if(validAccount(p?.id))peers.set(p.id,p);
  const a=Array.isArray(best.teamHeroes)?best.teamHeroes:[],b=Array.isArray(other.teamHeroes)?other.teamHeroes:[];
- return {...other,...best,...(best.result==='unknown'&&other.result!=='unknown'?{result:other.result}:{}),...(a.filter(Boolean).length>=b.filter(Boolean).length?{teamHeroes:a}:{teamHeroes:b}),teammates:[...peers.values()].slice(0,3)};
+ return {...other,...best,...mergeEventFields(best,other),...(best.result==='unknown'&&other.result!=='unknown'?{result:other.result}:{}),...(a.filter(Boolean).length>=b.filter(Boolean).length?{teamHeroes:a}:{teamHeroes:b}),teammates:[...peers.values()].slice(0,3)};
 }
 export class CloudHistory{
  constructor(ctx,access){this.ctx=ctx;this.sql=ctx.storage.sql;this.access=access;

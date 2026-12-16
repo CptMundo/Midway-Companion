@@ -16,6 +16,7 @@ export class AutoSync{
  this.sql.exec('CREATE TABLE IF NOT EXISTS auto_preference_source (account TEXT PRIMARY KEY, source TEXT NOT NULL)');
  this.sql.exec('CREATE TABLE IF NOT EXISTS auto_tick_timing (slot INTEGER PRIMARY KEY, started INTEGER NOT NULL, ended INTEGER)');
  this.sql.exec('CREATE TABLE IF NOT EXISTS match_recovery (match_id TEXT PRIMARY KEY, attempts INTEGER NOT NULL, next_at INTEGER NOT NULL, status TEXT NOT NULL)');
+ this.sql.exec('CREATE TABLE IF NOT EXISTS auto_history_cursor (account TEXT PRIMARY KEY, cursor TEXT)');
  this.sql.exec('CREATE TABLE IF NOT EXISTS auto_seen (account TEXT NOT NULL, match_id TEXT NOT NULL, sequence TEXT, detailed INTEGER NOT NULL, attempts INTEGER NOT NULL, PRIMARY KEY(account,match_id))');
  }
  enabled(){return this.sql.exec('SELECT enabled FROM auto_settings WHERE id=1').toArray()[0]?.enabled===1}
@@ -30,7 +31,7 @@ export class AutoSync{
  this.sql.exec('INSERT INTO auto_preference_source VALUES(?,?) ON CONFLICT(account) DO UPDATE SET source=excluded.source',account,next);
  });
  }
- remove(account){this.sql.exec('DELETE FROM auto_preference_source WHERE account=?',account);this.sql.exec('DELETE FROM auto_players WHERE account=?',account);this.sql.exec('DELETE FROM auto_seen WHERE account=?',account)}
+ remove(account){this.sql.exec('DELETE FROM auto_preference_source WHERE account=?',account);this.sql.exec('DELETE FROM auto_players WHERE account=?',account);this.sql.exec('DELETE FROM auto_seen WHERE account=?',account);this.sql.exec('DELETE FROM auto_history_cursor WHERE account=?',account)}
  status(account,now=Date.now()){const p=this.sql.exec('SELECT enabled,last_at,status FROM auto_players WHERE account=?',account).toArray()[0];return {enabled:this.enabled(),optedIn:p?.enabled===1,source:this.preferenceSource(account)||(p?(p.enabled?'player-on':'player-off'):''),lastAt:p?.last_at||0,status:p?.status||'never',nextAt:nextAuto(now),activeWindow:autoWindow(now)}}
  admin(now=Date.now()){const players=this.sql.exec('SELECT account,enabled,last_at,status FROM auto_players').toArray().filter(p=>this.access.member(p.account)).map(p=>({...p,source:this.preferenceSource(p.account)||(!p.enabled?'player-off':'player-on')}));const day=Math.floor(now/DAY)*24;
  const totals=this.sql.exec('SELECT COALESCE(SUM(checks),0) AS checks,COALESCE(SUM(matches),0) AS matches,COALESCE(SUM(calls),0) AS calls,COALESCE(SUM(reused),0) AS reused,COALESCE(SUM(errors),0) AS errors FROM auto_ticks WHERE slot>=?',day).one();
@@ -55,7 +56,8 @@ export class AutoSync{
  if((job?.attempts||0)>=MAX_RECOVERY_ATTEMPTS||(job?.next_at||0)>now)continue;
  ready.set(r.matchId,{matchId:r.matchId,sequence:r.sequence,attempts:job?.attempts||0});
  }
- return [...ready.values()].sort((a,b)=>a.attempts-b.attempts||(BigInt(a.matchId)>BigInt(b.matchId)?1:BigInt(a.matchId)<BigInt(b.matchId)?-1:0)).slice(0,2);
+ const newest=new Set(fresh.map(r=>r.matchId));
+ return [...ready.values()].sort((a,b)=>Number(newest.has(b.matchId))-Number(newest.has(a.matchId))||a.attempts-b.attempts||(BigInt(a.matchId)>BigInt(b.matchId)?-1:BigInt(a.matchId)<BigInt(b.matchId)?1:0)).slice(0,2);
  }
  recordRecovery(id,now){
  const prev=this.sql.exec('SELECT attempts FROM match_recovery WHERE match_id=?',id).toArray()[0],attempts=(prev?.attempts||0)+1,ok=this.cloud.outcome(id).result!=='unknown';
@@ -66,7 +68,7 @@ export class AutoSync{
  const slot=Math.floor(scheduledAt/HOUR),day=Math.floor(now/DAY)*24;
  const claimed=this.ctx.storage.transactionSync(()=>{if(this.sql.exec('SELECT slot FROM auto_ticks WHERE slot=?',slot).toArray().length)return false;this.sql.exec("INSERT INTO auto_ticks VALUES(?,0,0,0,0,0,'running')",slot);this.sql.exec('INSERT INTO auto_tick_timing VALUES(?,?,NULL)',slot,now);this.sql.exec('DELETE FROM auto_ticks WHERE slot<?',day-24*32);this.sql.exec('DELETE FROM auto_tick_timing WHERE slot<?',day-24*32);return true});if(!claimed)return {status:'duplicate'};
  const users=this.sql.exec('SELECT account FROM auto_players WHERE enabled=1 ORDER BY account').toArray().map(p=>p.account).filter(id=>this.access.member(id)).slice(0,MAX_USERS);
- const memo=new Map(),tickIds=new Set();let checks=0,matches=0,calls=0,reused=0,errors=0,paused=false;
+ const memo=new Map(),tickIds=new Set();let checks=0,matches=0,calls=0,reused=0,errors=0,paused=false,partial=false;
  const update=()=>this.sql.exec('UPDATE auto_ticks SET checks=?,matches=?,calls=?,reused=?,errors=? WHERE slot=?',checks,matches,calls,reused,errors,slot);
  const active=()=>!paused&&this.enabled()&&autoWindow(clock());
  const request=async(url,opts)=>{
@@ -83,19 +85,28 @@ export class AutoSync{
  const seen=this.sql.exec('SELECT match_id FROM auto_seen WHERE account=? ORDER BY LENGTH(match_id) DESC,match_id DESC LIMIT 2000',account).toArray().map(r=>r.match_id);
  const out=await syncSteam({account,apiKey:this.env.STEAM_API_KEY,known:seen,maxLookups:0,fetchImpl:request});
  const fresh=out.runs.filter(validBackupRun);
- const targets=this.recoveryTargets(account,fresh,clock()).map(({matchId,sequence})=>({matchId,sequence}));
- let details=[],attempted=[];if(targets.length&&active()){const d=await syncSteam({account,apiKey:this.env.STEAM_API_KEY,details:targets,maxLookups:2,fetchImpl:request});details=d.runs.filter(validBackupRun);attempted=d.attempted||[];if(d.retryable)state='partial'}
+ // The newest page always runs first. Persist a historical cursor and spend at most one of the two existing follow-up requests on it.
+ const historyState=this.sql.exec('SELECT cursor FROM auto_history_cursor WHERE account=?',account).toArray()[0];
+ const pendingCursor=historyState?.cursor??(!historyState||out.runs.length===out.eligible?out.nextCursor:null);
+ let older=[],detailLimit=2,nextCursor=pendingCursor??null;
+ if(pendingCursor&&active()){
+  detailLimit=1;
+  try{const backfill=await syncSteam({account,apiKey:this.env.STEAM_API_KEY,cursor:pendingCursor,known:[...new Set([...seen,...fresh.map(r=>r.matchId)])],maxLookups:0,fetchImpl:request});older=backfill.runs.filter(validBackupRun);nextCursor=backfill.nextCursor===pendingCursor?null:backfill.nextCursor;}catch{state='partial';}
+ }
+ const discovered=[...new Map([...older,...fresh].map(r=>[r.matchId,r])).values()];
+ const targets=this.recoveryTargets(account,discovered,clock()).map(({matchId,sequence})=>({matchId,sequence})).slice(0,detailLimit);
+ let details=[],attempted=[];if(targets.length&&active()){try{const d=await syncSteam({account,apiKey:this.env.STEAM_API_KEY,details:targets,maxLookups:detailLimit,fetchImpl:request});details=d.runs.filter(validBackupRun);attempted=d.attempted||[];if(d.retryable)state='partial'}catch{state='partial'}}
  if(!this.access.member(account)||!this.status(account).optedIn)continue;
- const combined=[...new Map([...fresh,...details].map(r=>[r.matchId,r])).values()];
+ const combined=[...new Map([...discovered,...details].map(r=>[r.matchId,r])).values()];
  for(let i=0;i<combined.length;i+=10)this.cloud.save(account,combined.slice(i,i+10),true);
  if(combined.length)this.cloud.observeSteam(account,combined);
  for(const id of attempted)if(active()||details.some(r=>r.matchId===id))this.recordRecovery(id,clock());
- this.ctx.storage.transactionSync(()=>{for(const run of combined)this.sql.exec('INSERT INTO auto_seen VALUES(?,?,?,?,0) ON CONFLICT(account,match_id) DO UPDATE SET sequence=COALESCE(excluded.sequence,auto_seen.sequence),detailed=MAX(auto_seen.detailed,excluded.detailed)',account,run.matchId,run.sequence||null,run.source==='steam-sequence'?1:0);for(const id of attempted)this.sql.exec('UPDATE auto_seen SET attempts=attempts+1 WHERE account=? AND match_id=? AND detailed=0',account,id)});
- for(const run of fresh)if(!tickIds.has(run.matchId)){tickIds.add(run.matchId);matches++}
- if(!out.discovered)state='no-public-history';
+ this.ctx.storage.transactionSync(()=>{this.sql.exec('INSERT INTO auto_history_cursor VALUES(?,?) ON CONFLICT(account) DO UPDATE SET cursor=excluded.cursor',account,nextCursor);for(const run of combined)this.sql.exec('INSERT INTO auto_seen VALUES(?,?,?,?,0) ON CONFLICT(account,match_id) DO UPDATE SET sequence=COALESCE(excluded.sequence,auto_seen.sequence),detailed=MAX(auto_seen.detailed,excluded.detailed)',account,run.matchId,run.sequence||null,run.source==='steam-sequence'?1:0);for(const id of attempted)this.sql.exec('UPDATE auto_seen SET attempts=attempts+1 WHERE account=? AND match_id=? AND detailed=0',account,id)});
+ for(const run of discovered)if(!tickIds.has(run.matchId)){tickIds.add(run.matchId);matches++}
+ if(!out.discovered&&state==='ok')state='no-public-history';if(state==='partial')partial=true;
  }catch{errors++;state='temporarily-unavailable'}
  this.sql.exec('UPDATE auto_players SET last_at=?,status=? WHERE account=?',clock(),state,account);update();
- }}finally{this.sql.exec('UPDATE auto_ticks SET status=? WHERE slot=?',errors||paused?'partial':'finished',slot);this.sql.exec('UPDATE auto_tick_timing SET ended=? WHERE slot=?',clock(),slot)}
- return {status:errors||paused?'partial':'finished',checks,matches,calls,reused,errors};
+ }}finally{this.sql.exec('UPDATE auto_ticks SET status=? WHERE slot=?',errors||paused||partial?'partial':'finished',slot);this.sql.exec('UPDATE auto_tick_timing SET ended=? WHERE slot=?',clock(),slot)}
+ return {status:errors||paused||partial?'partial':'finished',checks,matches,calls,reused,errors};
  }
 }
