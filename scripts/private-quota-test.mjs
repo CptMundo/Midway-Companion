@@ -141,7 +141,7 @@ try{
 
 // Scheduled advanced scorecards: trusted match source, shared cache, deduplication, paid accounting without a session grant.
 {
- const d=new DatabaseSync(':memory:'),sql={exec(q,...p){const st=d.prepare(q);if(/^\s*SELECT/i.test(q)){const rows=st.all(...p);return {toArray:()=>rows,one:()=>rows[0]}}st.run(...p);return {toArray:()=>[]}}};
+ const d=new DatabaseSync(':memory:'),sql={exec(q,...p){const st=d.prepare(q);if(/^\s*(?:SELECT|WITH)\b/i.test(q)){const rows=st.all(...p);return {toArray:()=>rows,one:()=>rows[0]}}st.run(...p);return {toArray:()=>[]}}};
  const ctx={storage:{sql,transactionSync(fn){d.exec('BEGIN IMMEDIATE');try{const v=fn();d.exec('COMMIT');return v}catch(e){d.exec('ROLLBACK');throw e}}}};
  const env={PRIVATE_BETA:'1',PRIVATE_ADMIN_ID:'123',OPENDOTA_API_KEY:'test-only'},engine=new FreeMetadataEngine(ctx,env),a=engine.access;
  const originalNow=Date.now,originalFetch=globalThis.fetch;let now=Date.parse('2026-12-15T10:00:00Z'),calls=0;Date.now=()=>now;
