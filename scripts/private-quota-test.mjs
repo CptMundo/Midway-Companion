@@ -168,6 +168,10 @@ try{
   sql.exec("INSERT INTO auto_metadata_jobs VALUES('1005',1,0,'done')");
   const missingGoldReport=engine.historyRecoveryReport();
   assert.equal(missingGoldReport.missingStats,1);assert.equal(missingGoldReport.fieldCounts.goldEarned,1);assert.equal(missingGoldReport.fieldCounts.healing,0);
+  const rawNoMatch=await engine.investigateMatch('999999');assert.equal(rawNoMatch.status,'not-eligible');
+  sql.exec("UPDATE auto_metadata_jobs SET next_at=? WHERE match_id='1005'",now+3600000);
+  const beforeInvestigate=calls,wait=await engine.investigateMatch('1005');assert.equal(wait.status,'waiting-for-retry');assert.equal(wait.paidRequests,0);assert.equal(calls,beforeInvestigate);
+  sql.exec("UPDATE auto_metadata_jobs SET next_at=0 WHERE match_id='1005'");
   const missingGoldRow=missingGoldReport.recent.find(v=>v.match_id==='1005');
   assert.deepEqual(missingGoldRow.missingFields,['goldEarned']);assert.deepEqual(missingGoldRow.archiveMissing,['goldEarned']);assert.deepEqual(missingGoldRow.cloudMissing,['goldEarned']);assert.deepEqual(missingGoldRow.goldEvidence,['absent']);
   assert.equal(engine.metadataTargets()[0].match_id,'1005');
@@ -261,7 +265,10 @@ console.log('Scheduled scorecards: cache, shared matches, retry delay, authoriza
    assert.equal(engine.playerAutoStatus(owner).lastCycle.newMatches,0);
    const requestForce=t=>engine.fetch(new Request('https://metadata.internal/private/admin',{method:'POST',body:JSON.stringify({token:t,action:'auto-force'})}));
    const peerToken=randomToken();sql.exec('INSERT INTO sessions VALUES(?,?,?)',await hash(peerToken),peer,now+86400000);
-   assert.equal((await requestForce(peerToken)).status,403);assert.equal((await requestForce('0'.repeat(64))).status,403);
+   assert.equal((await requestForce(peerToken)).status,403);
+   const requestInvestigation=t=>engine.fetch(new Request('https://metadata.internal/private/investigate-match',{method:'POST',body:JSON.stringify({token:t,matchId:id})}));
+   assert.equal((await requestInvestigation(peerToken)).status,403);assert.equal((await requestInvestigation('0'.repeat(64))).status,403);
+   const inspect=await (await requestInvestigation(token)).json();assert.equal(inspect.status,'complete-from-cache');assert.equal(inspect.paidRequests,0);assert.equal((await requestForce('0'.repeat(64))).status,403);
    const previousFetch=globalThis.fetch;let checkedLive=false;globalThis.fetch=async(...args)=>{if(!checkedLive&&new URL(args[0]).hostname==='api.steampowered.com'){checkedLive=true;assert.equal(engine.cycleProgress().status,'running');assert.equal(engine.playerAutoStatus(owner).cycle.stage,'steam');assert.equal((await engine.runAutoCycle(now)).status,'busy');}return previousFetch(...args)};
    const forced=await (await requestForce(token)).json();assert.equal(forced.status,'finished');assert.equal(checkedLive,true);assert.equal(engine.cycleProgress().forced,true);assert.equal(engine.playerAutoStatus(owner).lastCycle.forced,true);assert.equal(engine.playerAutoStatus(owner).lastCycle.newMatches,0);
    const beforeCooldown=calls.length;assert.equal((await (await requestForce(token)).json()).status,'cooldown');assert.equal(calls.length,beforeCooldown);assert.equal((await tick()).status,'duplicate');
