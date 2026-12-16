@@ -123,9 +123,12 @@ console.log('Worker fetch compatibility and no-redirect regression passed.');
   let api=0,cdn=0,observed;
   const recoveryFetch=async(url,opts)=>{assert.notEqual(opts.method,'POST');if(url.includes('api.opendota.com')){api++;return new Response(JSON.stringify(good))}cdn++;return new Response(packed)};
   const args={account,matchId:id,base,cache:recoveryCache,sharedCache:true,reuseLocator:true,authorizedAccounts:['124'],fetchImpl:recoveryFetch,observeGroup:g=>{observed=g},parse:(bytes,m,a)=>{if(a==='123')throw Error('invalid requested player');return {matchId:id,source:'midway-public-metadata',stats:{goldEarned:Number(a)}}}};
-  const first=await getMetadata(args);
+  const first=await getMetadata({...args,retainRaw:true});
   assert.equal(first.status,'public-account-unavailable');assert.equal(first.peerRecovered,true);assert.equal(observed.runs['124'].stats.goldEarned,124);assert.equal(observed.runs['123'],undefined);
   assert.equal(api,1);assert.equal(cdn,1);
+  const offline=await getMetadata({...args,cacheOnly:true,redecode:true,fetchImpl:()=>{throw Error('network forbidden')},parse:(bytes,m,a)=>({matchId:id,source:'midway-public-metadata',stats:{goldEarned:Number(a)}})});
+  assert.equal(offline.rawCache,true);assert.equal(offline.run.stats.goldEarned,123);assert.equal(api,1);assert.equal(cdn,1);
+  const deniedOffline=await getMetadata({...args,account:'999',authorizedAccounts:[],cacheOnly:true,redecode:true,fetchImpl:()=>{throw Error('network forbidden')}});assert.equal(deniedOffline.status,'raw-cache-unavailable');
   // Bypass only the incomplete group scorecard; the verified locator remains reusable.
   for(const key of entries.keys())if(key.endsWith('/match/'+id))entries.delete(key);
   const second=await getMetadata({...args,parse:(bytes,m,a)=>({matchId:id,source:'midway-public-metadata',stats:{goldEarned:Number(a)}})});
