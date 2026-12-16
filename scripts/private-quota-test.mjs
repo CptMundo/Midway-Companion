@@ -141,7 +141,7 @@ try{
 
 // Scheduled advanced scorecards: trusted match source, shared cache, deduplication, paid accounting without a session grant.
 {
- const d=new DatabaseSync(':memory:'),sql={exec(q,...p){const st=d.prepare(q);if(/^\s*SELECT/i.test(q)){const rows=st.all(...p);return {toArray:()=>rows,one:()=>rows[0]}}st.run(...p);return {toArray:()=>[]}}};
+ const d=new DatabaseSync(':memory:'),sql={exec(q,...p){const st=d.prepare(q);if(/^\s*(?:SELECT|WITH)\b/i.test(q)){const rows=st.all(...p);return {toArray:()=>rows,one:()=>rows[0]}}st.run(...p);return {toArray:()=>[]}}};
  const ctx={storage:{sql,transactionSync(fn){d.exec('BEGIN IMMEDIATE');try{const v=fn();d.exec('COMMIT');return v}catch(e){d.exec('ROLLBACK');throw e}}}};
  const env={PRIVATE_BETA:'1',PRIVATE_ADMIN_ID:'123',OPENDOTA_API_KEY:'test-only'},engine=new FreeMetadataEngine(ctx,env),a=engine.access;
  const originalNow=Date.now,originalFetch=globalThis.fetch;let now=Date.parse('2026-12-15T10:00:00Z'),calls=0;Date.now=()=>now;
@@ -159,9 +159,23 @@ try{
   const cached=await engine.recoverScheduledMetadata();assert.equal(cached.recovered,1);assert.equal(calls,0);
   assert.equal(engine.cloud.delta('123',0).runs[0].difficulty,4);assert.equal(engine.cloud.delta('200',0).runs[0].stats.damage,500);
   assert.equal(engine.metadataTargets().length,0);
-  engine.cloud.observeSteam('123',[steam('1002')]);assert.equal(engine.metadataTargets().length,1);
+  // A shared match without the owner was incorrectly marked done by a partial cache hit.
+  await a.admin(token,'add',{account:'300',label:'Another',daily:15});
+  engine.auto.setPlayer('300',true);
+  const partial={matchId:'1002',runs:{'200':{...score('1002'),difficulty:null},'300':{...score('1002'),difficulty:null}}};
+  engine.publishScheduledGroup(partial);
+  sql.exec("INSERT INTO auto_metadata_jobs VALUES('1002',0,0,'done')");
+  sql.exec('INSERT INTO cache VALUES(?,?,?)','/__midway_metadata_beta/v1/match/1002',now+86400000,JSON.stringify(partial));
+  engine.cloud.observeSteam('123',[{...steam('9998'),teammates:[]}]);
+  assert.equal(engine.metadataTargets()[0].match_id,'1002');
+  sql.exec("DELETE FROM party_archive WHERE match_id='9998'");
+  assert.equal(engine.metadataTargets().length,1);
   const result=await engine.recoverScheduledMetadata();assert.equal(result.paidRequests,1);assert.equal(calls,1);assert.equal(a.paidUsed(now),1);
   assert.equal((await engine.recoverScheduledMetadata()).paidRequests,0);assert.equal(calls,1);
+  assert.equal(sql.exec("SELECT status FROM auto_metadata_jobs WHERE match_id='1002'").one().status,'pending');
+  engine.cloud.observe({matchId:'1002',runs:{'300':score('1002')}});
+  assert.equal(engine.cloud.activity().matches.find(m=>m.matchId==='1002').difficulty,4);
+  assert.ok(!engine.metadataTargets(now+86400000).some(j=>j.match_id==='1002'));
   engine.cloud.observeSteam('123',[steam('1003')]);assert.equal((await engine.recoverScheduledMetadata()).paidRequests,1);assert.equal(a.paidUsed(now),2);
   engine.cloud.observeSteam('123',[steam('1004')]);assert.equal((await engine.recoverScheduledMetadata()).paidRequests,0);assert.equal(calls,2);
   assert.equal(sql.exec('SELECT COUNT(*) AS n FROM sync_daily').one().n,0);assert.equal(engine.metadataAdmin().callsToday,2);
