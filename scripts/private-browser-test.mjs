@@ -14,7 +14,7 @@ try{
   if(u.pathname==='/api/auto-delta')return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({account:'123',runs:[],revision:0,more:false,auto:{enabled:true,optedIn:false,lastAt:0}})});
   if(u.pathname==='/api/cloud-restore')return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({account:'123',runs:[],next:null})});
   if(u.pathname==='/api/cloud-save')return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({ok:true,count:req.postDataJSON().runs.length})});
-  if(u.pathname==='/api/party-activity')return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({matches:[{matchId:'555',date:'2026-12-08T12:00:00Z',result:'win',scores:[{account:'456',hero:'Lina',label:'Fixture friend',decoded:true,stats:{damage:200}},{account:'789',hero:'Muerta',label:'Fixture third',decoded:true,stats:{damage:300}}]}],next:null})});
+  if(u.pathname==='/api/party-activity')return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({matches:[{matchId:'555',date:'2026-12-08T12:00:00Z',result:'win',difficulty:4,scores:[{account:'456',hero:'Lina',label:'Fixture friend',decoded:true,stats:{damage:200}},{account:'789',hero:'Muerta',label:'Fixture third',decoded:true,stats:{damage:300}}]}],next:null})});
   if(u.pathname==='/api/me'){identityCalls++;assert.equal(req.method(),'POST');assert.equal((await req.allHeaders()).origin,origin);return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({account:'123',name:'Fixture owner',avatar})})}
   if(u.pathname==='/api/steam-sync'){
    const b=req.postDataJSON(),h=await req.allHeaders();assert.equal(h.origin,origin);assert.equal(b.account,'123');assert.match(h['x-midway-run'],/^[a-f0-9]{64}$/);calls.push(b);runHeaders.push(h['x-midway-run']);
@@ -65,6 +65,7 @@ try{
  assert.equal(await page.locator('[data-ranking-scope]').count(),0);await page.locator('[data-party-mode=best]').click();assert.equal(await page.locator('.party-award').first().locator('.rank-1 .party-record-hero').getAttribute('title'),'Muerta');await page.locator('[data-party-mode=average]').click();await page.locator('[data-activity-day="2026-12-08"]').click();assert.ok(await page.locator('#partyActivityClear').isVisible());await page.locator('#partyActivityClear').click();
  // Party Activity: compact desktop grid, accessible filters, mobile without horizontal overflow.
  assert.equal(await page.locator('.party-activity-kpi').count(),4);
+ await page.locator('#partyDifficulty').selectOption('4');assert.equal(await page.locator('.party-activity-match').count(),1);assert.equal(await page.locator('.party-match-difficulty').textContent(),'D4');await page.locator('#partyDifficulty').selectOption('unknown');assert.equal(await page.locator('.party-activity-match').count(),4);await page.locator('#partyDifficulty').selectOption('all');
  assert.equal(await page.locator('.party-highlight').count(),3);
  assert.equal(await page.locator('.party-match-result').first().textContent(),'Win');
  const desktopCalendar=await page.locator('.party-activity-calendar-panel').boundingBox(),desktopHistory=await page.locator('.party-activity-history-panel').boundingBox();
