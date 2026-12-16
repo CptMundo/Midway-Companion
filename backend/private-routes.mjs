@@ -115,7 +115,9 @@ export async function privateRoute(request,env,profileProvider){
    if(request.method!=='POST'||!request.headers.get('Content-Type')?.startsWith('application/json'))return json({error:'Use JSON POST'},405);
    const ip=request.headers.get('CF-Connecting-IP'),limiter=env.PAID_METADATA_LIMITER||env.METADATA_LIMITER;
    if(!ip||!limiter)return json({error:'Storage protection unavailable'},503);
-   const checks=await Promise.all([limiter.limit({key:'cloud-ip:'+ip}),limiter.limit({key:'cloud-account:'+member.account})]);
+   // Read-only party archive must not compete with multi-batch backups/restores.
+   const scope=path==='/api/party-activity'?'party-archive':path==='/api/auto-delta'?'cloud-delta':'cloud';
+   const checks=await Promise.all([limiter.limit({key:scope+'-ip:'+ip}),limiter.limit({key:scope+'-account:'+member.account})]);
    if(checks.some(x=>!x.success))return json({error:'Storage rate limit'},429);
    const reader=request.body?.getReader();if(!reader)return json({error:'Invalid request'},400);
    let bytes=0,raw='';const decoder=new TextDecoder();

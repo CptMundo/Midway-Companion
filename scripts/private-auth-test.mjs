@@ -34,4 +34,10 @@ const cookieHeader={'Cookie':'__Host-midway_session='+state};
 const adminGet=await privateRoute(new Request(origin+'/admin?tab=budget',{headers:cookieHeader}),adminEnv);assert.ok((await adminGet.text()).includes('data-tab="budget"'));
 const adminPost=await privateRoute(new Request(origin+'/admin',{method:'POST',headers:{...cookieHeader,Origin:origin,'Content-Type':'application/x-www-form-urlencoded'},body:'action=settings&cap=15000&enabled=yes'}),adminEnv);assert.equal(adminPost.status,303);assert.equal(adminPost.headers.get('Location'),'/admin?tab=budget');assert.equal(adminRPCs.at(-1).data.cap,'15000');
 const denied=await privateRoute(new Request(origin+'/admin',{method:'POST',headers:{...cookieHeader,Origin:'https://evil.example','Content-Type':'application/x-www-form-urlencoded'},body:'action=settings&cap=45000'}),adminEnv);assert.equal(denied.status,403);
+// Archive requests have their own bounded keys even while cloud backups are throttled.
+const storageKeys=[];const storageEnv={...adminEnv,PAID_METADATA_LIMITER:{limit:async({key})=>{storageKeys.push(key);return {success:!key.startsWith('cloud-')}}}};
+const storageCall=path=>privateRoute(new Request(origin+path,{method:'POST',headers:{...cookieHeader,Origin:origin,'Content-Type':'application/json','CF-Connecting-IP':'192.0.2.1'},body:'{}'}),storageEnv);
+assert.equal((await storageCall('/api/cloud-restore')).status,429);
+assert.equal((await storageCall('/api/party-activity')).status,200);
+assert.ok(storageKeys.includes('party-archive-account:123'));assert.ok(storageKeys.includes('cloud-account:123'));
 console.log('Admin tab routing, server-rendered charts, escaping, security headers and action redirects passed.');
