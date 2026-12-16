@@ -116,3 +116,22 @@ let valveCalls=0;
 await assert.rejects(()=>getMetadata({account,matchId:'12351',base,cache,fetchImpl:async(url,opts)=>{assert.equal(opts.redirect,'manual');if(url.includes('replay193')){valveCalls++;return new Response(null,{status:302,headers:{Location:'https://example.com/never-follow'}})}return new Response(JSON.stringify(redirectMatch))}}),/valve-http-302/);
 assert.equal(valveCalls,1);
 console.log('Worker fetch compatibility and no-redirect regression passed.');
+
+ // Scheduled recovery: a verified locator is reusable without another paid API lookup.
+ {
+  const entries=new Map(),recoveryCache={match:async k=>entries.get(k.url)?.clone(),put:async(k,v)=>entries.set(k.url,v.clone()),delete:async k=>entries.delete(k.url)};
+  let api=0,cdn=0,observed;
+  const recoveryFetch=async(url,opts)=>{assert.notEqual(opts.method,'POST');if(url.includes('api.opendota.com')){api++;return new Response(JSON.stringify(good))}cdn++;return new Response(packed)};
+  const args={account,matchId:id,base,cache:recoveryCache,sharedCache:true,reuseLocator:true,authorizedAccounts:['124'],fetchImpl:recoveryFetch,observeGroup:g=>{observed=g},parse:(bytes,m,a)=>{if(a==='123')throw Error('invalid requested player');return {matchId:id,source:'midway-public-metadata',stats:{goldEarned:Number(a)}}}};
+  const first=await getMetadata(args);
+  assert.equal(first.status,'public-account-unavailable');assert.equal(first.peerRecovered,true);assert.equal(observed.runs['124'].stats.goldEarned,124);assert.equal(observed.runs['123'],undefined);
+  assert.equal(api,1);assert.equal(cdn,1);
+  // Bypass only the incomplete group scorecard; the verified locator remains reusable.
+  for(const key of entries.keys())if(key.endsWith('/match/'+id))entries.delete(key);
+  const second=await getMetadata({...args,parse:(bytes,m,a)=>({matchId:id,source:'midway-public-metadata',stats:{goldEarned:Number(a)}})});
+  assert.equal(second.run.stats.goldEarned,123);assert.equal(api,1);assert.equal(cdn,2);
+  // An unrelated requesting account cannot use the locator or recover any other player's data.
+  for(const key of entries.keys())if(key.endsWith('/match/'+id))entries.delete(key);
+  const denied=await getMetadata({...args,account:'999',authorizedAccounts:[]});
+  assert.equal(denied.status,'public-account-unavailable');assert.equal(cdn,2);
+ }
