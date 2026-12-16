@@ -20,6 +20,36 @@ let downloads=0;const successFetch=async(url,opts)=>{if(url.startsWith('http://r
 const parsed=await getMetadata({account,matchId:id,base,cache,fetchImpl:successFetch,parse:(bytes,m,a)=>{assert.equal(bytes.toString(),'midway-public-metadata-fixture');assert.equal(a,account);return {matchId:id,source:'midway-public-metadata',stats:{damage:123,healing:456}}}});
 assert.equal(parsed.run.metadataTransport,'http');assert.equal(parsed.run.metadataIntegrity,'provisional');assert.equal(parsed.run.stats.healing,456);
 assert.equal((await getMetadata({account,matchId:id,base,cache,fetchImpl:successFetch})).cached,true);assert.equal(downloads,1);
+// A rejected POST is not a queued job. A shared six-hour marker suppresses repeat POSTs
+// while still permitting a later GET to find the actual replay locator.
+{
+ const entries=new Map(),negativeCache={match:async k=>entries.get(k.url)?.clone(),put:async(k,v)=>entries.set(k.url,v.clone()),delete:async k=>entries.delete(k.url)};
+ let requests=0,lookups=0,available=false;
+ const rejectedFetch=async(url,opts)=>{
+  if(opts.method==='POST'){requests++;return new Response('{"error":"match ID not found"}',{status:400})}
+  if(url.startsWith('http://replay193'))return new Response(packed);
+  lookups++;return new Response(JSON.stringify(available?good:match));
+ };
+ const args={account,matchId:id,base,cache:negativeCache,fetchImpl:rejectedFetch,parseRejectionDiagnostic:()=> 'match-not-found',parse:()=>({matchId:id,source:'midway-public-metadata'})};
+ const rejected=await getMetadata(args);
+ assert.equal(rejected.status,'metadata-unavailable');
+ assert.equal(rejected.reason,'parse-request-upstream-http-400');
+ assert.equal(rejected.providerDiagnostic,'match-not-found');
+ assert.ok(rejected.retryAt>Date.now()+5*3600000);
+ const repeat=await getMetadata(args);
+ assert.deepEqual(repeat,rejected);assert.equal(requests,1);assert.equal(lookups,2);
+ const marker=[...entries.values()][0];assert.match(marker.headers.get('cache-control'),/max-age=21600/);
+ available=true;
+ assert.equal((await getMetadata(args)).status,'decoded');assert.equal(requests,1);
+ // Authentication rejection is not cached as a missing replay: a corrected key may work.
+ entries.clear();available=false;
+ await assert.rejects(()=>getMetadata({...args,parseRejectionDiagnostic:()=> 'invalid-key-format'}),/parse-request-upstream-http-400/);
+ assert.equal(entries.size,0);
+ // Unknown provider content must never become a diagnostic or leak into cache.
+ const unknown=await getMetadata({...args,parseRejectionDiagnostic:()=> 'secret arbitrary provider body'});
+ assert.equal(unknown.providerDiagnostic,'unclassified-http-400');
+ assert.ok(!JSON.stringify(unknown).includes('secret'));
+}
 const allow={limit:async()=>({success:true})},env={STEAM_API_KEY:'test',SYNC_LIMITER:allow,GLOBAL_LIMITER:allow,METADATA_LIMITER:allow,METADATA_BETA:'1'};
 const req=body=>new Request(base,{method:'POST',headers:{Origin:'https://cptmundo.github.io','Content-Type':'application/json','CF-Connecting-IP':'192.0.2.1'},body:JSON.stringify(body)});
 const unused=()=>{throw Error('Unexpected Steam call')};

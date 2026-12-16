@@ -33,6 +33,7 @@ export async function classifyOpenDota400(response){
  try{
   while(true){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>4096)return 'unclassified-http-400';raw+=decoder.decode(value,{stream:true})}
   raw+=decoder.decode();const error=JSON.parse(raw)?.error;
+  if(error==='match ID not found')return 'match-not-found';
   if(error==='Invalid API key format')return 'invalid-key-format';
   if(error==='API key invalid. Please check the API dashboard or email support@opendota.com.')return 'key-invalid-or-revoked';
  }catch{}finally{try{await reader.cancel()}catch{}reader.releaseLock()}
@@ -133,8 +134,8 @@ export class FreeMetadataEngine{
         OR COALESCE(json_type(p.payload,'$.collection'),'null')!='object'
         OR COALESCE(json_extract(c.payload,'$.source'),'') NOT IN ('midway-public-metadata','midway-replay'))
     GROUP BY p.match_id
-    ORDER BY (v.players>=2 AND v.known!=1) DESC,(v.known!=1) DESC,attempts,LENGTH(p.match_id) DESC,p.match_id DESC LIMIT ?
-  `,this.access.owner()||'',AUTO_META_ATTEMPTS,now,AUTO_META_BATCH).toArray();
+    ORDER BY (MAX(json_extract(p.payload,'$.date'))>=?) DESC,(v.players>=2 AND v.known!=1) DESC,(v.known!=1) DESC,attempts,LENGTH(p.match_id) DESC,p.match_id DESC LIMIT ?
+  `,this.access.owner()||'',AUTO_META_ATTEMPTS,now,new Date(now-DAY).toISOString(),AUTO_META_BATCH).toArray();
   return rows.filter(v=>validMetadataId(v.match_id));
  }
  async recoverScheduledMetadata(now=Date.now(),accelerated=false){
@@ -154,7 +155,7 @@ export class FreeMetadataEngine{
    }
    const current=this.metadataAdmin();if(!this.access.paidReady(keyHash)||current.callsToday>=AUTO_META_DAILY||this.access.paidUsed()>=this.access.settings().cap)continue;
    let out;try{out=await this.score({account,matchId,requirePaid:true},x=>x,true)}catch{out={status:'metadata-unavailable'}}
-   report.checked++;report.paidRequests+=out.paidRequests||0;this.recordHistoryDiagnostic(matchId,{...out,reason:out.reason||(out.status==='decoded'&&(needsLevel()||this.missingCollection(matchId))?'incomplete-scorecard':'')});
+   report.checked++;report.paidRequests+=out.paidRequests||0;this.recordHistoryDiagnostic(matchId,{...out,reason:out.providerDiagnostic&&out.reason==='parse-request-upstream-http-400'?'parse-rejected-'+out.providerDiagnostic:out.reason||(out.status==='decoded'&&(needsLevel()||this.missingCollection(matchId))?'incomplete-scorecard':'')});
    if(out.status==='decoded'&&!needsLevel()&&!this.missingCollection(matchId)){report.recovered++;this.sql.exec("INSERT INTO auto_metadata_jobs VALUES(?,?,0,'done') ON CONFLICT(match_id) DO UPDATE SET status='done'",matchId,job.attempts+1);continue}
    if(['metadata-paused','paid-disabled','metadata-busy'].includes(out.status)){if(!out.paidRequests)break;}
    const attempts=job.attempts+1,delay=attempts===1&&['locator-requested','locator-pending'].includes(out.status)?30*60000:[6,24,72][Math.min(attempts-1,2)]*HOUR;
@@ -272,7 +273,7 @@ export class FreeMetadataEngine{
      const headers=new Headers(opts.headers);
      if(paid){if(queryProbe)u.searchParams.set('api_key',this.env.OPENDOTA_API_KEY.trim());else headers.set('Authorization','Bearer '+this.env.OPENDOTA_API_KEY.trim());paidRequests++;}
      const response=await globalThis.fetch(u.href,{...opts,headers,redirect:'manual'});
-     if(paid&&response.status===400){providerDiagnostic=await classifyOpenDota400(response);if(['invalid-key-format','key-invalid-or-revoked'].includes(providerDiagnostic))this.access.disablePaid();}
+     if(response.status===400){providerDiagnostic=await classifyOpenDota400(response);if(paid&&['invalid-key-format','key-invalid-or-revoked'].includes(providerDiagnostic))this.access.disablePaid();}
      if(paid&&[401,403].includes(response.status)){this.access.disablePaid();}
      if(response.status===429){retryAt=rateLimitUntil(response.headers,Date.now());pauseReason='provider-rate-limit';this.cooldown(retryAt,paid)}
      return response;
@@ -300,7 +301,7 @@ export class FreeMetadataEngine{
      return hit;
     };
    }
-   const result=await getMetadata({account,matchId,base:'https://metadata.internal',cache,sharedCache:true,observeGroup:group=>{if(this.env.PRIVATE_BETA==='1'&&this.metadataEnabled())this.publishScheduledGroup(group);else this.ctx.storage.transactionSync(()=>this.cloud.observe(group))},fetchImpl:upstreamFetch});
+   const result=await getMetadata({account,matchId,base:'https://metadata.internal',cache,sharedCache:true,observeGroup:group=>{if(this.env.PRIVATE_BETA==='1'&&this.metadataEnabled())this.publishScheduledGroup(group);else this.ctx.storage.transactionSync(()=>this.cloud.observe(group))},fetchImpl:upstreamFetch,parseRejectionDiagnostic:()=>providerDiagnostic});
    if(result.cached)this.access.saved();return send({...result,metadataMode:paid?'paid':'free',paidRequests});
   }catch(e){
    if(['free-budget-paused','upstream-rate-limit'].includes(e?.message))return send({...pause(retryAt||Date.now()+HOUR),reason:pauseReason||'provider-rate-limit',retryScope:retryScope||undefined,metadataMode:paid?'paid':'free',paidRequests});
