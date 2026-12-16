@@ -316,7 +316,7 @@ console.log('Durable automatic history cursor resumes after a failed page.');
  {
  const {metadata,publicMatch,account}=await import('./replay-test.mjs');
  const {execFileSync}=await import('node:child_process');
- const {normalizeHistory}=await import('../backend/steam-core.mjs');
+ const {normalizeHistory}=await import('./steam-core.mjs');
  const packed=execFileSync('bzip2',['-c'],{input:Buffer.from(metadata)});
  const db=new DatabaseSync(':memory:'),sql={exec(q,...p){const st=db.prepare(q);if(/^\s*(?:SELECT|WITH)\b/i.test(q)){const rows=st.all(...p);return {toArray:()=>rows,one:()=>rows[0]}}st.run(...p);return {toArray:()=>[]}}};
  const ctx={storage:{sql,transactionSync(fn){db.exec('BEGIN IMMEDIATE');try{const v=fn();db.exec('COMMIT');return v}catch(e){db.exec('ROLLBACK');throw e}}}};
