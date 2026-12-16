@@ -223,7 +223,7 @@ export class FreeMetadataEngine{
     if(tick.status!=='finished'&&tick.status!=='partial')return tick;
     if(p){p.phase='advanced';p.percent=50;write();}
     try{tick.metadata=await this.recoverScheduledMetadata(Date.now(),false,false,event=>{if(p){p.advanced=event;p.percent=event.total?50+Math.floor(49*event.processed/event.total):99;write();}})}catch{tick.metadata={status:'unavailable'}}
-    this.sql.exec('INSERT INTO auto_metadata_hourly VALUES(1,?,?) ON CONFLICT(id) DO UPDATE SET at=excluded.at,payload=excluded.payload',Date.now(),JSON.stringify(tick.metadata));
+    if(!forced)this.sql.exec('INSERT INTO auto_metadata_hourly VALUES(1,?,?) ON CONFLICT(id) DO UPDATE SET at=excluded.at,payload=excluded.payload',Date.now(),JSON.stringify(tick.metadata));
     if(p){
      const ended=Date.now(),partial=tick.status!=='finished'||tick.metadata.status!=='finished';
      for(const [id,before] of baselines){
