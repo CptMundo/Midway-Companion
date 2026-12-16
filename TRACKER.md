@@ -186,3 +186,7 @@ Server-rendered five-tab dashboard (Overview, Players, Auto Sync, Budget, System
 
 ## Boss Guides visual redesign
 Dedicated header and full mechanics source link; two main boss cards with prep and individual mechanics, separate Automaton and Captain grids, category and mechanic tag filters, live text search, reset, difficulty notes D4/D5/D6+, responsive layout, EN/PT translations for existing content. All 13 enemies and prior mechanical advice retained, tags are editorial categorization only. No provider, sync, budget or data changes. Browser tests cover filters, language and mobile. No new boss mechanics verified; production deploy required.
+
+
+## Party archive read reliability
+Separate rate-limit keys for archive and auto-delta reads versus backups/restores; preserve bounded quotas and session checks. Batch archive reads by match range with current membership join; best-effort cached difficulty migration in bounded chunks cannot block activity response. Display specific temporary rate-limit/session errors; retain last successful in-memory shared snapshot on transient errors, clear on auth failure. Regression tests for quota isolation and 100-match pagination. Production error cause not independently confirmed; no upstream requests or paid quota changes.

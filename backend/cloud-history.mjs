@@ -80,7 +80,11 @@ export class CloudHistory{
  activity(after=''){
   if(after!==''&&!mid(after))throw Error('invalid-cursor');
   const ids=this.sql.exec('SELECT DISTINCT match_id FROM party_archive WHERE match_id>? ORDER BY match_id LIMIT 101',after).toArray();
-  const matches=[];for(const x of ids.slice(0,100)){const scores=this.archived(x.match_id);if(scores.length<2)continue;const outcome=this.outcome(x.match_id,scores);matches.push({matchId:x.match_id,date:scores[0].date,...outcome,scores:scores.map(s=>({...s,label:this.access.member(s.account).label}))});}
-  return {matches,next:ids.length>100?ids[99].match_id:null};
+  // One bounded membership join replaces hundreds of per-match/member SQLite lookups.
+  const page=ids.slice(0,100),matches=[];if(!page.length)return {matches,next:null};
+  const owner=this.access.owner()||'',rows=this.sql.exec("SELECT p.match_id,p.account,p.payload,CASE WHEN p.account=? THEN 'Owner' ELSE m.label END AS label FROM party_archive p LEFT JOIN members m ON m.account=p.account WHERE p.match_id>? AND p.match_id<=? AND (p.account=? OR m.account IS NOT NULL) ORDER BY p.match_id,p.account",owner,after,page.at(-1).match_id,owner).toArray();
+  const groups=new Map();for(const row of rows){let score;try{score=JSON.parse(row.payload)}catch{continue}if(!score||score.matchId!==row.match_id||score.account!==row.account||!Number.isFinite(Date.parse(score.date)))continue;const group=groups.get(row.match_id)||[];group.push({...score,label:row.label});groups.set(row.match_id,group)}
+  for(const {match_id:id} of page){const scores=groups.get(id)||[];if(scores.length<2)continue;matches.push({matchId:id,date:scores[0].date,...this.outcome(id,scores),scores});}
+  return {matches,next:ids.length>100?page.at(-1).match_id:null};
  }
 }

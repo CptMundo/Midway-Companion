@@ -89,6 +89,10 @@ try{
  const cachedDifficulty={...r,matchId:'778'};sql2.exec('INSERT INTO cache VALUES(?,?,?)','/__midway_metadata_beta/v1/match/778',Date.now()+86400000,JSON.stringify({matchId:'778',runs:{'123':cachedDifficulty,'200':{...cachedDifficulty,hero:'Lina'}}}));
  const group=await (await call('party-activity',friend,{after:''})).json();assert.equal(group.matches.length,3);assert.equal(group.matches[0].scores.length,2);assert.equal(group.matches.find(m=>m.matchId==='777').difficulty,4);assert.equal(group.matches.find(m=>m.matchId==='778').difficulty,4);
  assert.equal((await call('cloud-restore','0'.repeat(64),{after:''})).status,403);
+ // Test real pagination across 100 matches, membership filtering and legacy cache salvage.
+ for(let i=0;i<105;i++){const id=String(2000+i);engine.cloud.observeSteam('123',[{matchId:id,sequence:id,source:'steam-history',classification:'event-history-lobby-12-four-player',hero:'Axe',date:'2026-12-15T12:00:00Z',result:'unknown',itemIds:[],teammates:[{id:'200',hero:'Lina'}]}]);}
+ const first=await (await call('party-activity',friend,{after:''})).json();assert.equal(first.matches.length,100);assert.ok(first.next);
+ const second=await (await call('party-activity',friend,{after:first.next})).json();assert.equal(second.matches.length,8);assert.equal(second.next,null);assert.equal(new Set([...first.matches,...second.matches].map(m=>m.matchId)).size,108);
  await a.admin(token,'remove',{account:'200'});assert.equal((await (await call('party-activity',token,{after:''})).json()).matches.length,0);
  db2.close();
 }
