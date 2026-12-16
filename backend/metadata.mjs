@@ -39,7 +39,7 @@ const cacheRequest=(base,path)=>new Request(new URL('/__midway_metadata_beta/v1/
 async function cached(cache,key){try{const r=await cache?.match(key);return r?await r.json():null}catch{return null}}
 async function put(cache,key,value,ttl){try{await cache?.put(key,new Response(JSON.stringify(value),{headers:{'Content-Type':'application/json','Cache-Control':'public, max-age='+ttl}}));return !!cache}catch{return false}}
 async function jsonFetch(url,opts,fetchImpl,signal,diagnostic){const r=await fetchImpl(url,{...opts,redirect:'manual',signal});if(!r.ok){if(r.status===429)fail('upstream-rate-limit');fail('upstream-http-'+r.status)}try{return JSON.parse((await readResponse(r,signal)).toString())}catch(e){try{diagnostic?.('json-body',e)}catch{}throw e}}
-export async function getMetadata({account,matchId,base,cache=globalThis.caches?.default,fetchImpl=(url,options)=>globalThis.fetch(url,options),parse=globalThis.MidwayReplay.parsePublicMetadata,diagnostic,sharedCache=false,observeGroup}){
+export async function getMetadata({account,matchId,base,cache=globalThis.caches?.default,fetchImpl=(url,options)=>globalThis.fetch(url,options),parse=globalThis.MidwayReplay.parsePublicMetadata,diagnostic,sharedCache=false,observeGroup,parseRejectionDiagnostic}){
  if(!validMetadataId(matchId)||!/^[1-9]\d{0,9}$/.test(account)||!publicId(Number(account)))fail('invalid-request');
  const key=cacheRequest(base,'score/'+matchId+'/'+account),queued=cacheRequest(base,'request/'+matchId);
  const matchKey=cacheRequest(base,'match/'+matchId);
@@ -51,11 +51,19 @@ export async function getMetadata({account,matchId,base,cache=globalThis.caches?
  if(match.players.filter(p=>String(p.account_id)===account).length!==1)return {status:'public-account-unavailable'};
  if(!url){
   // Best-effort per-location deduplication, not an atomic or worldwide quota.
-  if(await cached(cache,queued))return {status:'locator-pending'};
+  const previous=await cached(cache,queued);
+  if(previous?.rejected===true)return {status:'metadata-unavailable',reason:'parse-request-upstream-http-400',providerDiagnostic:previous.diagnostic,retryAt:previous.retryAt};
+  if(previous)return {status:'locator-pending'};
   if(!await put(cache,queued,{pending:true},600))return {status:'locator-unavailable'};
   let job;try{job=await stage('parse-request',()=>jsonFetch(API+'/request/'+matchId,{method:'POST'},fetchImpl,signal,diagnostic),diagnostic)}catch(e){
    // A local reservation denial guarantees that the POST was never dispatched. Do not falsely mark it queued.
    if(e?.message==='free-budget-paused')try{await cache?.delete?.(queued)}catch{}
+   if(e?.message==='parse-request-upstream-http-400'){
+    const raw=parseRejectionDiagnostic?.(),diagnostic=['match-not-found','invalid-key-format','key-invalid-or-revoked'].includes(raw)?raw:'unclassified-http-400';
+    // A definite rejection is not a queued job. Preserve a bounded shared cooldown against repeated POSTs; GET can still discover a locator.
+    if(['invalid-key-format','key-invalid-or-revoked'].includes(diagnostic)){try{await cache?.delete?.(queued)}catch{}}
+    else {const retryAt=Date.now()+6*3600000;await put(cache,queued,{rejected:true,diagnostic,retryAt},21600);return {status:'metadata-unavailable',reason:'parse-request-upstream-http-400',providerDiagnostic:diagnostic,retryAt};}
+   }
    throw e;
   }
   if(!job?.job?.jobId)fail('parse-job-not-returned');
