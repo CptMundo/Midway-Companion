@@ -93,7 +93,7 @@ export async function getMetadata({account,matchId,base,cache=globalThis.caches?
  if(!Object.keys(runs).some(a=>allowed.has(a))){if(requestedError)throw requestedError;return {status:'public-account-unavailable'};}
  const group={matchId,runs};if(observeGroup)await observeGroup(group);await put(cache,matchKey,group,86400);
  // Only retain validated public metadata, bounded to fit existing cache limits. No private metadata access.
- if(retainRaw&&!cacheOnly&&packed.length<=300000&&Object.keys(runs).some(a=>allowed.has(a)))await put(cache,rawKey,{match:cleanLocator(),packed:packed.toString('base64'),transport:new URL(downloadUrl).protocol.slice(0,-1)},86400);
+ if(retainRaw&&!cacheOnly&&!raw&&packed.length<=300000&&Object.keys(runs).some(a=>allowed.has(a)))await put(cache,rawKey,{match:cleanLocator(),packed:packed.toString('base64'),transport:new URL(downloadUrl).protocol.slice(0,-1)},86400);
  if(runs[account])return {status:'decoded',run:runs[account],...(cacheOnly?{cached:true,rawCache:true}:{})};
  return {status:'public-account-unavailable',reason:'requested-player-not-decoded',peerRecovered:true};
 }
