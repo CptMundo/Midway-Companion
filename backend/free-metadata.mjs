@@ -94,10 +94,10 @@ export class FreeMetadataEngine{
   // One definition of completeness for the dashboard, queue, cache and completion checks.
   const filter=matchId?' AND p.match_id=?':'',params=[this.access.owner()||''];if(matchId)params.push(matchId);
   const targetFilter=targets?`WHERE (v.levels!=1 OR v.difficulty_missing=1 OR v.items_missing=1 OR v.stats_missing=1 OR v.publication_missing=1)
-    AND COALESCE(j.attempts,0)<? AND (COALESCE(j.next_at,0)<=? OR (v.latest>=? AND (d.reason IN ('parse-rejected-unclassified-http-400','parse-rejected-match-not-found') OR d.status IN ('locator-requested','locator-pending')) AND COALESCE(l.checks,0)<? AND MAX(COALESCE(l.next_at,0),COALESCE(d.last_at,0)+?)<=?))
-    AND (j.status IS NULL OR j.status IN ('pending','done'))${recentOnly?' AND v.latest>=?':''}
+    AND ((COALESCE(j.attempts,0)<? AND (COALESCE(j.next_at,0)<=? OR (v.latest>=? AND (d.reason IN ('parse-rejected-unclassified-http-400','parse-rejected-match-not-found') OR d.status IN ('locator-requested','locator-pending')) AND COALESCE(l.checks,0)<? AND MAX(COALESCE(l.next_at,0),COALESCE(d.last_at,0)+?)<=?))
+    AND (j.status IS NULL OR j.status IN ('pending','done'))) OR (COALESCE(cr.next_at,0)<=? AND EXISTS(SELECT 1 FROM cache k WHERE k.expires>? AND k.key IN ('/__midway_metadata_beta/v1/raw/'||v.match_id,'/__midway_metadata_beta/v1/locator/'||v.match_id))))${recentOnly?' AND v.latest>=?':''}
     ORDER BY (v.latest>=?) DESC,CASE WHEN v.latest>=? THEN v.latest END DESC,(v.players>=2 AND v.levels!=1) DESC,(v.levels!=1) DESC,attempts,LENGTH(v.match_id) DESC,v.match_id DESC LIMIT ?`:'';
-  if(targets){const recent=new Date(now-DAY).toISOString();params.push(AUTO_META_ATTEMPTS,now,recent,LOOKUP_MAX,LOOKUP_INTERVAL,now);if(recentOnly)params.push(recent);params.push(recent,recent,AUTO_META_BATCH);}
+  if(targets){const recent=new Date(now-DAY).toISOString();params.push(AUTO_META_ATTEMPTS,now,recent,LOOKUP_MAX,LOOKUP_INTERVAL,now,now,now);if(recentOnly)params.push(recent);params.push(recent,recent,AUTO_META_BATCH);}
   return this.sql.exec(`
    WITH active AS (
     SELECT p.*,c.payload AS run FROM party_archive p JOIN auto_players a ON a.account=p.account AND a.enabled=1
@@ -133,7 +133,7 @@ export class FreeMetadataEngine{
     COALESCE(d.reason,'') AS diagnostic_reason,COALESCE(d.status,'') AS diagnostic_status,COALESCE(d.last_at,0) AS diagnostic_at,
     COALESCE(l.checks,0) AS lookup_checks,COALESCE(l.next_at,0) AS lookup_next,COALESCE(l.status,'') AS lookup_status,COALESCE(l.reason,'') AS lookup_reason
    FROM coverage v LEFT JOIN auto_metadata_jobs j ON j.match_id=v.match_id
-    LEFT JOIN history_recovery_diagnostics d ON d.match_id=v.match_id LEFT JOIN auto_metadata_lookup l ON l.match_id=v.match_id ${targetFilter}
+    LEFT JOIN history_recovery_diagnostics d ON d.match_id=v.match_id LEFT JOIN auto_metadata_lookup l ON l.match_id=v.match_id LEFT JOIN auto_cache_repair cr ON cr.match_id=v.match_id ${targetFilter}
   `,...params).toArray();
  }
  lookupEligibility(job,now=Date.now()){
@@ -189,12 +189,13 @@ export class FreeMetadataEngine{
     this.publishScheduledGroup(cached);
     if(!this.incompleteScorecard(matchId)){this.sql.exec("INSERT INTO auto_metadata_jobs VALUES(?,0,0,'done') ON CONFLICT(match_id) DO UPDATE SET status='done'",matchId);report.recovered++;this.recordHistoryDiagnostic(matchId,{status:'decoded',reason:'cache-hit'});continue;}
    }
-   // An old Gold-only scorecard with a current raw snapshot is not improved by re-requesting identical bytes.
-   const fields=diagnosticFields(job);if(!target&&fields.length===1&&fields[0]==='goldEarned'&&(job.gold_absent||job.gold_invalid)&&Date.parse(job.latest)<now-DAY){const raw=this.sql.exec('SELECT expires FROM cache WHERE key=? AND expires>?','/__midway_metadata_beta/v1/raw/'+matchId,now).toArray()[0];if(raw){this.sql.exec("INSERT INTO auto_metadata_jobs VALUES(?,?,?,'pending') ON CONFLICT(match_id) DO UPDATE SET next_at=MAX(next_at,excluded.next_at),status='pending'",matchId,job.attempts,raw.expires);report.status='partial';continue;}}
    const cacheResult=await this.repairStoredMetadata(job);
    if(cacheResult==='complete'){report.recovered++;this.sql.exec("INSERT INTO auto_metadata_jobs VALUES(?,?,0,'done') ON CONFLICT(match_id) DO UPDATE SET next_at=0,status='done'",matchId,job.attempts);this.recordHistoryDiagnostic(matchId,{status:'decoded',reason:'stored-metadata-recovered'});continue;}
    if(cacheResult==='partial'){report.status='partial';continue;}
-   const current=this.metadataAdmin();if(Date.parse(job.latest)<now-DAY&&current.callsToday>=AUTO_META_DAILY-RECENT_PAID_RESERVE){report.status='partial';continue;}
+   if(job.attempts>=AUTO_META_ATTEMPTS||job.job_status==='unavailable'||(job.next_at>Date.now()&&!this.lookupEligibility(job).eligible)){report.status='partial';continue;}
+   // An old Gold-only scorecard with a current raw snapshot is not improved by re-requesting identical bytes.
+   const fields=diagnosticFields(job);if(!target&&fields.length===1&&fields[0]==='goldEarned'&&(job.gold_absent||job.gold_invalid)&&Date.parse(job.latest)<now-DAY){const raw=this.sql.exec('SELECT expires FROM cache WHERE key=? AND expires>?','/__midway_metadata_beta/v1/raw/'+matchId,now).toArray()[0];if(raw){this.sql.exec("INSERT INTO auto_metadata_jobs VALUES(?,?,?,'pending') ON CONFLICT(match_id) DO UPDATE SET next_at=MAX(next_at,excluded.next_at),status='pending'",matchId,job.attempts,raw.expires);report.status='partial';continue;}}
+   const current=this.metadataAdmin();if(Date.parse(job.latest)<now-DAY&&current.callsToday>=AUTO_META_DAILY-RECENT_PAID_RESERVE){report.status='recent-budget-reserved';continue;}
    if(!this.access.paidReady(keyHash)||current.callsToday>=AUTO_META_DAILY||this.access.paidUsed()>=this.access.settings().cap){report.status='budget-or-disabled';continue;}
    const early=job.next_at>Date.now();
    if(early){const gate=this.lookupEligibility(job);if(!gate.eligible){report.status='partial';continue;}this.sql.exec("INSERT INTO auto_metadata_lookup VALUES(?,1,?,'running','') ON CONFLICT(match_id) DO UPDATE SET checks=checks+1,next_at=excluded.next_at,status='running',reason=''",matchId,Date.now()+LOOKUP_INTERVAL);}
