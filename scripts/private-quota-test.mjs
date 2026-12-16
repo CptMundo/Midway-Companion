@@ -218,3 +218,50 @@ try{
  }finally{Date.now=originalNow;globalThis.fetch=originalFetch;d.close()}
 }
 console.log('Scheduled scorecards: cache, shared matches, retry delay, authorization, schedule and shared cap passed.');
+
+// End-to-end scheduled import: actual Steam normalizer, metadata decoder, paid reservation,
+// shared archive and published per-account cloud delta. No external requests or real credentials.
+{
+ const {metadata,publicMatch,account}=await import('./replay-test.mjs');
+ const {execFileSync}=await import('node:child_process');
+ const packed=execFileSync('bzip2',['-c'],{input:Buffer.from(metadata)});
+ const db=new DatabaseSync(':memory:'),sql={exec(q,...p){const st=db.prepare(q);if(/^\s*(?:SELECT|WITH)\b/i.test(q)){const rows=st.all(...p);return {toArray:()=>rows,one:()=>rows[0]}}st.run(...p);return {toArray:()=>[]}}};
+ const ctx={storage:{sql,transactionSync(fn){db.exec('BEGIN IMMEDIATE');try{const v=fn();db.exec('COMMIT');return v}catch(e){db.exec('ROLLBACK');throw e}}}};
+ const owner=String(account),peer='12',id=String(publicMatch.match_id),env={PRIVATE_BETA:'1',PRIVATE_ADMIN_ID:owner,STEAM_API_KEY:'a'.repeat(32),OPENDOTA_API_KEY:'fixture-key'};
+ const engine=new FreeMetadataEngine(ctx,env),a=engine.access,originalNow=Date.now,originalFetch=globalThis.fetch;
+ let now=Date.parse('2026-12-15T11:00:00Z'),calls=[],failed=false;
+ Date.now=()=>now;
+ try{
+  const token=randomToken();sql.exec('INSERT INTO sessions VALUES(?,?,?)',await hash(token),owner,now+86400000);
+  await a.admin(token,'add',{account:peer,label:'Peer',daily:15});await a.admin(token,'settings',{cap:20,enabled:true});
+  engine.auto.setEnabled(true);engine.auto.setPlayer(owner,true);engine.auto.setPlayer(peer,true);
+  const steam={...publicMatch,match_seq_num:publicMatch.match_id+1,radiant_win:true};
+  globalThis.fetch=async(url,opts)=>{
+   const u=new URL(url);calls.push({host:u.hostname,path:u.pathname});
+   if(u.hostname==='api.steampowered.com')return new Response(JSON.stringify({result:{status:1,matches:[steam],results_remaining:0}}));
+   if(u.hostname==='api.opendota.com'){assert.equal(new Headers(opts.headers).get('Authorization'),'Bearer fixture-key');assert.equal(u.pathname,'/api/matches/'+id);return failed?new Response('rate limited',{status:429,headers:{'Retry-After':'1800'}}):new Response(JSON.stringify({...publicMatch,cluster:193,replay_salt:456}));}
+   if(u.hostname==='replay193.valve.net'){assert.equal(new Headers(opts.headers).get('Authorization'),null);assert.equal(u.pathname,'/570/'+id+'_456.meta.bz2');return new Response(packed);}
+   throw Error('unexpected upstream');
+  };
+  const tick=async()=>await (await engine.fetch(new Request('https://metadata.internal/internal/auto-tick',{method:'POST',body:JSON.stringify({scheduledAt:now})}))).json();
+  const first=await tick();assert.equal(first.status,'finished');assert.equal(first.metadata.recovered,1);assert.equal(first.metadata.paidRequests,1);
+  const ownerRun=engine.cloud.delta(owner,0).runs[0],peerRun=engine.cloud.delta(peer,0).runs[0];
+  assert.equal(ownerRun.matchId,id);assert.equal(ownerRun.difficulty,2);assert.equal(ownerRun.stats.damage,1234);assert.equal(ownerRun.stats.healing,567);assert.equal(ownerRun.stats.goldEarned,1000);assert.equal(ownerRun.stats.bossDamage,100);assert.equal(ownerRun.stats.damageTaken,789);assert.equal(ownerRun.stats.kills,7);assert.equal(ownerRun.stats.deaths,3);assert.equal(ownerRun.augments.length,1);assert.equal(ownerRun.souvenirs.length,1);assert.equal(peerRun.stats.damage,2222);assert.equal(peerRun.stats.healing,888);
+  assert.equal(engine.historyRecoveryReport().complete,1);assert.equal(engine.metadataTargets().length,0);assert.equal(engine.metadataAdmin().hourly.recovered,1);
+  assert.equal(sql.exec('SELECT COUNT(*) AS n FROM sync_daily').one().n,0);
+  const paidBefore=calls.filter(c=>c.host==='api.opendota.com').length;
+  assert.equal((await tick()).status,'duplicate');now+=3600000;assert.equal((await tick()).metadata.paidRequests,0);assert.equal(calls.filter(c=>c.host==='api.opendota.com').length,paidBefore);
+  // Recent catch-up runs independently of the bulk recovery switch and does not consume a retry on a pause.
+  const fresh={...steam,match_id:publicMatch.match_id+2,match_seq_num:publicMatch.match_id+3,start_time:Math.floor(now/1000)-60};
+  const {normalizeHistory}=await import('./steam-core.mjs');
+  engine.cloud.observeSteam(owner,[normalizeHistory(fresh,owner)]);
+  const freshId=String(fresh.match_id);assert.equal(engine.metadataTargets(now,true)[0].match_id,freshId);
+  globalThis.fetch=async()=>new Response('rate limited',{status:429,headers:{'Retry-After':'1800'}});
+  now+=300000;const catchup=await engine.historyRecoveryTick(now,now);
+  assert.equal(catchup.mode,'recent-catchup');assert.equal(catchup.status,'metadata-paused');
+  const job=sql.exec('SELECT attempts,next_at FROM auto_metadata_jobs WHERE match_id=?',freshId).one();assert.equal(job.attempts,0);assert.ok(job.next_at>=now+1800000);
+  assert.equal(engine.metadataTargets(now,true).length,0);
+ }finally{Date.now=originalNow;globalThis.fetch=originalFetch;db.close()}
+}
+console.log('End-to-end hourly Steam + metadata + cloud publication passed.');
+
