@@ -311,3 +311,34 @@ console.log('End-to-end hourly Steam + metadata + cloud publication passed.');
 console.log('Durable automatic history cursor resumes after a failed page.');
 
 
+
+ // A recent rejected parse must permit bounded GET-only recovery without advancing the full retry or its attempts.
+ {
+ const {metadata,publicMatch,account}=await import('./replay-test.mjs');
+ const {execFileSync}=await import('node:child_process');
+ const {normalizeHistory}=await import('./steam-core.mjs');
+ const packed=execFileSync('bzip2',['-c'],{input:Buffer.from(metadata)});
+ const db=new DatabaseSync(':memory:'),sql={exec(q,...p){const st=db.prepare(q);if(/^\s*(?:SELECT|WITH)\b/i.test(q)){const rows=st.all(...p);return {toArray:()=>rows,one:()=>rows[0]}}st.run(...p);return {toArray:()=>[]}}};
+ const ctx={storage:{sql,transactionSync(fn){db.exec('BEGIN IMMEDIATE');try{const v=fn();db.exec('COMMIT');return v}catch(e){db.exec('ROLLBACK');throw e}}}};
+ const owner=String(account),id=String(publicMatch.match_id),engine=new FreeMetadataEngine(ctx,{PRIVATE_BETA:'1',PRIVATE_ADMIN_ID:owner,STEAM_API_KEY:'a'.repeat(32),OPENDOTA_API_KEY:'fixture-key'});
+ const originalNow=Date.now,originalFetch=globalThis.fetch;let now=Date.parse('2026-12-15T15:00:00Z'),gets=0,posts=0,downloads=0,available=false;Date.now=()=>now;
+ try{
+ const token=randomToken();sql.exec('INSERT INTO sessions VALUES(?,?,?)',await hash(token),owner,now+86400000);
+ await engine.access.admin(token,'settings',{cap:20,enabled:true});engine.auto.setEnabled(true);engine.auto.setPlayer(owner,true);
+ const match={...publicMatch,start_time:Math.floor(now/1000)-60,match_seq_num:publicMatch.match_id+1,radiant_win:true};
+ engine.cloud.observeSteam(owner,[normalizeHistory(match,owner)]);
+ globalThis.fetch=async(url,opts)=>{const u=new URL(url);if(u.hostname==='api.opendota.com'){if(opts.method==='POST'){posts++;return new Response(JSON.stringify({error:'match ID not found'}),{status:400})}gets++;return new Response(JSON.stringify(available?{...match,cluster:193,replay_salt:456}:match));}if(u.hostname==='replay193.valve.net'){downloads++;return new Response(packed);}throw Error('unexpected upstream');};
+ const first=await engine.recoverScheduledMetadata();assert.equal(first.paidRequests,2);assert.equal(posts,1);assert.equal(gets,1);
+ const job=()=>sql.exec('SELECT attempts,next_at,status FROM auto_metadata_jobs WHERE match_id=?',id).one();
+ const initial=job();assert.equal(initial.attempts,1);assert.ok(initial.next_at>=now+6*3600000);
+ assert.equal((await engine.investigateMatch(id)).status,'waiting-for-retry');assert.equal(gets,1);
+ now+=15*60000;assert.equal(engine.metadataTargets(now,true)[0].match_id,id);
+ const check=await engine.investigateMatch(id);assert.equal(check.status,'locator-not-ready');assert.equal(check.paidRequests,1);assert.equal(posts,1);assert.equal(gets,2);assert.deepEqual(job(),initial);
+ assert.equal((await engine.investigateMatch(id)).status,'waiting-for-retry');assert.equal(gets,2);
+ now+=15*60000;available=true;
+ const recovered=await engine.historyRecoveryTick(now,now);assert.equal(recovered.recovered,1);assert.equal(recovered.paidRequests,1);assert.equal(posts,1);assert.equal(gets,3);assert.equal(downloads,1);assert.equal(job().attempts,1);assert.equal(job().status,'done');
+ assert.equal(engine.cloud.delta(owner,0).runs[0].stats.goldEarned,1000);
+ assert.equal(engine.metadataAdmin().callsToday,4);assert.equal(engine.metadataTargets().length,0);
+ }finally{Date.now=originalNow;globalThis.fetch=originalFetch;db.close()}
+ }
+ console.log('Read-only early lookup respects parse backoff and restores real fixture scorecard.');

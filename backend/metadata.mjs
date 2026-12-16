@@ -39,7 +39,7 @@ const cacheRequest=(base,path)=>new Request(new URL('/__midway_metadata_beta/v1/
 async function cached(cache,key){try{const r=await cache?.match(key);return r?await r.json():null}catch{return null}}
 async function put(cache,key,value,ttl){try{await cache?.put(key,new Response(JSON.stringify(value),{headers:{'Content-Type':'application/json','Cache-Control':'public, max-age='+ttl}}));return !!cache}catch{return false}}
 async function jsonFetch(url,opts,fetchImpl,signal,diagnostic){const r=await fetchImpl(url,{...opts,redirect:'manual',signal});if(!r.ok){if(r.status===429)fail('upstream-rate-limit');fail('upstream-http-'+r.status)}try{return JSON.parse((await readResponse(r,signal)).toString())}catch(e){try{diagnostic?.('json-body',e)}catch{}throw e}}
-export async function getMetadata({account,matchId,base,cache=globalThis.caches?.default,fetchImpl=(url,options)=>globalThis.fetch(url,options),parse=globalThis.MidwayReplay.parsePublicMetadata,diagnostic,sharedCache=false,observeGroup,parseRejectionDiagnostic,authorizedAccounts=[],reuseLocator=false,cacheOnly=false,redecode=false,retainRaw=false}){
+export async function getMetadata({account,matchId,base,cache=globalThis.caches?.default,fetchImpl=(url,options)=>globalThis.fetch(url,options),parse=globalThis.MidwayReplay.parsePublicMetadata,diagnostic,sharedCache=false,observeGroup,parseRejectionDiagnostic,authorizedAccounts=[],reuseLocator=false,cacheOnly=false,redecode=false,retainRaw=false,lookupOnly=false}){
  if(!validMetadataId(matchId)||!/^[1-9]\d{0,9}$/.test(account)||!publicId(Number(account)))fail('invalid-request');
  const key=cacheRequest(base,'score/'+matchId+'/'+account),queued=cacheRequest(base,'request/'+matchId);
  const matchKey=cacheRequest(base,'match/'+matchId),locatorKey=cacheRequest(base,'locator/'+matchId),rawKey=cacheRequest(base,'raw/'+matchId);
@@ -62,6 +62,7 @@ export async function getMetadata({account,matchId,base,cache=globalThis.caches?
  if(!url){
   // Best-effort per-location deduplication, not an atomic or worldwide quota.
   const previous=await cached(cache,queued);
+  if(lookupOnly)return {status:'locator-not-ready',reason:'lookup-only-no-locator',...(previous?.rejected===true?{providerDiagnostic:previous.diagnostic,retryAt:previous.retryAt}:{})};
   if(previous?.rejected===true)return {status:'metadata-unavailable',reason:'parse-request-upstream-http-400',providerDiagnostic:previous.diagnostic,retryAt:previous.retryAt};
   if(previous)return {status:'locator-pending'};
   if(!await put(cache,queued,{pending:true},600))return {status:'locator-unavailable'};
