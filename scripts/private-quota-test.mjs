@@ -163,10 +163,14 @@ try{
   assert.equal(engine.historyRecoveryReport().complete,1);
   assert.equal((await engine.historyRecoveryTick(now)).status,'skipped');
   // Difficulty and items alone must not mark a game complete. A missing gold value is not zero.
-  const goldMissing={...score('1005'),stats:{...score('1005').stats,goldEarned:null}};
+  const goldMissing={...score('1005'),goldEvidence:'absent',stats:{...score('1005').stats,goldEarned:null}};
   engine.publishScheduledGroup({matchId:'1005',runs:{'123':goldMissing}});
   sql.exec("INSERT INTO auto_metadata_jobs VALUES('1005',1,0,'done')");
-  assert.equal(engine.historyRecoveryReport().missingStats,1);assert.equal(engine.metadataTargets()[0].match_id,'1005');
+  const missingGoldReport=engine.historyRecoveryReport();
+  assert.equal(missingGoldReport.missingStats,1);assert.equal(missingGoldReport.fieldCounts.goldEarned,1);assert.equal(missingGoldReport.fieldCounts.healing,0);
+  const missingGoldRow=missingGoldReport.recent.find(v=>v.match_id==='1005');
+  assert.deepEqual(missingGoldRow.missingFields,['goldEarned']);assert.deepEqual(missingGoldRow.archiveMissing,['goldEarned']);assert.deepEqual(missingGoldRow.cloudMissing,['goldEarned']);assert.deepEqual(missingGoldRow.goldEvidence,['absent']);
+  assert.equal(engine.metadataTargets()[0].match_id,'1005');
   sql.exec('INSERT INTO cache VALUES(?,?,?)','/__midway_metadata_beta/v1/match/1005',now+86400000,JSON.stringify({matchId:'1005',runs:{'123':score('1005')}}));
   assert.equal((await engine.recoverScheduledMetadata()).recovered,1);assert.equal(calls,0);
   assert.equal(engine.historyRecoveryReport().missingStats,0);
@@ -177,6 +181,7 @@ try{
   // Missing publication is a recovery target even when the trusted shared archive has every stat.
   engine.cloud.observe({matchId:'1006',runs:{'123':score('1006')}});
   assert.equal(engine.historyRecoveryReport().missingPublication,1);
+  const publicationGap=engine.historyRecoveryReport().recent.find(v=>v.match_id==='1006');assert.deepEqual(publicationGap.archiveMissing,[]);assert.ok(publicationGap.cloudMissing.includes('goldEarned'));assert.ok(publicationGap.missingFields.includes('advancedSource'));
   sql.exec('INSERT INTO cache VALUES(?,?,?)','/__midway_metadata_beta/v1/match/1006',now+86400000,JSON.stringify({matchId:'1006',runs:{'123':score('1006')}}));
   assert.equal((await engine.recoverScheduledMetadata()).recovered,1);assert.equal(calls,0);
   assert.equal(engine.historyRecoveryReport().missingPublication,0);
