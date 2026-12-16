@@ -33,14 +33,14 @@ const missingLevel=column=>`(COALESCE(json_type(${column},'$.difficulty'),'null'
 const missingItems=column=>['items','souvenirs','augments'].map(k=>`COALESCE(json_type(${column},'$.${k}'),'null')!='array'`).join(' OR ');
 const incomplete=v=>v.levels!==1||v.difficulty_missing===1||v.items_missing===1||v.stats_missing===1||v.publication_missing===1;
 const diagnosticFields=v=>[...metrics.filter(k=>v['archive_'+k]||v['cloud_'+k]),...(v.levels!==1||v.difficulty_missing||v.cloud_difficulty?['difficulty']:[]),...(v.archive_collection?['collection']:[]),...['items','souvenirs','augments'].filter(k=>v['cloud_'+k]),...(v.cloud_source?['advancedSource']:[]),...(v.cloud_result?['result']:[]),...(v.cloud_duration?['duration']:[])];
-const RELEASE='sync-progress-field-diagnostics-v1';
+const RELEASE='targeted-recovery-v1';
 // Only exact known provider messages become fixed diagnostic codes. Never persist or emit upstream bodies, URLs, or keys.
 export async function classifyOpenDota400(response){
  if(response.status!==400||!response.body)return 'unclassified-http-400';
  const reader=response.body.getReader(),decoder=new TextDecoder();let size=0,raw='';
  try{
   while(true){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>4096)return 'unclassified-http-400';raw+=decoder.decode(value,{stream:true})}
-  raw+=decoder.decode();const error=JSON.parse(raw)?.error;
+  raw+=decoder.decode();let error;try{const parsed=JSON.parse(raw);error=typeof parsed==='string'?parsed:parsed?.error;}catch{error=raw.trim();}
   if(error==='match ID not found')return 'match-not-found';
   if(error==='Invalid API key format')return 'invalid-key-format';
   if(error==='API key invalid. Please check the API dashboard or email support@opendota.com.')return 'key-invalid-or-revoked';
@@ -161,10 +161,10 @@ export class FreeMetadataEngine{
   // The same coverage predicate drives hourly and accelerated batches.
   return this.historyRecoveryCoverage(now,null,true,recentOnly).filter(v=>validMetadataId(v.match_id));
  }
- async recoverScheduledMetadata(now=Date.now(),accelerated=false,recentOnly=false,progress=()=>{}){
+ async recoverScheduledMetadata(now=Date.now(),accelerated=false,recentOnly=false,progress=()=>{},target=null){
   const report={status:'finished',checked:0,recovered:0,paidRequests:0};if(this.recoveryBusy)return {...report,status:'busy'};if(!this.metadataEnabled()||!this.auto.enabled()||!autoWindow(now))return {...report,status:'skipped'};
   this.recoveryBusy=true;try{const keyHash=await this.access.keyHash();
-   const targets=this.metadataTargets(now,recentOnly);let processed=0;progress({total:targets.length,processed,...report});
+   const targets=target?[target]:this.metadataTargets(now,recentOnly);let processed=0;progress({total:targets.length,processed,...report});
   for(const job of targets){try{
    if(accelerated&&!recentOnly&&!this.historyRecoveryEnabled())break;
    const account=job.account,matchId=job.match_id;if(!this.metadataAllowed(account,matchId))continue;
@@ -174,15 +174,18 @@ export class FreeMetadataEngine{
     this.publishScheduledGroup(cached);
     if(!this.incompleteScorecard(matchId)){this.sql.exec("INSERT INTO auto_metadata_jobs VALUES(?,0,0,'done') ON CONFLICT(match_id) DO UPDATE SET status='done'",matchId);report.recovered++;this.recordHistoryDiagnostic(matchId,{status:'decoded',reason:'cache-hit'});continue;}
    }
+   // An old Gold-only scorecard with a current raw snapshot is not improved by re-requesting identical bytes.
+   const fields=diagnosticFields(job);if(!target&&fields.length===1&&fields[0]==='goldEarned'&&(job.gold_absent||job.gold_invalid)&&Date.parse(job.latest)<now-DAY){const raw=this.sql.exec('SELECT expires FROM cache WHERE key=? AND expires>?','/__midway_metadata_beta/v1/raw/'+matchId,now).toArray()[0];if(raw){this.sql.exec("INSERT INTO auto_metadata_jobs VALUES(?,?,?,'pending') ON CONFLICT(match_id) DO UPDATE SET next_at=MAX(next_at,excluded.next_at),status='pending'",matchId,job.attempts,raw.expires);report.status='partial';continue;}}
    const current=this.metadataAdmin();if(!this.access.paidReady(keyHash)||current.callsToday>=AUTO_META_DAILY||this.access.paidUsed()>=this.access.settings().cap){report.status='budget-or-disabled';continue;}
    let out;try{out=await this.score({account,matchId,requirePaid:true},x=>x,true)}catch{out={status:'metadata-unavailable'}}
-   report.checked++;report.paidRequests+=out.paidRequests||0;this.recordHistoryDiagnostic(matchId,{...out,reason:out.providerDiagnostic&&out.reason==='parse-request-upstream-http-400'?'parse-rejected-'+out.providerDiagnostic:out.reason||(out.status==='decoded'&&this.incompleteScorecard(matchId)?'incomplete-scorecard':'')});
+   report.checked++;report.paidRequests+=out.paidRequests||0;report.lastResult=out.status;report.lastReason=out.reason||null;report.providerDiagnostic=out.providerDiagnostic||null;this.recordHistoryDiagnostic(matchId,{...out,reason:out.providerDiagnostic&&out.reason==='parse-request-upstream-http-400'?'parse-rejected-'+out.providerDiagnostic:out.reason||(out.status==='decoded'&&this.incompleteScorecard(matchId)?'incomplete-scorecard':'')});
    if((out.status==='decoded'||out.peerRecovered===true)&&!this.incompleteScorecard(matchId)){report.recovered++;this.sql.exec("INSERT INTO auto_metadata_jobs VALUES(?,?,0,'done') ON CONFLICT(match_id) DO UPDATE SET status='done'",matchId,job.attempts+1);continue}
    if(['metadata-paused','paid-disabled','metadata-busy'].includes(out.status)){
     report.status=out.status;
     // Throttling/authorization is not a completed match attempt. Preserve existing attempt count and defer.
     this.sql.exec("INSERT INTO auto_metadata_jobs VALUES(?,?,?,'pending') ON CONFLICT(match_id) DO UPDATE SET next_at=excluded.next_at,status='pending'",matchId,job.attempts,Math.max(Date.now()+30*MINUTE,out.retryAt||0));break;
    }
+   if(report.status==='finished')report.status='partial';
    const attempts=job.attempts+1,delay=['locator-requested','locator-pending'].includes(out.status)?Math.min(attempts,3)*30*MINUTE:[6,24,72][Math.min(attempts-1,2)]*HOUR;
    this.sql.exec('INSERT INTO auto_metadata_jobs VALUES(?,?,?,?) ON CONFLICT(match_id) DO UPDATE SET attempts=excluded.attempts,next_at=excluded.next_at,status=excluded.status',matchId,attempts,Math.max(Date.now()+delay,out.retryAt||0),attempts>=AUTO_META_ATTEMPTS?'unavailable':'pending');
    if(out.status==='metadata-paused'||out.status==='paid-disabled')break;
@@ -279,6 +282,7 @@ export class FreeMetadataEngine{
     if(op==='portal-load'){const member=await a.info(data.token);if(!member)return new Response(null,{status:403});this.recordUsage(member);return send({ok:true})}
     if(op==='logout'){await a.logout(data.token);return send({ok:true})}
     if(op==='grant'){const grant=await a.grant(data.token,data.run,data.account);return send({...grant,metadataMode:a.paidReady(await a.keyHash())?'paid':'free'})}
+    if(op==='investigate-match'){await a.admin(data.token,'view');return send(await this.investigateMatch(data.matchId));}
     if(op==='admin'){const action=data.action;const d=await a.admin(data.token,['auto-settings','auto-player','auto-metadata-settings','history-recovery-start','history-recovery-pause','auto-force'].includes(action)?'view':action,data.data);if(action==='auto-force')return send(await this.forceAutoCycle());if(action==='history-recovery-start'||action==='history-recovery-pause')this.setHistoryRecovery(action==='history-recovery-start');if(action==='auto-settings')this.auto.setEnabled(data.data?.enabled===true);if(action==='auto-metadata-settings')this.sql.exec('INSERT INTO auto_metadata_settings VALUES(1,?) ON CONFLICT(id) DO UPDATE SET enabled=excluded.enabled',data.data?.enabled===true?1:0);if(action==='auto-player'){if(typeof data.data?.enabled!=='boolean')throw Error('invalid-auto-player');this.auto.setPlayer(data.data.account,data.data.enabled,'admin',data.data.confirmed===true)}if(action==='remove'){this.auto.remove(data.data.account);this.sql.exec('DELETE FROM auto_player_summary WHERE account=?',data.data.account);this.sql.exec('DELETE FROM portal_usage WHERE account=?',data.data.account)}const day=Math.floor(Date.now()/DAY);const paidDaily=this.sql.exec('SELECT day,SUM(count) AS calls FROM paid_calls WHERE day>=? GROUP BY day ORDER BY day',day-13).toArray();return send({...d,release:RELEASE,frontendRef:this.env.PRIVATE_ASSET_REF||null,paidDaily,usage:this.usageReport(),auto:{...this.auto.admin(),progress:this.cycleProgress(),metadata:this.metadataAdmin(),historyRecovery:this.historyRecoveryReport()},freePausedUntil:Number(this.state(1).until)||0,paidPausedUntil:Number(this.state(2).until)||0})}
     if(op==='auto-preference'||op==='auto-delta'){const member=await a.info(data.token);if(!member)return new Response(null,{status:403});if(op==='auto-preference'){const current=this.auto.status(member.account);if(data.enabled!==true||current.source!=='player-off')return new Response(null,{status:403});this.auto.setPlayer(member.account,true);return send(this.playerAutoStatus(member.account))}return send({...this.cloud.delta(member.account,data.after),auto:this.playerAutoStatus(member.account)});}
     if(op==='observe-steam'){const member=await a.info(data.token);if(!member)return new Response(null,{status:403});return send(this.cloud.observeSteam(member.account,data.runs));}
@@ -322,6 +326,32 @@ export class FreeMetadataEngine{
   }
   if(path!=='/score')return new Response(null,{status:404});
   return this.score(data,send);
+ }
+ async investigateMatch(matchId){
+  if(!validMetadataId(matchId))return {status:'invalid-match'};
+  if(this.pipelineBusy||this.recoveryBusy||this.inflight.has(matchId))return {status:'busy'};
+  const now=Date.now(),job=this.historyRecoveryCoverage(now,matchId)[0];
+  if(!job||!this.metadataAllowed(job.account,matchId,now))return {status:'not-eligible',matchId};
+  const summary=(status,extra={})=>{const c=this.historyRecoveryCoverage(Date.now(),matchId)[0],rows=this.cloud.archived(matchId).filter(x=>this.metadataAllowed(x.account,matchId));return {status,matchId,missingFields:c?diagnosticFields(c):[],goldEvidence:c?[...(c.gold_absent?['absent']:[]),...(c.gold_invalid?['invalid']:[])]:[],goldFieldNames:[...new Set(rows.flatMap(x=>Array.isArray(x.goldFieldNames)?x.goldFieldNames:[]))].sort().slice(0,24),schemaRecorded:rows.some(x=>Array.isArray(x.goldFieldNames)),attempts:c?.attempts??0,nextAt:c?.next_at??0,paidRequests:0,...extra}};
+  // Recheck already stored evidence first, even during retry delay, without contacting providers.
+  this.recoveryBusy=true;
+  try{
+   const cached=this.archiveLegacy(matchId);
+   if(cached?.runs?.[job.account])this.publishScheduledGroup(cached);
+   if(!this.incompleteScorecard(matchId)){this.recordHistoryDiagnostic(matchId,{status:'decoded',reason:'cache-hit'});return summary('complete-from-cache');}
+   const authorizedAccounts=this.cloud.archived(matchId).map(s=>s.account).filter(id=>this.metadataAllowed(id,matchId,now));
+   let raw;
+   try{raw=await getMetadata({account:job.account,matchId,base:'https://metadata.internal',cache:this.cache(),sharedCache:true,redecode:true,cacheOnly:true,authorizedAccounts,observeGroup:g=>this.publishScheduledGroup(g),fetchImpl:()=>{throw Error('cache-only-no-network')}})}catch{raw={status:'raw-cache-invalid'}}
+   if(raw.status==='decoded'||raw.peerRecovered){
+    const done=!this.incompleteScorecard(matchId);
+    this.recordHistoryDiagnostic(matchId,{status:'decoded',reason:done?'raw-cache-recovered':'raw-cache-incomplete'});
+    return summary(done?'complete-from-cache':'decoded-incomplete',{source:'raw-cache'});
+   }
+  }finally{this.recoveryBusy=false}
+  if(job.attempts>=AUTO_META_ATTEMPTS||job.job_status==='unavailable')return summary('retry-limit');
+  if(job.next_at>now)return summary('waiting-for-retry');
+  const report=await this.recoverScheduledMetadata(now,false,false,()=>{},job);
+  return summary(!this.incompleteScorecard(matchId)?'recovered':report.lastResult||report.status,{paidRequests:report.paidRequests||0,reason:report.lastReason||null,providerDiagnostic:report.providerDiagnostic||null});
  }
  async score(data,send,scheduled=false){
   const {account,matchId,session,run,requirePaid}=data;
@@ -377,7 +407,7 @@ export class FreeMetadataEngine{
    }
    // Only the server's trusted archive can authorize alternate participants in scheduled recovery.
     const authorizedAccounts=scheduled?this.cloud.archived(matchId).map(s=>s.account).filter(id=>this.metadataAllowed(id,matchId)):[];
-    const result=await getMetadata({account,matchId,base:'https://metadata.internal',cache,sharedCache:true,reuseLocator:scheduled,authorizedAccounts,observeGroup:group=>{if(this.env.PRIVATE_BETA==='1'&&this.metadataEnabled())this.publishScheduledGroup(group);else this.ctx.storage.transactionSync(()=>this.cloud.observe(group))},fetchImpl:upstreamFetch,parseRejectionDiagnostic:()=>providerDiagnostic});
+    const result=await getMetadata({account,matchId,base:'https://metadata.internal',cache,sharedCache:true,reuseLocator:scheduled,retainRaw:scheduled,authorizedAccounts,observeGroup:group=>{if(this.env.PRIVATE_BETA==='1'&&this.metadataEnabled())this.publishScheduledGroup(group);else this.ctx.storage.transactionSync(()=>this.cloud.observe(group))},fetchImpl:upstreamFetch,parseRejectionDiagnostic:()=>providerDiagnostic});
    if(result.cached)this.access.saved();return send({...result,metadataMode:paid?'paid':'free',paidRequests});
   }catch(e){
    if(['free-budget-paused','upstream-rate-limit'].includes(e?.message))return send({...pause(retryAt||Date.now()+HOUR),reason:pauseReason||'provider-rate-limit',retryScope:retryScope||undefined,metadataMode:paid?'paid':'free',paidRequests});
