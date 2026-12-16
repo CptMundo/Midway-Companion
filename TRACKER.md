@@ -178,3 +178,7 @@ Steam-only scheduled recovery prioritizes unknown outcomes with shared per-match
 
 ## Separate Party Activity navigation and top-five rankings
 Party Activity is a dedicated `#activity` navigation page, separate from Friends Scoreboard, with browser history support and shared archive refresh. Removed difficulty dropdown; difficulty cards remain clickable and unknown-only breakdown is hidden until real difficulties exist. Match difficulty labels preserved. Rankings show the first five eligible players immediately in both modes; expandable Full ranking only for rank six onward. No changes to data providers, schedules or quotas. Browser checks cover navigation, history, independent page content and difficulty card filters. Production deployment required.
+
+
+## Admin Control Center navigation and visual redesign
+Server-rendered five-tab dashboard (Overview, Players, Auto Sync, Budget, System) with real recorded metrics, attention indicators, 24-hour schedule, usage meters, fourteen-day bar charts and detailed tables. Consolidated player management, isolated budget controls and advanced diagnostics, action-specific redirects. No JavaScript required; existing CSP, authorization, same-origin POST, caps, schedule and provider behavior unchanged. No additional upstream calls. Charts use separate provider scales and UTC dates. Previous PR60 smoke assertion updated for new Party Activity navigation. Production deployment required.

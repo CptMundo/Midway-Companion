@@ -439,7 +439,7 @@ try{
  assert.ok(await page.locator('#partyRankLoad').isDisabled());
  assert.equal(await page.locator('#navPlanner + #navParty').count(),1);
  assert.equal(await page.locator('#navParty').textContent(),'Friends Scoreboard');
- assert.equal(await page.locator('#navParty + [data-v16-page="souvenirs"]').count(),1);
+ assert.equal(await page.locator('#navParty + #navActivity + [data-v16-page="souvenirs"]').count(),1);
  assert.equal(await page.evaluate(()=>localStorage.getItem('midway-steam-tracker-v1')),beforeParty);
  await page.reload({waitUntil:'domcontentloaded'});
  await page.locator('#partyHub').waitFor();
