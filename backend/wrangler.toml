@@ -42,6 +42,6 @@ class_name = "FreeMetadataEngine"
 tag = "free-metadata-v1"
 new_sqlite_classes = ["FreeMetadataEngine"]
 
-# UTC trigger; engine checks 11:00–03:00 Europe/Zurich including DST.
+# Hourly Steam sync on minute zero; opt-in accelerated recovery on other five-minute ticks. Both respect Zurich 11:00–03:00.
 [triggers]
-crons = ["0 * * * *"]
+crons = ["*/5 * * * *"]

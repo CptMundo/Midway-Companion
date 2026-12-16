@@ -84,7 +84,8 @@ export async function handle(request,env,provider=syncSteam,profileProvider=look
 export async function scheduled(controller,env){
  if(env.PRIVATE_BETA!=='1'||!env.FREE_METADATA)return;
  const stub=env.FREE_METADATA.get(env.FREE_METADATA.idFromName('free-metadata-v1'));
- const response=await stub.fetch('https://metadata.internal/internal/auto-tick',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({scheduledAt:controller.scheduledTime})});
+ const route=new Date(controller.scheduledTime).getUTCMinutes()===0?'auto-tick':'history-recovery-tick';
+ const response=await stub.fetch('https://metadata.internal/internal/'+route,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({scheduledAt:controller.scheduledTime})});
  if(!response.ok)throw Error('automatic-sync-unavailable');
 }
 export default {fetch(request,env){return handle(request,env)},scheduled};

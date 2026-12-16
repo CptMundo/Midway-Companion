@@ -159,13 +159,16 @@ try{
   const cached=await engine.recoverScheduledMetadata();assert.equal(cached.recovered,1);assert.equal(calls,0);
   assert.equal(engine.cloud.delta('123',0).runs[0].difficulty,4);assert.equal(engine.cloud.delta('200',0).runs[0].stats.damage,500);
   assert.equal(engine.metadataTargets().length,0);
+  assert.equal(engine.historyRecoveryReport().complete,1);
+  assert.equal((await engine.historyRecoveryTick(now)).status,'skipped');
   // Old decoded archive rows may have a difficulty but no item collection. Salvage a full cached group.
   const {items:omitted,...legacy}=score('1000');
   engine.publishScheduledGroup({matchId:'1000',runs:{'123':legacy,'200':{...legacy,hero:'Lina'}}});
   sql.exec("INSERT INTO auto_metadata_jobs VALUES('1000',1,0,'done')");
-  assert.equal(engine.metadataTargets()[0].match_id,'1000');
+  assert.equal(engine.metadataTargets()[0].match_id,'1000');assert.equal(engine.historyRecoveryReport().missingItems,1);
   sql.exec('INSERT INTO cache VALUES(?,?,?)','/__midway_metadata_beta/v1/match/1000',now-1000,JSON.stringify({matchId:'1000',runs:{'123':score('1000'),'200':{...score('1000'),hero:'Lina'}}}));
-  assert.equal((await engine.recoverScheduledMetadata()).recovered,1);assert.equal(calls,0);
+  engine.setHistoryRecovery(true);assert.equal((await engine.historyRecoveryTick(now)).recovered,1);assert.equal(calls,0);
+  assert.equal(engine.historyRecoveryReport().complete,2);assert.equal(engine.historyRecoveryEnabled(),false);
   assert.ok(!engine.missingCollection('1000'));assert.equal(engine.metadataTargets().length,0);
   assert.ok(engine.cloud.activity().collections.find(v=>v.account==='123').antiques.includes('item_dc_vambrace'));
   // A shared match without the owner was incorrectly marked done by a partial cache hit.
@@ -179,7 +182,7 @@ try{
   assert.equal(engine.metadataTargets()[0].match_id,'1002');
   sql.exec("DELETE FROM party_archive WHERE match_id='9998'");
   assert.equal(engine.metadataTargets().length,1);
-  const result=await engine.recoverScheduledMetadata();assert.equal(result.paidRequests,1);assert.equal(calls,1);assert.equal(a.paidUsed(now),1);
+  engine.setHistoryRecovery(true);const result=await engine.historyRecoveryTick(now+300000,now);assert.equal(result.paidRequests,1);assert.equal((await engine.historyRecoveryTick(now+300000,now)).status,'duplicate');assert.equal(engine.historyRecoveryReport().waiting,1);assert.equal(engine.historyRecoveryReport().recent[0].paid_calls,1);engine.setHistoryRecovery(false);assert.equal((await engine.historyRecoveryTick(now+600000,now+600000)).status,'skipped');assert.equal(calls,1);assert.equal(a.paidUsed(now),1);
   assert.equal((await engine.recoverScheduledMetadata()).paidRequests,0);assert.equal(calls,1);
   assert.equal(sql.exec("SELECT status FROM auto_metadata_jobs WHERE match_id='1002'").one().status,'pending');
   engine.cloud.observe({matchId:'1002',runs:{'300':score('1002')}});
