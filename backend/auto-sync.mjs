@@ -40,27 +40,22 @@ export class AutoSync{
  const recovery=this.recoveryStats(now);
  return {cycles,usage,recovery,enabled:this.enabled(),players,totals,lastAt:last?last.slot*HOUR:0,lastStatus:last?.status||'never',nextAt:nextAuto(now),activeWindow:autoWindow(now),limit:AUTO_MAX_CALLS}}
  recoveryStats(now=Date.now()){
- const totals={recovered:0,pending:0,unavailable:0,unknown:0};
- const ids=this.sql.exec("SELECT DISTINCT match_id FROM party_archive ORDER BY match_id LIMIT 10000").toArray();
- for(const {match_id:id} of ids){const scores=this.cloud.archived(id);if(scores.length<2)continue;const outcome=this.cloud.outcome(id),job=this.sql.exec('SELECT attempts,status FROM match_recovery WHERE match_id=?',id).toArray()[0];
- if(outcome.result!=='unknown'){if(job?.status==='recovered')totals.recovered++;continue}
- totals.unknown++;if(job?.attempts>=MAX_RECOVERY_ATTEMPTS)totals.unavailable++;else totals.pending++;
- }return totals;
+ // SQLite aggregates only current authorized members; no per-match JS storage queries.
+ const rows=this.sql.exec("SELECT SUM(CASE WHEN known=1 AND status='recovered' THEN 1 ELSE 0 END) recovered,SUM(CASE WHEN known!=1 AND attempts<5 THEN 1 ELSE 0 END) pending,SUM(CASE WHEN known!=1 AND attempts>=5 THEN 1 ELSE 0 END) unavailable,SUM(CASE WHEN known!=1 THEN 1 ELSE 0 END) unknown FROM (SELECT p.match_id,CASE WHEN COUNT(DISTINCT CASE WHEN json_extract(p.payload,'$.decoded')=1 AND json_extract(p.payload,'$.result') IN ('win','loss') THEN json_extract(p.payload,'$.result') END)>0 THEN COUNT(DISTINCT CASE WHEN json_extract(p.payload,'$.decoded')=1 AND json_extract(p.payload,'$.result') IN ('win','loss') THEN json_extract(p.payload,'$.result') END) ELSE COUNT(DISTINCT CASE WHEN json_extract(p.payload,'$.result') IN ('win','loss') THEN json_extract(p.payload,'$.result') END) END AS known,COALESCE(j.attempts,0) attempts,j.status FROM party_archive p LEFT JOIN match_recovery j ON j.match_id=p.match_id WHERE (p.account=? OR EXISTS(SELECT 1 FROM members m WHERE m.account=p.account)) GROUP BY p.match_id HAVING COUNT(*)>=2)",this.access.owner()||'').one();
+ return Object.fromEntries(['recovered','pending','unavailable','unknown'].map(k=>[k,Number(rows?.[k])||0]));
  }
  recoveryTargets(account,fresh,now){
- // Old observations (including exhausted legacy attempts) and fresh history share a match-level retry budget.
- const seen=this.sql.exec('SELECT match_id,sequence FROM auto_seen WHERE account=? AND sequence IS NOT NULL ORDER BY LENGTH(match_id) DESC,match_id DESC LIMIT 2000',account).toArray();
- const archived=this.sql.exec('SELECT match_id,payload FROM party_archive WHERE account=? ORDER BY match_id DESC LIMIT 2000',account).toArray();
- const candidates=new Map();
- for(const a of seen)candidates.set(a.match_id,a.sequence);
- for(const a of archived){const v=JSON.parse(a.payload);if(typeof v.sequence==='string')candidates.set(a.match_id,v.sequence)}
- for(const r of fresh)if(r.sequence)candidates.set(r.matchId,r.sequence);
- const ready=[];for(const [matchId,sequence] of candidates){if(!/^[1-9]\d{0,19}$/.test(sequence)||this.cloud.outcome(matchId).result!=='unknown')continue;
- const job=this.sql.exec('SELECT attempts,next_at FROM match_recovery WHERE match_id=?',matchId).toArray()[0];
+ // Limit candidates before checking the shared outcome. Avoid repeated provider calls for known matches.
+ const seen=this.sql.exec("SELECT a.match_id,a.sequence,COALESCE(j.attempts,0) attempts FROM auto_seen a LEFT JOIN match_recovery j ON j.match_id=a.match_id WHERE a.account=? AND a.sequence IS NOT NULL AND COALESCE(j.attempts,0)<5 AND COALESCE(j.next_at,0)<=? AND NOT EXISTS(SELECT 1 FROM party_archive p WHERE p.match_id=a.match_id AND (p.account=? OR EXISTS(SELECT 1 FROM members m WHERE m.account=p.account)) AND json_extract(p.payload,'$.result') IN ('win','loss')) ORDER BY attempts,LENGTH(a.match_id),a.match_id LIMIT 12",account,now,this.access.owner()||'').toArray();
+ const archived=this.sql.exec("SELECT p.match_id,json_extract(p.payload,'$.sequence') sequence,COALESCE(j.attempts,0) attempts FROM party_archive p LEFT JOIN match_recovery j ON j.match_id=p.match_id WHERE p.account=? AND json_extract(p.payload,'$.sequence') IS NOT NULL AND COALESCE(j.attempts,0)<5 AND COALESCE(j.next_at,0)<=? AND NOT EXISTS(SELECT 1 FROM party_archive q WHERE q.match_id=p.match_id AND (q.account=? OR EXISTS(SELECT 1 FROM members m WHERE m.account=q.account)) AND json_extract(q.payload,'$.result') IN ('win','loss')) ORDER BY attempts,LENGTH(p.match_id),p.match_id LIMIT 12",account,now,this.access.owner()||'').toArray();
+ const ready=new Map();
+ for(const a of [...seen,...archived])if(/^[1-9]\d{0,19}$/.test(a.sequence))ready.set(a.match_id,{matchId:a.match_id,sequence:a.sequence,attempts:a.attempts});
+ for(const r of fresh){if(!/^[1-9]\d{0,19}$/.test(r.sequence||'')||ready.has(r.matchId)||this.cloud.outcome(r.matchId).result!=='unknown')continue;
+ const job=this.sql.exec('SELECT attempts,next_at FROM match_recovery WHERE match_id=?',r.matchId).toArray()[0];
  if((job?.attempts||0)>=MAX_RECOVERY_ATTEMPTS||(job?.next_at||0)>now)continue;
- ready.push({matchId,sequence,attempts:job?.attempts||0});
+ ready.set(r.matchId,{matchId:r.matchId,sequence:r.sequence,attempts:job?.attempts||0});
  }
- return ready.sort((a,b)=>a.attempts-b.attempts||(BigInt(a.matchId)>BigInt(b.matchId)?1:BigInt(a.matchId)<BigInt(b.matchId)?-1:0)).slice(0,2);
+ return [...ready.values()].sort((a,b)=>a.attempts-b.attempts||(BigInt(a.matchId)>BigInt(b.matchId)?1:BigInt(a.matchId)<BigInt(b.matchId)?-1:0)).slice(0,2);
  }
  recordRecovery(id,now){
  const prev=this.sql.exec('SELECT attempts FROM match_recovery WHERE match_id=?',id).toArray()[0],attempts=(prev?.attempts||0)+1,ok=this.cloud.outcome(id).result!=='unknown';

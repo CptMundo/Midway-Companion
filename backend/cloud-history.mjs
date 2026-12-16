@@ -22,6 +22,7 @@ export class CloudHistory{
   this.sql.exec('CREATE TABLE IF NOT EXISTS cloud_auto_changes (account TEXT NOT NULL, match_id TEXT NOT NULL, rev INTEGER NOT NULL, PRIMARY KEY(account,match_id))');
   this.sql.exec('CREATE INDEX IF NOT EXISTS cloud_auto_rev ON cloud_auto_changes(account,rev)');
   this.sql.exec('CREATE TABLE IF NOT EXISTS party_archive (match_id TEXT NOT NULL, account TEXT NOT NULL, payload TEXT NOT NULL, PRIMARY KEY(match_id,account))');
+  this.sql.exec('CREATE INDEX IF NOT EXISTS party_archive_account ON party_archive(account,match_id)');
  }
  save(account,runs,auto=false){
   if(!validAccount(account)||!Array.isArray(runs)||runs.length>10||!runs.length||!runs.every(validBackupRun)||new Set(runs.map(r=>r.matchId)).size!==runs.length)throw Error('invalid-cloud-runs');
@@ -71,15 +72,15 @@ export class CloudHistory{
   }});return {ok:true};
  }
  archived(matchId){return this.sql.exec('SELECT account,payload FROM party_archive WHERE match_id=?',matchId).toArray().filter(r=>this.access.member(r.account)).map(r=>JSON.parse(r.payload));}
- outcome(matchId){
- const scores=this.archived(matchId),decoded=scores.filter(s=>s.decoded===true&&['win','loss'].includes(s.result)),source=decoded.length?decoded:scores;
+ outcome(matchId,scores=this.archived(matchId)){
+ const decoded=scores.filter(s=>s.decoded===true&&['win','loss'].includes(s.result)),source=decoded.length?decoded:scores;
  const results=[...new Set(source.map(s=>s.result).filter(v=>['win','loss'].includes(v)))],levels=[...new Set(scores.filter(s=>s.decoded===true&&validDifficulty(s.difficulty)).map(s=>s.difficulty))];
  return {result:results.length===1?results[0]:'unknown',difficulty:levels.length===1?levels[0]:null};
  }
  activity(after=''){
   if(after!==''&&!mid(after))throw Error('invalid-cursor');
   const ids=this.sql.exec('SELECT DISTINCT match_id FROM party_archive WHERE match_id>? ORDER BY match_id LIMIT 101',after).toArray();
-  const matches=[];for(const x of ids.slice(0,100)){const scores=this.archived(x.match_id);if(scores.length<2)continue;const outcome=this.outcome(x.match_id);matches.push({matchId:x.match_id,date:scores[0].date,...outcome,scores:scores.map(s=>({...s,label:this.access.member(s.account).label}))});}
+  const matches=[];for(const x of ids.slice(0,100)){const scores=this.archived(x.match_id);if(scores.length<2)continue;const outcome=this.outcome(x.match_id,scores);matches.push({matchId:x.match_id,date:scores[0].date,...outcome,scores:scores.map(s=>({...s,label:this.access.member(s.account).label}))});}
   return {matches,next:ids.length>100?ids[99].match_id:null};
  }
 }
