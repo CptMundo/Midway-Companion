@@ -187,7 +187,7 @@ export class FreeMetadataEngine{
    const cached=this.archiveLegacy(matchId);
    if(cached?.runs?.[account]&&validBackupRun(cached.runs[account])){
     this.publishScheduledGroup(cached);
-    if(!this.incompleteScorecard(matchId)){this.sql.exec("INSERT INTO auto_metadata_jobs VALUES(?,0,0,'done') ON CONFLICT(match_id) DO UPDATE SET status='done'",matchId);report.recovered++;this.recordHistoryDiagnostic(matchId,{status:'decoded',reason:'cache-hit'});continue;}
+    if(!this.incompleteScorecard(matchId)){this.sql.exec("INSERT INTO auto_metadata_jobs VALUES(?,0,0,'done') ON CONFLICT(match_id) DO UPDATE SET next_at=0,status='done'",matchId);report.recovered++;this.recordHistoryDiagnostic(matchId,{status:'decoded',reason:'cache-hit'});continue;}
    }
    const cacheResult=await this.repairStoredMetadata(job);
    if(cacheResult==='complete'){report.recovered++;this.sql.exec("INSERT INTO auto_metadata_jobs VALUES(?,?,0,'done') ON CONFLICT(match_id) DO UPDATE SET next_at=0,status='done'",matchId,job.attempts);this.recordHistoryDiagnostic(matchId,{status:'decoded',reason:'stored-metadata-recovered'});continue;}
