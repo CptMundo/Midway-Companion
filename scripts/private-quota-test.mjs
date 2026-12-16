@@ -136,6 +136,23 @@ try{
  const unknown={matchId:'1001',sequence:'1002',source:'steam-history',classification:'event-history-lobby-12-four-player',hero:'Axe',date:'2026-12-15T12:00:00Z',result:'unknown',itemIds:[],teammates:[{id:'200',hero:'Lina'}]};
  engine.cloud.observeSteam('123',[unknown]);assert.equal(auto.recoveryTargets('123',[],now)[0].matchId,'1001');auto.recordRecovery('1001',now);assert.equal(auto.recoveryTargets('123',[],now+3600000).length,0);assert.equal(auto.recoveryTargets('123',[],now+7200000)[0].matchId,'1001');
  assert.equal(auto.recoveryStats().pending,1);engine.cloud.observeSteam('123',[{...unknown,source:'steam-sequence',classification:'event-19-lobby-12-four-player',result:'win'}]);auto.recordRecovery('1001',now+7200000);assert.equal(auto.recoveryStats().recovered,1);assert.equal(auto.recoveryTargets('123',[],now+86400000).length,0);assert.equal(auto.recoveryTargets('200',[],now+86400000).length,0);
+ // Party already knows the result, while the player's own cloud run is still unknown.
+ const basic={...unknown,matchId:'1007',sequence:'1008',teammates:[{id:'200',hero:'Lina'}],duration:null};
+ engine.cloud.save('123',[basic],true);
+ engine.cloud.observeSteam('200',[{...basic,hero:'Lina',teammates:[{id:'123',hero:'Axe'}],source:'steam-sequence',classification:'event-19-lobby-12-four-player',result:'win',duration:1234}]);
+ const before=engine.cloud.revision('123');assert.equal(engine.cloud.reconcileBasic('123'),1);
+ const repaired=engine.cloud.delta('123',before).runs[0];assert.equal(repaired.matchId,'1007');assert.equal(repaired.result,'win');assert.equal(repaired.duration,1234);assert.equal(repaired.source,'steam-history');assert.equal(repaired.stats,undefined);
+ assert.equal(engine.cloud.reconcileBasic('123'),0);assert.equal(engine.cloud.restore('200').runs.length,0);
+ // A known shared result does not suppress exact Steam detail retrieval for missing duration.
+ const gap={...basic,matchId:'1009',sequence:'1010',result:'win'};
+ engine.cloud.save('123',[gap],true);engine.cloud.observeSteam('123',[gap]);
+ assert.ok(auto.recoveryTargets('123',[],now+86400000).some(v=>v.matchId==='1009'));
+ // Conflicting server-observed outcomes are not propagated to an unknown player.
+ const conflict={...basic,matchId:'1011',sequence:'1012'};
+ engine.cloud.save('123',[conflict],true);
+ engine.cloud.observeSteam('123',[{...conflict,teammates:[],result:'win'}]);engine.cloud.observeSteam('200',[{...conflict,teammates:[],result:'loss'}]);
+ engine.cloud.reconcileBasic('123');assert.equal(engine.cloud.restore('123').runs.find(v=>v.matchId==='1011').result,'unknown');
+ assert.equal(a.paidUsed(now),0);
  db3.close();
 }
 

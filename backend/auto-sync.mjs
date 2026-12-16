@@ -55,11 +55,12 @@ export class AutoSync{
  }
  recoveryTargets(account,fresh,now){
  // Limit candidates before checking the shared outcome. Avoid repeated provider calls for known matches.
- const seen=this.sql.exec("SELECT a.match_id,a.sequence,COALESCE(j.attempts,0) attempts FROM auto_seen a LEFT JOIN match_recovery j ON j.match_id=a.match_id WHERE a.account=? AND a.sequence IS NOT NULL AND COALESCE(j.attempts,0)<5 AND COALESCE(j.next_at,0)<=? AND NOT EXISTS(SELECT 1 FROM party_archive p WHERE p.match_id=a.match_id AND (p.account=? OR EXISTS(SELECT 1 FROM members m WHERE m.account=p.account)) AND json_extract(p.payload,'$.result') IN ('win','loss')) ORDER BY attempts,LENGTH(a.match_id),a.match_id LIMIT 12",account,now,this.access.owner()||'').toArray();
- const archived=this.sql.exec("SELECT p.match_id,json_extract(p.payload,'$.sequence') sequence,COALESCE(j.attempts,0) attempts FROM party_archive p LEFT JOIN match_recovery j ON j.match_id=p.match_id WHERE p.account=? AND json_extract(p.payload,'$.sequence') IS NOT NULL AND COALESCE(j.attempts,0)<5 AND COALESCE(j.next_at,0)<=? AND NOT EXISTS(SELECT 1 FROM party_archive q WHERE q.match_id=p.match_id AND (q.account=? OR EXISTS(SELECT 1 FROM members m WHERE m.account=q.account)) AND json_extract(q.payload,'$.result') IN ('win','loss')) ORDER BY attempts,LENGTH(p.match_id),p.match_id LIMIT 12",account,now,this.access.owner()||'').toArray();
+ const seen=this.sql.exec("SELECT a.match_id,a.sequence,COALESCE(j.attempts,0) attempts FROM auto_seen a LEFT JOIN match_recovery j ON j.match_id=a.match_id WHERE a.account=? AND a.sequence IS NOT NULL AND COALESCE(j.attempts,0)<5 AND COALESCE(j.next_at,0)<=? AND (NOT EXISTS(SELECT 1 FROM party_archive p WHERE p.match_id=a.match_id AND (p.account=? OR EXISTS(SELECT 1 FROM members m WHERE m.account=p.account)) AND json_extract(p.payload,'$.result') IN ('win','loss')) OR EXISTS(SELECT 1 FROM cloud_runs c JOIN party_archive e ON e.match_id=c.match_id AND e.account=c.account WHERE c.account=a.account AND c.match_id=a.match_id AND ((COALESCE(json_type(c.payload,'$.duration'),'null') NOT IN ('integer','real') AND COALESCE(json_type(e.payload,'$.duration'),'null') NOT IN ('integer','real')) OR (COALESCE(json_extract(c.payload,'$.result'),'unknown')='unknown' AND COALESCE(json_extract(e.payload,'$.result'),'unknown')='unknown')))) ORDER BY attempts,LENGTH(a.match_id) DESC,a.match_id DESC LIMIT 12",account,now,this.access.owner()||'').toArray();
+ const archived=this.sql.exec("SELECT p.match_id,json_extract(p.payload,'$.sequence') sequence,COALESCE(j.attempts,0) attempts FROM party_archive p LEFT JOIN match_recovery j ON j.match_id=p.match_id WHERE p.account=? AND json_extract(p.payload,'$.sequence') IS NOT NULL AND COALESCE(j.attempts,0)<5 AND COALESCE(j.next_at,0)<=? AND (NOT EXISTS(SELECT 1 FROM party_archive q WHERE q.match_id=p.match_id AND (q.account=? OR EXISTS(SELECT 1 FROM members m WHERE m.account=q.account)) AND json_extract(q.payload,'$.result') IN ('win','loss')) OR EXISTS(SELECT 1 FROM cloud_runs c JOIN party_archive e ON e.match_id=c.match_id AND e.account=c.account WHERE c.account=p.account AND c.match_id=p.match_id AND ((COALESCE(json_type(c.payload,'$.duration'),'null') NOT IN ('integer','real') AND COALESCE(json_type(e.payload,'$.duration'),'null') NOT IN ('integer','real')) OR (COALESCE(json_extract(c.payload,'$.result'),'unknown')='unknown' AND COALESCE(json_extract(e.payload,'$.result'),'unknown')='unknown')))) ORDER BY attempts,LENGTH(p.match_id) DESC,p.match_id DESC LIMIT 12",account,now,this.access.owner()||'').toArray();
  const ready=new Map();
  for(const a of [...seen,...archived])if(/^[1-9]\d{0,19}$/.test(a.sequence))ready.set(a.match_id,{matchId:a.match_id,sequence:a.sequence,attempts:a.attempts});
- for(const r of fresh){if(!/^[1-9]\d{0,19}$/.test(r.sequence||'')||ready.has(r.matchId)||this.cloud.outcome(r.matchId).result!=='unknown')continue;
+ for(const r of fresh){if(!/^[1-9]\d{0,19}$/.test(r.sequence||'')||ready.has(r.matchId))continue;
+ const evidence=this.cloud.archived(r.matchId).find(s=>s.account===account);if(evidence&&this.cloud.outcome(r.matchId).result!=='unknown'&&Number.isFinite(evidence.duration)&&evidence.duration>=0)continue;
  const job=this.sql.exec('SELECT attempts,next_at FROM match_recovery WHERE match_id=?',r.matchId).toArray()[0];
  if((job?.attempts||0)>=MAX_RECOVERY_ATTEMPTS||(job?.next_at||0)>now)continue;
  ready.set(r.matchId,{matchId:r.matchId,sequence:r.sequence,attempts:job?.attempts||0});
@@ -104,19 +105,24 @@ export class AutoSync{
   try{const backfill=await syncSteam({account,apiKey:this.env.STEAM_API_KEY,cursor:pendingCursor,known:[...new Set([...seen,...fresh.map(r=>r.matchId)])],maxLookups:0,fetchImpl:request});older=backfill.runs.filter(validBackupRun);nextCursor=backfill.nextCursor===pendingCursor?null:backfill.nextCursor;}catch{state='partial';}
  }
  const discovered=[...new Map([...older,...fresh].map(r=>[r.matchId,r])).values()];
+ this.cloud.reconcileBasic(account);
  const targets=this.recoveryTargets(account,discovered,clock()).map(({matchId,sequence})=>({matchId,sequence})).slice(0,detailLimit);
  let details=[],attempted=[];if(targets.length&&active()){try{const d=await syncSteam({account,apiKey:this.env.STEAM_API_KEY,details:targets,maxLookups:detailLimit,fetchImpl:request});details=d.runs.filter(validBackupRun);attempted=d.attempted||[];if(d.retryable)state='partial'}catch{state='partial'}}
  if(!this.access.member(account)||!this.status(account).optedIn)continue;
  const combined=[...new Map([...discovered,...details].map(r=>[r.matchId,r])).values()];
  for(let i=0;i<combined.length;i+=10)this.cloud.save(account,combined.slice(i,i+10),true);
  if(combined.length)this.cloud.observeSteam(account,combined);
+ this.cloud.reconcileBasic(account);
  for(const id of attempted)if(active()||details.some(r=>r.matchId===id))this.recordRecovery(id,clock());
  this.ctx.storage.transactionSync(()=>{this.sql.exec('INSERT INTO auto_history_cursor VALUES(?,?) ON CONFLICT(account) DO UPDATE SET cursor=excluded.cursor',account,nextCursor);for(const run of combined)this.sql.exec('INSERT INTO auto_seen VALUES(?,?,?,?,0) ON CONFLICT(account,match_id) DO UPDATE SET sequence=COALESCE(excluded.sequence,auto_seen.sequence),detailed=MAX(auto_seen.detailed,excluded.detailed)',account,run.matchId,run.sequence||null,run.source==='steam-sequence'?1:0);for(const id of attempted)this.sql.exec('UPDATE auto_seen SET attempts=attempts+1 WHERE account=? AND match_id=? AND detailed=0',account,id)});
  for(const run of discovered)if(!tickIds.has(run.matchId)){tickIds.add(run.matchId);matches++}
  if(!out.discovered&&state==='ok')state='no-public-history';if(state==='partial')partial=true;
  }catch{errors++;state='temporarily-unavailable'}
  this.sql.exec('UPDATE auto_players SET last_at=?,status=? WHERE account=?',clock(),state,account);update();processed++;progress({account,done:true,total:users.length,processed,matches,calls,errors});
- }}finally{if(processed<users.length)partial=true;this.sql.exec('UPDATE '+table+' SET status=? WHERE slot=?',errors||paused||partial?'partial':'finished',slot);if(forced)this.sql.exec('UPDATE auto_force_ticks SET ended=? WHERE slot=?',clock(),slot);else this.sql.exec('UPDATE auto_tick_timing SET ended=? WHERE slot=?',clock(),slot)}
+ }
+ // A later teammate's exact Steam details can fill gaps for an account checked earlier in this cycle.
+ for(const account of users)if(this.access.member(account)&&this.status(account).optedIn){try{this.cloud.reconcileBasic(account)}catch{partial=true}}
+ }finally{if(processed<users.length)partial=true;this.sql.exec('UPDATE '+table+' SET status=? WHERE slot=?',errors||paused||partial?'partial':'finished',slot);if(forced)this.sql.exec('UPDATE auto_force_ticks SET ended=? WHERE slot=?',clock(),slot);else this.sql.exec('UPDATE auto_tick_timing SET ended=? WHERE slot=?',clock(),slot)}
  return {status:errors||paused||partial?'partial':'finished',checks,matches,calls,reused,errors};
  }
 }
