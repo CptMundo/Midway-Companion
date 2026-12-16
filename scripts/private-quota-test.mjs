@@ -142,6 +142,8 @@ try{
  engine.cloud.observeSteam('200',[{...basic,hero:'Lina',teammates:[{id:'123',hero:'Axe'}],source:'steam-sequence',classification:'event-19-lobby-12-four-player',result:'win',duration:1234}]);
  const before=engine.cloud.revision('123');assert.equal(engine.cloud.reconcileBasic('123'),1);
  const repaired=engine.cloud.delta('123',before).runs[0];assert.equal(repaired.matchId,'1007');assert.equal(repaired.result,'win');assert.equal(repaired.duration,1234);assert.equal(repaired.source,'steam-history');assert.equal(repaired.stats,undefined);
+ engine.cloud.save('123',[basic]);
+ assert.equal(engine.cloud.restore('123').runs.find(r=>r.matchId==='1007').duration,1234);
  assert.equal(engine.cloud.reconcileBasic('123'),0);assert.equal(engine.cloud.restore('200').runs.length,0);
  // A known shared result does not suppress exact Steam detail retrieval for missing duration.
  const gap={...basic,matchId:'1009',sequence:'1010',result:'win'};

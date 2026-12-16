@@ -111,8 +111,7 @@ const knownNumber=v=>Number.isFinite(v)&&v>=0;
 const validLevel=v=>Number.isSafeInteger(v)&&v>=1&&v<=100;
 const fullScorecard=r=>hasScorecard(r)&&validLevel(r.difficulty)&&['win','loss'].includes(r.result)&&knownNumber(r.duration)&&coreStats.every(k=>knownNumber(r.stats?.[k]))&&['items','souvenirs','augments'].every(k=>Array.isArray(r[k]));
 function mergeEventFields(best,other){
- if(!hasScorecard(best))return {};
- const fields={};if(hasScorecard(other)){
+ const fields={};if(hasScorecard(best)&&hasScorecard(other)){
   const stats={...other.stats,...best.stats};for(const [k,v] of Object.entries(other.stats||{}))if(!knownNumber(stats[k])&&knownNumber(v))stats[k]=v;fields.stats=stats;
   for(const k of ['items','souvenirs','augments','abilities','rounds'])if(!Array.isArray(best[k])&&Array.isArray(other[k]))fields[k]=other[k];
   if(!validLevel(best.difficulty)&&validLevel(other.difficulty))fields.difficulty=other.difficulty;
@@ -141,9 +140,9 @@ function ingest(x,fromSync=false,older=false){
   const comparison=hasScorecard(r)?(previous?.source==='steam-sequence'&&['win','loss'].includes(previous.result)?{result:previous.result,duration:previous.duration??null,deaths:previous.deaths??null}:previous?.steamComparison??r.steamComparison):null;
   const oldLineup=Array.isArray(previous?.teamHeroes)?previous.teamHeroes:[],newLineup=Array.isArray(r.teamHeroes)?r.teamHeroes:[];
   const lineup=newLineup.filter(Boolean).length>=oldLineup.filter(Boolean).length&&newLineup.length?newLineup:oldLineup.length?oldLineup:null;
-  const merged={...r,...mergeEventFields(r,previous),...(previous?.sequence&&!r.sequence?{sequence:previous.sequence}:{}),...(lineup?{teamHeroes:lineup}:{}),teammates:mergeTeammates(previous?.teammates,fromSync||x.mode==='details'?r.teammates:[],account)};
+  const merged={...r,...mergeEventFields(r,previous),...(r.result==='unknown'&&['win','loss'].includes(previous?.result)?{result:previous.result,resultBasis:previous.resultBasis}:{}),...(previous?.sequence&&!r.sequence?{sequence:previous.sequence}:{}),...(lineup?{teamHeroes:lineup}:{}),teammates:mergeTeammates(previous?.teammates,fromSync||x.mode==='details'?r.teammates:[],account)};
   map.set(r.matchId,comparison?{...merged,steamComparison:comparison}:merged);
- }else if(previous&&(fromSync||x.mode==='details')){map.set(r.matchId,{...previous,teammates:mergeTeammates(previous.teammates,r.teammates,account)});}}
+ }else if(previous&&(fromSync||x.mode==='details')){map.set(r.matchId,{...previous,...mergeEventFields(previous,r),...(previous.result==='unknown'&&r.result!=='unknown'?{result:r.result,resultBasis:r.resultBasis}:{}),teammates:mergeTeammates(previous.teammates,r.teammates,account)});}}
  if(fromSync&&Array.isArray(x.teamUpdates))for(const u of x.teamUpdates.slice(0,100)){const r=map.get(u?.matchId);if(r&&r.hero===u.hero&&Array.isArray(u.teamHeroes)&&u.teamHeroes.length===4&&u.teamHeroes.every(h=>h===null||typeof h==='string'&&h.length<=100)){const old=Array.isArray(r.teamHeroes)?r.teamHeroes:[];if(u.teamHeroes.filter(Boolean).length>=old.filter(Boolean).length)map.set(r.matchId,{...r,teamHeroes:u.teamHeroes,teammates:mergeTeammates(r.teammates,u.teammates,account)});}}
  if(!p.runs.length&&map.size)calendarMonth='';
  store={...store,account,profiles:{...store.profiles}};store.profiles[account]={syncPace:fromSync||x.mode==='details'?(x.syncPace===2?2:1):(p.syncPace===2?2:1),metadataBeta:fromSync||x.mode==='details'?x.metadataBeta===1:!!p.metadataBeta,metadataEnabled:!!p.metadataEnabled,metadataAttempts:p.metadataAttempts||{},metadataPausedUntil:Number(p.metadataPausedUntil)||0,metadataPauseMode:p.metadataPauseMode||'free',metadataPauseReason:p.metadataPauseReason||'',metadataPauseScope:p.metadataPauseScope||'',peerRecoverySupported:p.peerRecoverySupported===true||((fromSync||x.mode==='details')&&x.teammateRecovery===1),peerRecoveryAttempted:Array.isArray(p.peerRecoveryAttempted)?p.peerRecoveryAttempted:[],profileLookup:(fromSync||x.mode==='details')&&x.profileLookup?{status:x.profileLookup.status==='ok'?'ok':'failed',requested:Number(x.profileLookup.requested)||0,resolved:Number(x.profileLookup.resolved)||0,reason:/^profile-http-\d{3}$/.test(x.profileLookup.reason)?x.profileLookup.reason:'unavailable',at:Date.now()}:p.profileLookup??null,teammateProfiles:mergedPeerProfiles(p,fromSync||x.mode==='details'?x:{},new Set([...map.values()].flatMap(r=>publicTeammates(r.teammates,account).map(v=>v.id)))),runs:[...map.values()].sort((a,b)=>Date.parse(b.date)-Date.parse(a.date)),nextCursor:fromSync?(older||!p.lastSync?(typeof x.nextCursor==='string'?x.nextCursor:null):p.nextCursor??null):p.nextCursor??null,checkedAt:x.checkedAt,lastSync:fromSync?x.checkedAt??p.lastSync??null:p.lastSync??null,incrementalSync:!!p.incrementalSync,incrementalAt:p.incrementalAt||0,syncEnabled:!!p.syncEnabled,fullSyncEnabled:!!p.fullSyncEnabled,maxDetailBatch:fromSync||x.mode==='details'?(x.maxDetailBatch===10?10:4):(p.maxDetailBatch===10?10:4),detailAttempted:Array.isArray(p.detailAttempted)?p.detailAttempted:[],warnings:Array.isArray(x.warnings)?x.warnings.map(String).slice(0,30):[],coverage:x.coverage||'partial'};
@@ -214,7 +213,7 @@ function groupTable(groups,kind,maxRows=Infinity){
 let autoDetail=null,lastRequestAt=0,requestStartedAt=0,requestTargetCount=0;
 const AUTO_KEY='midway-active-sync-v1';
 function checkpoint(session){
- try{sessionStorage.setItem(AUTO_KEY,JSON.stringify({account:session.account,full:!!session.full,quick:!!session.quick,phase:session.phase||'details',pages:session.pages||0,cursors:[...(session.cursors||[])],remaining:[...session.remaining],total:session.total||session.remaining.size,round:session.round||0,failures:session.failures||0,backoff:session.backoff||0,retrying:!!session.retrying,minuteRetries:session.minuteRetries||0,turboFallback:!!session.turboFallback,privateRun:session.privateRun||null,lastRequestAt}));}catch{}
+ try{sessionStorage.setItem(AUTO_KEY,JSON.stringify({account:session.account,full:!!session.full,quick:!!session.quick,newIds:session.newIds||[],phase:session.phase||'details',pages:session.pages||0,cursors:[...(session.cursors||[])],remaining:[...session.remaining],total:session.total||session.remaining.size,round:session.round||0,failures:session.failures||0,backoff:session.backoff||0,retrying:!!session.retrying,minuteRetries:session.minuteRetries||0,turboFallback:!!session.turboFallback,privateRun:session.privateRun||null,lastRequestAt}));}catch{}
 }
 function restoreAutomatic(){
  try{
@@ -222,7 +221,7 @@ function restoreAutomatic(){
   if(!x||x.account!==store.account||!syncEndpoint()||!profile().syncEnabled||!Array.isArray(x.remaining)||!Array.isArray(x.cursors)||!['refresh','older','details','metadata'].includes(x.phase))return false;
   const ids=a=>a.filter(v=>typeof v==='string'&&/^\d{1,20}$/.test(v)).slice(0,10000);
   const bounded=(v,max)=>Number.isInteger(v)&&v>=0?Math.min(v,max):0;
-  const session={account:x.account,full:!!x.full,quick:privateMode&&x.quick===true,phase:x.phase,pages:bounded(x.pages,20),cursors:new Set(ids(x.cursors)),remaining:new Set(ids(x.remaining)),total:Math.max(ids(x.remaining).length,bounded(x.total,10000)),round:bounded(x.round,1),failures:bounded(x.failures,2),backoff:bounded(x.backoff,130000),retrying:!!x.retrying,minuteRetries:bounded(x.minuteRetries,4),turboFallback:x.turboFallback===true,privateRun:typeof x.privateRun==='string'&&/^[a-f0-9]{64}$/.test(x.privateRun)?x.privateRun:null,timer:null,paused:true};
+  const session={account:x.account,full:!!x.full,quick:privateMode&&x.quick===true,newIds:ids(Array.isArray(x.newIds)?x.newIds:[]),phase:x.phase,pages:bounded(x.pages,20),cursors:new Set(ids(x.cursors)),remaining:new Set(ids(x.remaining)),total:Math.max(ids(x.remaining).length,bounded(x.total,10000)),round:bounded(x.round,1),failures:bounded(x.failures,2),backoff:bounded(x.backoff,130000),retrying:!!x.retrying,minuteRetries:bounded(x.minuteRetries,4),turboFallback:x.turboFallback===true,privateRun:typeof x.privateRun==='string'&&/^[a-f0-9]{64}$/.test(x.privateRun)?x.privateRun:null,timer:null,paused:true};
   lastRequestAt=Math.min(Date.now(),Math.max(0,Number(x.lastRequestAt)||0));autoDetail=session;resumeAutomatic();return true;
  }catch{return false;}
 }
@@ -261,6 +260,7 @@ function scheduleAutomatic(session){
  if(!trackerVisible()){pauseAutomatic();return;}
  clearTimeout(session.timer);session.paused=false;
  const remaining=pendingDetails(profile()).filter(r=>session.remaining.has(r.matchId));
+ if(!remaining.length&&session.quick)return finishQuickDetails(session);
  if(!remaining.length){const pending=pendingDetails(profile());if(pending.length&&(session.round||0)<1){session.round=1;session.remaining=new Set(pending.map(r=>r.matchId));session.total=session.remaining.size;session.backoff=Math.max(session.backoff||0,130000);session.retrying=true;scheduleAutomatic(session);return;}
   if(session.full&&profile().metadataBeta&&profile().metadataEnabled){beginMetadataPhase(session);return;}
   stopAutomatic(pending.length?pending.length+' '+t('matches still unavailable after two passes. Progress saved; try again later.','partidas ainda indisponíveis após duas consultas. Progresso guardado; tenta mais tarde.'):session.full?t('Sync pass finished. Available history and details saved; advanced event stats may still be missing.','Sincronização concluída. Histórico e detalhes disponíveis guardados; podem faltar estatísticas avançadas.'):t('Detail pass finished. All eligible Steam details saved.','Consulta de detalhes concluída. Todos os detalhes Steam elegíveis guardados.'));return;}
@@ -274,6 +274,7 @@ function scheduleAutomatic(session){
   const result=await startSync(false,true,session);
   if(autoDetail!==session)return;
   for(const id of result?.attempted||[])session.remaining.delete(id);
+  if(session.quick&&result)return finishQuickDetails(session);
   if(result?.retryable){retryAutomatic(session);return;}
   if(result&&!result.attempted?.length){retryAutomatic(session);return;}
   if(!result||result.failed){stopAutomatic(t('Automatic details stopped: ','Detalhes automáticos interrompidos: ')+status);return;}
@@ -293,7 +294,7 @@ function beginFullSync(ask=true){
   store.profiles[account]={...p,metadataEnabled:true};
   try{save()}catch(e){store.profiles[account]=p;status=e.message;render();return;}
  }
- // Keep first imports and unfinished pagination on the full path; routine private sync with Auto Sync enabled goes straight to recent metadata.
+ // Keep first imports and unfinished pagination on the full path; routine private sync with Auto Sync enabled checks recent basic gaps before metadata.
  const quick=privateMode&&ask&&autoState?.enabled===true&&autoState?.optedIn===true&&!!p.lastSync&&!!p.runs?.length&&!p.nextCursor;
  const session={full:true,quick,account,phase:'refresh',pages:0,cursors:new Set(),remaining:new Set(),timer:null};
  autoDetail=session;scheduleAutomatic(session);
@@ -320,14 +321,24 @@ function scheduleHistory(session){
   resetBackoff(session);if(older)session.cursors.add(cursor);
   session.pages++;
   if(session.quick&&!result.nextCursor){
-   if(profile().metadataBeta&&profile().metadataEnabled){beginMetadataPhase(session,result.newIds);return;}
-   stopAutomatic(t('Recent history saved; advanced data is unavailable.','Histórico recente guardado; dados avançados indisponíveis.'));return;
+   // One bounded Steam batch before metadata, even when the metadata budget is exhausted.
+   session.newIds=result.newIds;
+   const fresh=new Set(result.newIds),cutoff=Date.now()-86400000;
+   const gaps=pendingDetails(profile()).filter(r=>missingBasics(r)&&(fresh.has(r.matchId)||Date.parse(r.date)>=cutoff))
+    .sort((a,b)=>Number(fresh.has(b.matchId))-Number(fresh.has(a.matchId))||Date.parse(b.date)-Date.parse(a.date)).slice(0,detailBatch());
+   if(!gaps.length)return finishQuickDetails(session);
+   session.phase='details';session.remaining=new Set(gaps.map(r=>r.matchId));session.total=gaps.length;session.round=0;
+   scheduleAutomatic(session);return;
   }
   // A history gap must still be paginated; do not silently drop older undiscovered matches.
   if(session.quick)session.quick=false;
   if(result.nextCursor){session.phase='older';scheduleAutomatic(session);}
   else beginDetailsPhase(session);
  },delay);
+}
+function finishQuickDetails(session){
+ if(profile().metadataBeta&&profile().metadataEnabled)return beginMetadataPhase(session,session.newIds);
+ stopAutomatic(t('Recent history saved; advanced data is unavailable.','Histórico recente guardado; dados avançados indisponíveis.'));
 }
 function beginDetailsPhase(session){
  session.phase='details';
@@ -390,7 +401,8 @@ function scheduleMetadata(session){
     if(item.status==='metadata-busy'){retry=true;continue;}
     if(item.status==='decoded'){
      try{
-      if(!validRun(item.run)||!isMetadata(item.run)||item.run.matchId!==target.matchId||item.run.hero!==target.hero||Math.abs(Date.parse(item.run.date)-Date.parse(target.date))>1000||(target.duration!=null&&target.duration!==item.run.duration)||(target.deaths!=null&&target.deaths!==item.run.deaths))throw Error('Metadata run identity mismatch');
+      // Missing Steam fields are not conflicts. Still reject any supplied value that disagrees.
+      if(!validRun(item.run)||!isMetadata(item.run)||item.run.matchId!==target.matchId||item.run.hero!==target.hero||Math.abs(Date.parse(item.run.date)-Date.parse(target.date))>1000||(target.duration!=null&&item.run.duration!=null&&target.duration!==item.run.duration)||(target.deaths!=null&&item.run.deaths!=null&&target.deaths!==item.run.deaths))throw Error('Metadata run identity mismatch');
       ingest({schema:'midway-steam-runs-v1',accountId:session.account,runs:[item.run],checkedAt:new Date().toISOString(),mode:'metadata'});
      }catch{const current=profile();current.metadataAttempts={...current.metadataAttempts,[target.matchId]:{at:Date.now(),status:'validation-failed'}};save();session.remaining.delete(target.matchId);processed++;continue;}
     }
@@ -422,7 +434,8 @@ function startAutomatic(){
  autoDetail=session;scheduleAutomatic(session);
 }
 function needsPeerRecovery(r,p){return p.peerRecoverySupported===true&&r.source!=='steam-history'&&publicTeammates(r.teammates,store.account).length<3&&!(p.peerRecoveryAttempted||[]).includes(r.matchId)}
-function pendingDetails(p){return (p.runs||[]).filter(r=>/^\d{1,20}$/.test(r.sequence||'')&&(r.source==='steam-history'||needsPeerRecovery(r,p)));}
+const missingBasics=r=>r.result==='unknown'||!knownNumber(r.duration);
+function pendingDetails(p){return (p.runs||[]).filter(r=>/^\d{1,20}$/.test(r.sequence||'')&&(missingBasics(r)||r.source==='steam-history'||needsPeerRecovery(r,p)));}
 function heroPodiums(rows){
  const groups=MidwayStats.group(rows,'hero');
  const byRate=groups.filter(g=>g.wins+g.losses>=5).sort((a,b)=>b.winRate-a.winRate||b.runs-a.runs||String(a.key).localeCompare(String(b.key)));

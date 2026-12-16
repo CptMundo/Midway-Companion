@@ -8,9 +8,8 @@ const knownNumber=v=>Number.isFinite(v)&&v>=0;
 const eventSource=r=>r?.source==='midway-public-metadata'||r?.source==='midway-replay';
 // Preserve known values when a newer or higher-priority event scorecard is partial. Steam is not a source of event metrics.
 export function mergeEventFields(best,other){
- if(!eventSource(best))return {};
  const fields={};
- if(eventSource(other)){
+ if(eventSource(best)&&eventSource(other)){
   const stats={...other.stats,...best.stats};for(const [k,v] of Object.entries(other.stats||{}))if(!knownNumber(stats[k])&&knownNumber(v))stats[k]=v;fields.stats=stats;
   for(const k of ['items','souvenirs','augments','abilities','rounds'])if(!Array.isArray(best[k])&&Array.isArray(other[k]))fields[k]=other[k];
   if(!validDifficulty(best.difficulty)&&validDifficulty(other.difficulty))fields.difficulty=other.difficulty;
