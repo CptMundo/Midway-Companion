@@ -40,7 +40,7 @@ export async function classifyOpenDota400(response){
  const reader=response.body.getReader(),decoder=new TextDecoder();let size=0,raw='';
  try{
   while(true){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>4096)return 'unclassified-http-400';raw+=decoder.decode(value,{stream:true})}
-  raw+=decoder.decode();const error=JSON.parse(raw)?.error;
+  raw+=decoder.decode();let error;try{const parsed=JSON.parse(raw);error=typeof parsed==='string'?parsed:parsed?.error;}catch{error=raw.trim();}
   if(error==='match ID not found')return 'match-not-found';
   if(error==='Invalid API key format')return 'invalid-key-format';
   if(error==='API key invalid. Please check the API dashboard or email support@opendota.com.')return 'key-invalid-or-revoked';
@@ -174,6 +174,8 @@ export class FreeMetadataEngine{
     this.publishScheduledGroup(cached);
     if(!this.incompleteScorecard(matchId)){this.sql.exec("INSERT INTO auto_metadata_jobs VALUES(?,0,0,'done') ON CONFLICT(match_id) DO UPDATE SET status='done'",matchId);report.recovered++;this.recordHistoryDiagnostic(matchId,{status:'decoded',reason:'cache-hit'});continue;}
    }
+   // An old Gold-only scorecard with a current raw snapshot is not improved by re-requesting identical bytes.
+   const fields=diagnosticFields(job);if(!target&&fields.length===1&&fields[0]==='goldEarned'&&(job.gold_absent||job.gold_invalid)&&Date.parse(job.latest)<now-DAY){const raw=this.sql.exec('SELECT expires FROM cache WHERE key=? AND expires>?','/__midway_metadata_beta/v1/raw/'+matchId,now).toArray()[0];if(raw){this.sql.exec("INSERT INTO auto_metadata_jobs VALUES(?,?,?,'pending') ON CONFLICT(match_id) DO UPDATE SET next_at=MAX(next_at,excluded.next_at),status='pending'",matchId,job.attempts,raw.expires);report.status='partial';continue;}}
    const current=this.metadataAdmin();if(!this.access.paidReady(keyHash)||current.callsToday>=AUTO_META_DAILY||this.access.paidUsed()>=this.access.settings().cap){report.status='budget-or-disabled';continue;}
    let out;try{out=await this.score({account,matchId,requirePaid:true},x=>x,true)}catch{out={status:'metadata-unavailable'}}
    report.checked++;report.paidRequests+=out.paidRequests||0;report.lastResult=out.status;report.lastReason=out.reason||null;report.providerDiagnostic=out.providerDiagnostic||null;this.recordHistoryDiagnostic(matchId,{...out,reason:out.providerDiagnostic&&out.reason==='parse-request-upstream-http-400'?'parse-rejected-'+out.providerDiagnostic:out.reason||(out.status==='decoded'&&this.incompleteScorecard(matchId)?'incomplete-scorecard':'')});
@@ -330,7 +332,7 @@ export class FreeMetadataEngine{
   if(this.pipelineBusy||this.recoveryBusy||this.inflight.has(matchId))return {status:'busy'};
   const now=Date.now(),job=this.historyRecoveryCoverage(now,matchId)[0];
   if(!job||!this.metadataAllowed(job.account,matchId,now))return {status:'not-eligible',matchId};
-  const summary=(status,extra={})=>{const c=this.historyRecoveryCoverage(Date.now(),matchId)[0];return {status,matchId,missingFields:c?diagnosticFields(c):[],goldEvidence:c?[...(c.gold_absent?['absent']:[]),...(c.gold_invalid?['invalid']:[])]:[],attempts:c?.attempts??0,nextAt:c?.next_at??0,paidRequests:0,...extra}};
+  const summary=(status,extra={})=>{const c=this.historyRecoveryCoverage(Date.now(),matchId)[0],rows=this.cloud.archived(matchId).filter(x=>this.metadataAllowed(x.account,matchId));return {status,matchId,missingFields:c?diagnosticFields(c):[],goldEvidence:c?[...(c.gold_absent?['absent']:[]),...(c.gold_invalid?['invalid']:[])]:[],goldFieldNames:[...new Set(rows.flatMap(x=>Array.isArray(x.goldFieldNames)?x.goldFieldNames:[]))].sort().slice(0,24),schemaRecorded:rows.some(x=>Array.isArray(x.goldFieldNames)),attempts:c?.attempts??0,nextAt:c?.next_at??0,paidRequests:0,...extra}};
   // Recheck already stored evidence first, even during retry delay, without contacting providers.
   this.recoveryBusy=true;
   try{
