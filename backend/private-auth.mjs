@@ -95,6 +95,11 @@ export class PrivateAccess{
  paidUsed(now=Date.now()){return Number(this.sql.exec('SELECT COALESCE(SUM(count),0) AS n FROM paid_calls WHERE day>=?',today(now)-31).one().n)}
  async keyHash(){const key=this.env.OPENDOTA_API_KEY;return typeof key==='string'&&key.trim()?hash(key.trim()):''}
  paidReady(keyHash){const s=this.settings();return this.env.PRIVATE_BETA==='1'&&validToken(keyHash)&&s.enabled===1&&s.key_hash===keyHash}
+ reserveScheduledPaid(account,keyHash,now=Date.now()){
+  // Internal scheduler only; caller checks trusted match, enabled player and cycle, inside the quota transaction.
+  const settings=this.settings();if(!this.member(account)||!this.paidReady(keyHash)||!Number.isInteger(settings.cap)||settings.cap<1||settings.cap>PAID_MAX||this.paidUsed(now)>=settings.cap)return false;
+  this.sql.exec('INSERT INTO paid_calls VALUES(?,?,1) ON CONFLICT(day,account) DO UPDATE SET count=count+1',today(now),account);return true;
+ }
  reservePaid(account,session,run,keyHash,now=Date.now()){
   // Caller runs this inside the same transaction as the weighted quota reservation.
   const settings=this.settings();if(!this.paidReady(keyHash)||!this.active(account,session,run,now))return false;

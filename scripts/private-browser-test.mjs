@@ -4,15 +4,15 @@ import {chromium} from 'playwright';
 import {appCSP,adminPage} from '../backend/private-routes.mjs';
 const origin='https://private-test.workers.dev',html=await fs.readFile(new URL('../index.html',import.meta.url),'utf8'),csp=await appCSP(html);
 const assets=new Set(['quality.js','language.js','replay-parser.js','player-stats.js','tracker.js','party-core.js','party.js','augment-data.js','augments.js','v20.css','favicon.svg','souvenirs.json']);
-const browser=await chromium.launch({headless:true});const page=await browser.newPage({viewport:{width:1440,height:900}}),errors=[],calls=[],runHeaders=[];let identityCalls=0;const avatar='https://avatars.steamstatic.com/'+ 'a'.repeat(40)+'_medium.jpg';
+const browser=await chromium.launch({headless:true});const page=await browser.newPage({viewport:{width:1440,height:900}}),errors=[],calls=[],runHeaders=[];let identityCalls=0,nearSync=true;const avatar='https://avatars.steamstatic.com/'+ 'a'.repeat(40)+'_medium.jpg';
 page.on('pageerror',e=>errors.push(e.message));
 try{
  await page.route('**/*',async route=>{
   const req=route.request(),u=new URL(req.url());if(u.href===avatar)return route.fulfill({status:200,contentType:'image/svg+xml',body:'<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32"><rect width="32" height="32" fill="purple"/></svg>'});if(u.origin!==origin)return route.abort();
   if(u.pathname==='/app/')return route.fulfill({status:200,contentType:'text/html; charset=utf-8',headers:{'Content-Security-Policy':csp,'Referrer-Policy':'same-origin'},body:html});
   if(u.pathname==='/app/history-config.js')return route.fulfill({status:200,contentType:'text/javascript',body:'window.MidwayHistoryEndpoint=location.origin+"/api/steam-sync";window.MidwayPrivateAccount="123";window.MidwayPrivateMode=true;window.MidwayPrivateAdmin=true;window.MidwayPrivateDaily={used:0,limit:15};window.MidwayPrivateMetadataMode="paid";window.MidwayPrivateMetadataIntervalMs=6000;window.MidwayPrivateMetadataBatchSize=3;'});
-  if(u.pathname==='/api/auto-delta')return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({account:'123',runs:[],revision:0,more:false,auto:{enabled:true,optedIn:false,lastAt:0}})});
-  if(u.pathname==='/api/cloud-restore')return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({account:'123',runs:[],next:null})});
+  if(u.pathname==='/api/auto-delta')return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({account:'123',runs:[],revision:0,more:false,auto:{enabled:true,optedIn:nearSync,lastAt:0,nextAt:Date.now()+120000}})});
+  if(u.pathname==='/api/cloud-restore')return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({account:'123',runs:[],next:null,auto:{enabled:true,optedIn:nearSync,lastAt:0,nextAt:Date.now()+120000}})});
   if(u.pathname==='/api/cloud-save')return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({ok:true,count:req.postDataJSON().runs.length})});
   if(u.pathname==='/api/party-activity')return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({matches:[{matchId:'555',date:'2026-12-08T12:00:00Z',result:'win',difficulty:4,scores:[{account:'456',hero:'Lina',label:'Fixture friend',decoded:true,stats:{damage:200}},{account:'789',hero:'Muerta',label:'Fixture third',decoded:true,stats:{damage:300}}]}],next:null})});
   if(u.pathname==='/api/me'){identityCalls++;assert.equal(req.method(),'POST');assert.equal((await req.allHeaders()).origin,origin);return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({account:'123',name:'Fixture owner',avatar})})}
@@ -35,6 +35,17 @@ try{
  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('midway-steam-tracker-v1')).profiles['123'].metadataPausedUntil),0);
  assert.equal(await page.locator('#steamAccount').evaluate(el=>el.readOnly),true);assert.equal(await page.locator('#ptChangeAccount').count(),0);assert.equal(calls.length,0);
  assert.equal(await page.locator('.pt-private-bar a').getAttribute('href'),'/admin');
+ await page.locator('#ptNextAuto').waitFor();assert.ok(await page.locator('#ptWelcome').isVisible());assert.equal(calls.length,0);
+ assert.equal(await page.locator('#steamAccount').isVisible(),false);assert.equal(await page.locator('#ptSaveAccount').textContent(),'Sync now');
+ await page.locator('#ptSaveAccount').click();await page.locator('#ptWaitForAuto').waitFor();
+ assert.ok((await page.locator('#ptWaitMessage').textContent()).includes('Queres esperar'));
+ assert.equal(await page.locator('#ptWaitYes').textContent(),'Sim, esperar');assert.equal(await page.locator('#ptWaitNo').textContent(),'Não, sincronizar agora');
+ await page.locator('#ptWaitYes').click();await page.locator('#ptWaitForAuto').waitFor({state:'detached'});assert.equal(calls.length,0);
+ await page.locator('#ptSaveAccount').click();await page.locator('#ptWaitForAuto').waitFor();await page.keyboard.press('Escape');await page.locator('#ptWaitForAuto').waitFor({state:'detached'});assert.equal(calls.length,0);
+ await page.locator('#ptSaveAccount').click();await page.locator('#ptWaitForAuto').waitFor();const continued=page.waitForEvent('dialog').then(async d=>{assert.ok(d.message().includes('Sync your public Midway history'));await d.dismiss()});
+ await page.locator('#ptWaitNo').click();await continued;await page.locator('#ptWaitForAuto').waitFor({state:'detached'});assert.equal(calls.length,0);
+ await page.locator('#ptWelcomeContinue').click();assert.equal(await page.locator('#ptWelcome').count(),0);
+ nearSync=false;await page.reload({waitUntil:'domcontentloaded'});await page.locator('#ptSaveAccount').waitFor();assert.equal(await page.locator('#ptWelcome').count(),0);assert.equal(calls.length,0);
  await page.evaluate(()=>{const s=document.createElement('script');s.textContent='window.unapprovedScriptExecuted=true';document.body.append(s)});assert.equal(await page.evaluate(()=>window.unapprovedScriptExecuted),undefined);
  await page.locator('#navPlanner').click();
  if(await page.locator('#heroDialog').evaluate(e=>e.open))await page.locator('#poolSave').click();
