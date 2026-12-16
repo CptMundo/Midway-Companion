@@ -282,3 +282,6 @@ Production screenshot after PR #76: match `9148520491`, waiting-for-retry, 1/3 f
 
 ### PR #77 validation checkpoint
 Initial head `7de1da8`: browser and Worker runtime passed, audit failed in the new fixture due to incorrect module import (`../backend/steam-core.mjs`). Corrected to `./steam-core.mjs` in commit `bdcc861`. No production code or retry policy changed in this correction. Fresh CI required for the final head before merge.
+
+### PR #77 validation and merge checkpoint
+Final head `9019ae6b598e833084c1d2769a8a453b575e2f99` passed audit, browser and Worker runtime (Actions run `49913695633`). PR #77 merged as `352f98a2f7a09cc646cff5dd7e362980935198c3`. Deploy reviewed Worker with private frontend pinned to this merge SHA and confirm Active release `split-metadata-retry-v1`. Verify recent match `9148520491` using Investigate Match; early GET only when eligible, with at most two checks, 15-minute spacing and existing budget/window. Full POST backoff and attempts unchanged. No live provider data recovery confirmed. Do not claim actual Gold recovery until verified.
