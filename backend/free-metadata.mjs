@@ -61,7 +61,7 @@ export class FreeMetadataEngine{
   this.ctx.storage.transactionSync(()=>this.cloud.observe(group));
   for(const [id,r] of Object.entries(group.runs)){
    if(!this.access.member(id)||!this.auto.status(id).optedIn||r.matchId!==group.matchId||!validBackupRun(r)||r.source!=='midway-public-metadata')continue;
-   this.cloud.save(id,[r],true);
+   try{this.cloud.save(id,[r],true)}catch{console.warn('scheduled-scorecard: cloud save failed')}
   }
  }
  metadataTargets(now=Date.now()){
@@ -71,14 +71,14 @@ export class FreeMetadataEngine{
  }
  async recoverScheduledMetadata(now=Date.now()){
   const report={checked:0,recovered:0,paidRequests:0};if(!this.metadataEnabled()||!this.auto.enabled()||!autoWindow(now))return report;
-  const keyHash=await this.access.keyHash();if(!this.access.paidReady(keyHash))return report;
+  const keyHash=await this.access.keyHash();
   for(const job of this.metadataTargets(now)){
-   const account=job.account,matchId=job.match_id;if(!this.metadataAllowed(account,matchId)||!this.access.paidReady(keyHash))break;
+   const account=job.account,matchId=job.match_id;if(!this.metadataAllowed(account,matchId))continue;
    if(this.inflight.has(matchId))continue;
    const cached=this.archiveLegacy(matchId);if(cached?.runs?.[account]&&validBackupRun(cached.runs[account])){
     this.publishScheduledGroup(cached);this.sql.exec("INSERT INTO auto_metadata_jobs VALUES(?,0,0,'done') ON CONFLICT(match_id) DO UPDATE SET status='done'",matchId);report.recovered++;continue;
    }
-   const current=this.metadataAdmin();if(current.callsToday>=AUTO_META_DAILY||this.access.paidUsed()>=this.access.settings().cap)break;
+   const current=this.metadataAdmin();if(!this.access.paidReady(keyHash)||current.callsToday>=AUTO_META_DAILY||this.access.paidUsed()>=this.access.settings().cap)continue;
    let out;try{out=await this.score({account,matchId,requirePaid:true},x=>x,true)}catch{out={status:'metadata-unavailable'}}
    report.checked++;report.paidRequests+=out.paidRequests||0;
    if(out.status==='decoded'){report.recovered++;this.sql.exec("INSERT INTO auto_metadata_jobs VALUES(?,?,0,'done') ON CONFLICT(match_id) DO UPDATE SET status='done'",matchId,job.attempts+1);continue}
@@ -182,7 +182,7 @@ export class FreeMetadataEngine{
   if(requirePaid&&!paid)return send({status:'paid-disabled'});
   if(!validMetadataId(matchId)||typeof account!=='string'||!/^[1-9]\d{0,9}$/.test(account)||Number(account)>=4294967295)return send({status:'metadata-unavailable',reason:'invalid-request'});
   if(data.recovery===true){if(this.env.PRIVATE_BETA!=='1')return send({status:'metadata-unavailable',reason:'not-authorized'});this.archiveLegacy(matchId);const scores=this.cloud.archived(matchId).filter(s=>s.decoded===true);if(scores.some(s=>s.account===account)&&scores.length>=2)return send({status:'archived',cached:true,paidRequests:0});}
-  if(this.inflight.has(matchId))return send({status:'locator-pending'});
+  if(this.inflight.has(matchId))return send({status:scheduled?'metadata-busy':'locator-pending'});
   if(data.turbo===true&&this.inflight.size>=3)return send({status:'metadata-busy'});
   this.inflight.add(matchId);
   let retryAt=0,pauseReason='',retryScope='',paidRequests=0,providerDiagnostic='';
@@ -212,7 +212,7 @@ export class FreeMetadataEngine{
     if(response.body)try{await response.body.cancel()}catch{}
     return send({status:response.ok?'auth-probe-accepted':'metadata-unavailable',reason:response.ok?undefined:'opendota-upstream-http-'+response.status,providerDiagnostic:providerDiagnostic||undefined,metadataMode:'paid',paidRequests});
    }
-   const result=await getMetadata({account,matchId,base:'https://metadata.internal',cache:this.cache(),sharedCache:true,observeGroup:group=>{if(scheduled)this.publishScheduledGroup(group);else this.ctx.storage.transactionSync(()=>this.cloud.observe(group))},fetchImpl:upstreamFetch});
+   const result=await getMetadata({account,matchId,base:'https://metadata.internal',cache:this.cache(),sharedCache:true,observeGroup:group=>{if(this.env.PRIVATE_BETA==='1'&&this.metadataEnabled())this.publishScheduledGroup(group);else this.ctx.storage.transactionSync(()=>this.cloud.observe(group))},fetchImpl:upstreamFetch});
    if(result.cached)this.access.saved();return send({...result,metadataMode:paid?'paid':'free',paidRequests});
   }catch(e){
    if(['free-budget-paused','upstream-rate-limit'].includes(e?.message))return send({...pause(retryAt||Date.now()+HOUR),reason:pauseReason||'provider-rate-limit',retryScope:retryScope||undefined,metadataMode:paid?'paid':'free',paidRequests});

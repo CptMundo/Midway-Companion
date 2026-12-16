@@ -137,3 +137,39 @@ try{
  assert.equal(auto.recoveryStats().pending,1);engine.cloud.observeSteam('123',[{...unknown,source:'steam-sequence',classification:'event-19-lobby-12-four-player',result:'win'}]);auto.recordRecovery('1001',now+7200000);assert.equal(auto.recoveryStats().recovered,1);assert.equal(auto.recoveryTargets('123',[],now+86400000).length,0);assert.equal(auto.recoveryTargets('200',[],now+86400000).length,0);
  db3.close();
 }
+
+
+// Scheduled advanced scorecards: trusted match source, shared cache, deduplication, paid accounting without a session grant.
+{
+ const d=new DatabaseSync(':memory:'),sql={exec(q,...p){const st=d.prepare(q);if(/^\s*SELECT/i.test(q)){const rows=st.all(...p);return {toArray:()=>rows,one:()=>rows[0]}}st.run(...p);return {toArray:()=>[]}}};
+ const ctx={storage:{sql,transactionSync(fn){d.exec('BEGIN IMMEDIATE');try{const v=fn();d.exec('COMMIT');return v}catch(e){d.exec('ROLLBACK');throw e}}}};
+ const env={PRIVATE_BETA:'1',PRIVATE_ADMIN_ID:'123',OPENDOTA_API_KEY:'test-only'},engine=new FreeMetadataEngine(ctx,env),a=engine.access;
+ const originalNow=Date.now,originalFetch=globalThis.fetch;let now=Date.parse('2026-12-15T10:00:00Z'),calls=0;Date.now=()=>now;
+ try{
+  const token=randomToken();sql.exec('INSERT INTO sessions VALUES(?,?,?)',await hash(token),'123',now+86400000);
+  await a.admin(token,'add',{account:'200',label:'Friend',daily:15});await a.admin(token,'settings',{cap:2,enabled:true});
+  engine.auto.setEnabled(true);engine.auto.setPlayer('123',true);engine.auto.setPlayer('200',true);
+  globalThis.fetch=async(url,opts)=>{calls++;assert.equal(new URL(url).origin,'https://api.opendota.com');assert.equal(new Headers(opts.headers).get('Authorization'),'Bearer test-only');return new Response(null,{status:404})};
+  const steam=id=>({matchId:id,hero:'Axe',source:'steam-history',classification:'event-history-lobby-12-four-player',date:'2026-12-14T10:00:00Z',result:'unknown',itemIds:[],teammates:[{id:'200',hero:'Lina'}]});
+  const score=id=>({...steam(id),source:'midway-public-metadata',classification:'dark-carnival-metadata',metadataIntegrity:'provisional',metadataTransport:'https',result:'win',difficulty:4,stats:{damage:500}});
+  engine.cloud.save('123',[steam('9999')]); // untrusted backup alone cannot initiate a paid lookup
+  assert.equal((await engine.recoverScheduledMetadata()).paidRequests,0);assert.equal(calls,0);
+  engine.cloud.observeSteam('123',[steam('1001')]);
+  sql.exec('INSERT INTO cache VALUES(?,?,?)','/__midway_metadata_beta/v1/match/1001',now-1000,JSON.stringify({matchId:'1001',runs:{'123':score('1001'),'200':{...score('1001'),hero:'Lina'}}}));
+  const cached=await engine.recoverScheduledMetadata();assert.equal(cached.recovered,1);assert.equal(calls,0);
+  assert.equal(engine.cloud.delta('123',0).runs[0].difficulty,4);assert.equal(engine.cloud.delta('200',0).runs[0].stats.damage,500);
+  assert.equal(engine.metadataTargets().length,0);
+  engine.cloud.observeSteam('123',[steam('1002')]);assert.equal(engine.metadataTargets().length,1);
+  const result=await engine.recoverScheduledMetadata();assert.equal(result.paidRequests,1);assert.equal(calls,1);assert.equal(a.paidUsed(now),1);
+  assert.equal((await engine.recoverScheduledMetadata()).paidRequests,0);assert.equal(calls,1);
+  engine.cloud.observeSteam('123',[steam('1003')]);assert.equal((await engine.recoverScheduledMetadata()).paidRequests,1);assert.equal(a.paidUsed(now),2);
+  engine.cloud.observeSteam('123',[steam('1004')]);assert.equal((await engine.recoverScheduledMetadata()).paidRequests,0);assert.equal(calls,2);
+  assert.equal(sql.exec('SELECT COUNT(*) AS n FROM sync_daily').one().n,0);assert.equal(engine.metadataAdmin().callsToday,2);
+  // Public score route cannot select scheduled authorization using supplied JSON.
+  const forged=await engine.fetch(new Request('https://metadata.internal/score',{method:'POST',body:JSON.stringify({account:'123',matchId:'1004',scheduled:true,requirePaid:true})}));assert.equal((await forged.json()).reason,'not-authorized');
+  await a.admin(token,'settings',{cap:15000,enabled:false});assert.equal((await engine.recoverScheduledMetadata()).paidRequests,0);
+  await a.admin(token,'settings',{cap:15000,enabled:true});sql.exec('INSERT INTO auto_metadata_settings VALUES(1,0)');assert.equal((await engine.recoverScheduledMetadata()).paidRequests,0);
+  sql.exec('UPDATE auto_metadata_settings SET enabled=1');now=Date.parse('2026-12-15T03:00:00Z');assert.equal((await engine.recoverScheduledMetadata()).paidRequests,0);assert.equal(calls,2);
+ }finally{Date.now=originalNow;globalThis.fetch=originalFetch;d.close()}
+}
+console.log('Scheduled scorecards: cache, shared matches, retry delay, authorization, schedule and shared cap passed.');
