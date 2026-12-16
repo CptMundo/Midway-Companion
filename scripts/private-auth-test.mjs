@@ -28,6 +28,13 @@ for(const [tab,expected] of [['overview','Budget at a glance'],['players','Playe
  if(tab==='budget'){assert.ok(html.includes('name="cap"'));assert.ok(html.includes('value="15000"'));assert.ok(html.includes('Disable paid access now'))}
  if(tab==='players')assert.ok(html.includes('name="action" value="auto-player"'));
 }
+// The everyday sync view is compact; raw diagnostics and controls remain in closed disclosures.
+const syncFixture={...fixture,auto:{...fixture.auto,activeWindow:true,historyRecovery:{total:100,complete:43,missing:57,enabled:false},metadata:{enabled:true,callsToday:170,limit:170},progress:{status:'finished',percent:100,started:Date.now(),steam:{processed:4,total:4,matches:1},advanced:{checked:1,recovered:0,processed:1,total:1,paidRequests:2}}}};
+const simple=await adminPage(null,syncFixture,null,'sync','',{matchId:'9148520491',status:'budget-or-disabled',paidRequests:0,attempts:1,lookup:{eligible:true,checks:0},missingFields:['goldEarned']}).text();
+assert.ok(simple.includes('Cycle ended · data pending'));assert.ok(simple.includes('Daily automatic paid request limit reached.'));assert.ok(simple.includes('43 / 100'));assert.ok(simple.includes('57 missing'));assert.ok(simple.includes('170 / 170'));assert.ok(simple.includes('Recovery blocked by budget or settings'));
+assert.ok(simple.includes('Match recovery &amp; diagnostics'));assert.ok(simple.includes('Engine settings &amp; history'));assert.ok(simple.includes('Technical details'));
+assert.ok(!/<details class="sync-fold"\s+open/.test(simple));assert.ok(!simple.includes('<progress aria-label="Auto Sync cycle progress"'));assert.ok(simple.includes('name="action" value="investigate-match"')||simple.includes('No incomplete match diagnostics recorded yet.'));
+const live=await adminPage(null,{...syncFixture,auto:{...syncFixture.auto,progress:{...syncFixture.auto.progress,status:'running',phase:'advanced',percent:65}}},null,'sync').text();assert.ok(live.includes('Syncing…'));assert.ok(live.includes('value="65"'));
 assert.ok((await adminPage(null,fixture,null,'<bad>').text()).includes('data-tab="overview"'));
 assert.ok((await adminPage(null,fixture,{status:'decoded'},'overview').text()).includes('data-tab="system"'));
 const adminRPCs=[];const adminEnv={PRIVATE_ORIGIN:origin,PRIVATE_BETA:'1',FREE_METADATA:{idFromName:x=>x,get:()=>({fetch:async(url,options)=>{const data=JSON.parse(options.body);adminRPCs.push(data);return Response.json(url.endsWith('/info')?{member:{admin:true,account:'123'}}:fixture)}})}};
