@@ -7,7 +7,7 @@ const str=(f,s)=>bytes(f,enc.encode(s));
 const integer=(f,v)=>cat(vi(f<<3),vi(v));
 function fixed(f,n){const b=new Uint8Array(4);new DataView(b.buffer).setUint32(0,n,true);return cat(vi((f<<3)|5),b)}
 function cstr(s){return cat(enc.encode(s),[0])}
-function kv(o){const out=[];for(const [k,v] of Object.entries(o)){if(typeof v==='object')out.push(cat([0],cstr(k),kv(v)));else if(typeof v==='string')out.push(cat([1],cstr(k),cstr(v)));else{const b=new Uint8Array(4);new DataView(b.buffer).setInt32(0,v,true);out.push(cat([2],cstr(k),b))}}return cat(...out,[11])}
+function kv(o){const out=[];for(const [k,v] of Object.entries(o)){if(typeof v==='object')out.push(cat([0],cstr(k),kv(v)));else if(typeof v==='string')out.push(cat([1],cstr(k),cstr(v)));else if(typeof v==='bigint'){const b=new Uint8Array(8);new DataView(b.buffer).setBigUint64(0,v,true);out.push(cat([7],cstr(k),b))}else{const b=new Uint8Array(4);new DataView(b.buffer).setInt32(0,v,true);out.push(cat([2],cstr(k),b))}}return cat(...out,[11])}
 function bitMessages(messages){let out=[],i=0;function put(v,n){for(let j=0;j<n;j++,i++){if(!out[i>>3])out[i>>3]=0;out[i>>3]|=((v>>>j)&1)<<(i&7)}}for(const [type,b] of messages){put((type&15)|32,6);put(type>>>4,8);for(const x of vi(b.length))put(x,8);for(const x of b)put(x,8)}return Uint8Array.from(out)}
 function frame(type,tick,payload){return cat(vi(type),vi(tick),vi(payload.length),payload)}
 function snappyLiteral(b){const n=b.length-1;const tag=n<60?[n<<2]:n<256?[240,n]:[244,n&255,n>>>8];return cat(vi(b.length),tag,b)}
@@ -41,5 +41,29 @@ const missingLists={...data,player_list:{...data.player_list,0:{...data.player_l
 const missingMetadata=cat(integer(2,matchId),bytes(3,bytes(5,cat(enc.encode('VBKV'),[0,0,0,0],kv({dark_carnival_event_metadata:missingLists})))));
 const missing=globalThis.MidwayReplay.parsePublicMetadata(missingMetadata,publicMatch,String(account));assert.equal(missing.items,null);assert.equal(missing.souvenirs,null);assert.equal(missing.augments,null);assert.equal(missing.abilities,null);assert.equal(missing.rounds,null);
 console.log('Public metadata scorecard fixture checks passed; real CDN data not verified.');
+
+
+ // Exact official Gold field: exercise actual VBKV uint64 encoding, decimal text and invalid values.
+ function goldFixture(value, present=true){
+  const row={...data.player_list[0]};
+  if(present)row.gold_earned=value;else delete row.gold_earned;
+  const table={...data,player_list:{...data.player_list,0:row,1:{...data.player_list[1],gold_earned:9876}}};
+  return cat(integer(2,matchId),bytes(3,bytes(5,cat(enc.encode('VBKV'),[0,0,0,0],kv({dark_carnival_event_metadata:table})))));
+ }
+ for(const [value,expected,evidence] of [[0,0,'present'],[0n,0,'present'],[4294967296n,4294967296,'present'],['123456',123456,'present'],[9007199254740991n,Number.MAX_SAFE_INTEGER,'present'],[9007199254740992n,null,'invalid'],['',null,'invalid'],['1.5',null,'invalid'],['-1',null,'invalid'],['1e3',null,'invalid'],[-1,null,'invalid']]){
+  const fixture=goldFixture(value);
+  const own=globalThis.MidwayReplay.parsePublicMetadata(fixture,publicMatch,String(account));
+  assert.equal(own.stats.goldEarned,expected);assert.equal(own.goldEvidence,evidence);
+  assert.equal(own.stats.damage,1234);assert.equal(own.stats.healing,567);assert.equal(own.difficulty,2);
+  const peer=globalThis.MidwayReplay.parsePublicMetadata(fixture,publicMatch,'12');
+  assert.equal(peer.stats.goldEarned,9876);assert.equal(peer.stats.damage,2222);
+ }
+ const absent=globalThis.MidwayReplay.parsePublicMetadata(goldFixture(0,false),publicMatch,String(account));
+ assert.equal(absent.stats.goldEarned,null);assert.equal(absent.goldEvidence,'absent');
+ const replayGold=goldFixture(4294967296n);
+ const replayPacket=bytes(3,bitMessages([[557,replayGold],[558,details]]));
+ const replayFile=cat(enc.encode('PBDEMS2\0'),new Uint8Array(8),frame(1,0,header),frame(71,10,snappyLiteral(replayPacket)),frame(0,11,new Uint8Array()),frame(2,11,footer));
+ const replayResult=await globalThis.MidwayReplay.parse(replayFile,String(account));
+ assert.equal(replayResult.runs[0].stats.goldEarned,4294967296);
 
 export {metadata,publicMatch,account};
