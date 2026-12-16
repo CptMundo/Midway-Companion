@@ -265,3 +265,26 @@ console.log('Scheduled scorecards: cache, shared matches, retry delay, authoriza
 }
 console.log('End-to-end hourly Steam + metadata + cloud publication passed.');
 
+// Durable hourly backfill: a failed older page must not discard the fresh page,
+// and the next hourly cycle resumes the saved cursor without extra budget.
+{
+ const db=new DatabaseSync(':memory:'),sql={exec(q,...p){const st=db.prepare(q);if(/^\s*(?:SELECT|WITH)\b/i.test(q)){const rows=st.all(...p);return {toArray:()=>rows,one:()=>rows[0]}}st.run(...p);return {toArray:()=>[]}}};
+ const ctx={storage:{sql,transactionSync(fn){db.exec('BEGIN IMMEDIATE');try{const v=fn();db.exec('COMMIT');return v}catch(e){db.exec('ROLLBACK');throw e}}}};
+ const env={PRIVATE_BETA:'1',PRIVATE_ADMIN_ID:'123',STEAM_API_KEY:'a'.repeat(32)},engine=new FreeMetadataEngine(ctx,env);
+ let now=Date.parse('2026-12-15T11:00:00Z'),failOlder=true,calls=[];
+ const match=(id)=>({match_id:id,match_seq_num:id+100,game_mode:19,lobby_type:12,start_time:Math.floor(now/1000)-3600,duration:1200,radiant_win:true,players:[123,200,300,400].map((account_id,i)=>({account_id,player_slot:i,hero_id:2,deaths:3}))});
+ const provider=async(url)=>{const u=new URL(url);calls.push(u.pathname);
+  if(u.pathname.includes('BySequenceNum')){const id=Number(u.searchParams.get('start_at_match_seq_num'))-100;return new Response(JSON.stringify({result:{status:1,matches:[match(id)]}}));}
+  if(u.searchParams.has('start_at_match_id')){assert.equal(u.searchParams.get('start_at_match_id'),'2999');if(failOlder)return new Response('temporary error',{status:503});return new Response(JSON.stringify({result:{status:1,matches:[match(2999)],results_remaining:0}}));}
+  return new Response(JSON.stringify({result:{status:1,matches:[match(3000)],results_remaining:1}}));
+ };
+ try{
+  engine.auto.setEnabled(true);engine.auto.setPlayer('123',true);
+  const first=await engine.auto.run(now,provider,()=>now);assert.equal(first.status,'partial');assert.equal(first.calls,3);assert.equal(engine.cloud.restore('123').runs[0].matchId,'3000');assert.equal(sql.exec('SELECT cursor FROM auto_history_cursor WHERE account=?','123').one().cursor,'2999');
+  failOlder=false;now+=3600000;calls=[];const second=await engine.auto.run(now,provider,()=>now);assert.equal(second.status,'finished');assert.equal(second.calls,3);assert.equal(sql.exec('SELECT cursor FROM auto_history_cursor WHERE account=?','123').one().cursor,null);assert.deepEqual(engine.cloud.restore('123').runs.map(r=>r.matchId).sort(),['2999','3000']);
+  now+=3600000;calls=[];await engine.auto.run(now,provider,()=>now);assert.equal(calls.length,1);assert.equal(engine.cloud.restore('123').runs.length,2);
+ }finally{db.close()}
+}
+console.log('Durable automatic history cursor resumes after a failed page.');
+
+
