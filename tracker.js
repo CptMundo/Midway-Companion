@@ -478,7 +478,7 @@ function render(){
 }
 let autoChecked=false;
 // Explicit repair of shared scorecards, never replace local personal history.
-window.midwayRecoverLeaderboard=async function(ids,onProgress,shouldStop){
+window.midwayRecoverLeaderboard=async function(ids,onProgress,shouldStop,difficultyIds=new Set()){
  if(!privateMode||busy||autoDetail||!syncEndpoint())throw Error(t('Finish your current sync first.','Termina primeiro a sincronização atual.'));
  const account=store.account,known=new Set((profile().runs||[]).map(r=>r.matchId)),targets=[...new Set(ids)].filter(id=>known.has(id)&&/^[1-9]\d{0,15}$/.test(id)).slice(0,100);
  if(!targets.length)return {checked:0,recovered:0};
@@ -488,7 +488,7 @@ window.midwayRecoverLeaderboard=async function(ids,onProgress,shouldStop){
   if(shouldStop()||document.hidden||store.account!==account){reason=t('Paused; recovered data saved.','Em pausa; dados recuperados guardados.');break}
   if(checked)await new Promise(resolve=>setTimeout(resolve,window.MidwayPrivateMetadataMode==='paid'?6000:16000));
   if(shouldStop()||document.hidden){reason=t('Paused; recovered data saved.','Em pausa; dados recuperados guardados.');break}
-  const response=await fetch(syncEndpoint(),{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','X-Midway-Run':run},body:JSON.stringify({account,metadataMatch:matchId,recovery:true}),signal:AbortSignal.timeout(90000)});
+  const response=await fetch(syncEndpoint(),{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','X-Midway-Run':run},body:JSON.stringify({account,metadataMatch:matchId,...(difficultyIds.has(matchId)?{}:{recovery:true})}),signal:AbortSignal.timeout(90000)});
   const x=await response.json();
   if(!response.ok){reason=x.error||t('Recovery temporarily stopped.','Recuperação temporariamente parada.');break}
   if(x.accountId!==account||x.matchId!==matchId)throw Error('Recovery response mismatch');

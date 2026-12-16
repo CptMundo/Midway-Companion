@@ -2,6 +2,7 @@
 import {validAccount} from './private-auth.mjs';
 const rank={'steam-history':1,'steam-sequence':2,'midway-public-metadata':3,'midway-replay':4};
 const mid=id=>typeof id==='string'&&/^[1-9]\d{0,19}$/.test(id);
+export const validDifficulty=v=>Number.isSafeInteger(v)&&v>=1&&v<=100;
 const metrics=['damage','healing','bossDamage','damageTaken','kills','deaths','goldEarned'];
 const size=s=>new TextEncoder().encode(s).length;
 export function validBackupRun(r){
@@ -21,6 +22,7 @@ export class CloudHistory{
   this.sql.exec('CREATE TABLE IF NOT EXISTS cloud_auto_changes (account TEXT NOT NULL, match_id TEXT NOT NULL, rev INTEGER NOT NULL, PRIMARY KEY(account,match_id))');
   this.sql.exec('CREATE INDEX IF NOT EXISTS cloud_auto_rev ON cloud_auto_changes(account,rev)');
   this.sql.exec('CREATE TABLE IF NOT EXISTS party_archive (match_id TEXT NOT NULL, account TEXT NOT NULL, payload TEXT NOT NULL, PRIMARY KEY(match_id,account))');
+  this.sql.exec('CREATE INDEX IF NOT EXISTS party_archive_account ON party_archive(account,match_id)');
  }
  save(account,runs,auto=false){
   if(!validAccount(account)||!Array.isArray(runs)||runs.length>10||!runs.length||!runs.every(validBackupRun)||new Set(runs.map(r=>r.matchId)).size!==runs.length)throw Error('invalid-cloud-runs');
@@ -49,8 +51,8 @@ export class CloudHistory{
   for(const [account,r] of Object.entries(group.runs)){
    if(!this.access.member(account)||r?.matchId!==group.matchId||r.source!=='midway-public-metadata'||r.metadataIntegrity!=='provisional'||typeof r.hero!=='string'||!Number.isFinite(Date.parse(r.date)))continue;
    const stats={};for(const k of metrics)if(Number.isFinite(r.stats?.[k])&&r.stats[k]>=0)stats[k]=r.stats[k];
-   const payload=JSON.stringify({matchId:r.matchId,account,hero:r.hero.slice(0,100),date:new Date(r.date).toISOString(),result:['win','loss'].includes(r.result)?r.result:'unknown',stats,decoded:true});
-   const old=this.sql.exec('SELECT payload FROM party_archive WHERE match_id=? AND account=?',r.matchId,account).toArray()[0];
+   const old=this.sql.exec('SELECT payload FROM party_archive WHERE match_id=? AND account=?',r.matchId,account).toArray()[0],prior=old?JSON.parse(old.payload):null;
+   const payload=JSON.stringify({matchId:r.matchId,account,hero:r.hero.slice(0,100),date:new Date(r.date).toISOString(),result:['win','loss'].includes(r.result)?r.result:prior?.result||'unknown',difficulty:validDifficulty(r.difficulty)?r.difficulty:prior?.difficulty??null,sequence:prior?.sequence||null,stats:{...prior?.stats,...stats},decoded:true});
    if(old?.payload!==payload)this.sql.exec('INSERT INTO party_archive VALUES(?,?,?) ON CONFLICT(match_id,account) DO UPDATE SET payload=excluded.payload',r.matchId,account,payload);
   }
  }
@@ -64,16 +66,21 @@ export class CloudHistory{
     const old=previous?JSON.parse(previous.payload):null;
     // A known public Steam participant is activity evidence, never a decoded ranking score.
     if(old&&old.decoded!==false)continue;
-    const payload=JSON.stringify({matchId:r.matchId,account:p.id,hero:typeof p.hero==='string'?p.hero.slice(0,100):old?.hero||'',date:new Date(r.date).toISOString(),result:r.result==='unknown'?old?.result||'unknown':r.result,stats:{},decoded:false});
+    const payload=JSON.stringify({matchId:r.matchId,account:p.id,hero:typeof p.hero==='string'?p.hero.slice(0,100):old?.hero||'',date:new Date(r.date).toISOString(),result:r.result==='unknown'?old?.result||'unknown':r.result,sequence:mid(r.sequence)?r.sequence:old?.sequence||null,stats:{},decoded:false});
     if(payload!==previous?.payload)this.sql.exec('INSERT INTO party_archive VALUES(?,?,?) ON CONFLICT(match_id,account) DO UPDATE SET payload=excluded.payload',r.matchId,p.id,payload);
    }
   }});return {ok:true};
  }
  archived(matchId){return this.sql.exec('SELECT account,payload FROM party_archive WHERE match_id=?',matchId).toArray().filter(r=>this.access.member(r.account)).map(r=>JSON.parse(r.payload));}
+ outcome(matchId,scores=this.archived(matchId)){
+ const decoded=scores.filter(s=>s.decoded===true&&['win','loss'].includes(s.result)),source=decoded.length?decoded:scores;
+ const results=[...new Set(source.map(s=>s.result).filter(v=>['win','loss'].includes(v)))],levels=[...new Set(scores.filter(s=>s.decoded===true&&validDifficulty(s.difficulty)).map(s=>s.difficulty))];
+ return {result:results.length===1?results[0]:'unknown',difficulty:levels.length===1?levels[0]:null};
+ }
  activity(after=''){
   if(after!==''&&!mid(after))throw Error('invalid-cursor');
   const ids=this.sql.exec('SELECT DISTINCT match_id FROM party_archive WHERE match_id>? ORDER BY match_id LIMIT 101',after).toArray();
-  const matches=[];for(const x of ids.slice(0,100)){const scores=this.archived(x.match_id);if(scores.length<2)continue;const known=[...new Set(scores.map(s=>s.result).filter(v=>v!=='unknown'))];matches.push({matchId:x.match_id,date:scores[0].date,result:known.length===1?known[0]:'unknown',scores:scores.map(s=>({...s,label:this.access.member(s.account).label}))});}
+  const matches=[];for(const x of ids.slice(0,100)){const scores=this.archived(x.match_id);if(scores.length<2)continue;const outcome=this.outcome(x.match_id,scores);matches.push({matchId:x.match_id,date:scores[0].date,...outcome,scores:scores.map(s=>({...s,label:this.access.member(s.account).label}))});}
   return {matches,next:ids.length>100?ids[99].match_id:null};
  }
 }

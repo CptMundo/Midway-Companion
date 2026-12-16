@@ -74,7 +74,7 @@ try{
  const engine=new FreeMetadataEngine(ctx2,{PRIVATE_BETA:'1',PRIVATE_ADMIN_ID:'123'}),a=engine.access,token=randomToken(),friend=randomToken();
  sql2.exec('INSERT INTO sessions VALUES(?,?,?)',await hash(token),'123',Date.now()+86400000);await a.admin(token,'add',{account:'200',label:'Friend',daily:15});sql2.exec('INSERT INTO sessions VALUES(?,?,?)',await hash(friend),'200',Date.now()+86400000);
  const call=(op,tok,data={})=>engine.fetch(new Request('https://metadata.internal/private/'+op,{method:'POST',body:JSON.stringify({token:tok,...data})}));
- const r={matchId:'777',hero:'Axe',source:'midway-public-metadata',classification:'dark-carnival-metadata',metadataIntegrity:'provisional',metadataTransport:'https',date:'2026-12-14T10:00:00Z',result:'win',itemIds:[],stats:{damage:500}};
+ const r={matchId:'777',hero:'Axe',source:'midway-public-metadata',classification:'dark-carnival-metadata',metadataIntegrity:'provisional',metadataTransport:'https',date:'2026-12-14T10:00:00Z',result:'win',difficulty:4,itemIds:[],stats:{damage:500}};
  assert.equal((await (await call('cloud-save',token,{runs:[r]})).json()).ok,true);
  assert.equal((await (await call('cloud-restore',friend,{after:''})).json()).runs.length,0);
  assert.equal((await (await call('party-activity',token,{after:''})).json()).matches.length,0);
@@ -86,7 +86,8 @@ try{
  const legacy={...r,matchId:'779'};sql2.exec('INSERT INTO cache VALUES(?,?,?)','/__midway_metadata_beta/v1/match/779',Date.now()-1000,JSON.stringify({matchId:'779',runs:{'123':legacy,'200':{...legacy,hero:'Lina'}}}));
  const oldCompare=await (await call('party-compare',token,{players:['123','200'],matches:['779'],group:true})).json();assert.equal(oldCompare.matches.length,1);assert.equal(engine.cloud.archived('779').length,2);
  const grant=await a.grant(token,'a'.repeat(64),'123');assert.equal(grant.ok,true);const recover=await engine.fetch(new Request('https://metadata.internal/score',{method:'POST',body:JSON.stringify({account:'123',matchId:'779',session:grant.session,run:'a'.repeat(64),recovery:true})}));const skip=await recover.json();assert.equal(skip.status,'archived');assert.equal(skip.paidRequests,0);
- const group=await (await call('party-activity',friend,{after:''})).json();assert.equal(group.matches.length,3);assert.equal(group.matches[0].scores.length,2);
+ const cachedDifficulty={...r,matchId:'778'};sql2.exec('INSERT INTO cache VALUES(?,?,?)','/__midway_metadata_beta/v1/match/778',Date.now()+86400000,JSON.stringify({matchId:'778',runs:{'123':cachedDifficulty,'200':{...cachedDifficulty,hero:'Lina'}}}));
+ const group=await (await call('party-activity',friend,{after:''})).json();assert.equal(group.matches.length,3);assert.equal(group.matches[0].scores.length,2);assert.equal(group.matches.find(m=>m.matchId==='777').difficulty,4);assert.equal(group.matches.find(m=>m.matchId==='778').difficulty,4);
  assert.equal((await call('cloud-restore','0'.repeat(64),{after:''})).status,403);
  await a.admin(token,'remove',{account:'200'});assert.equal((await (await call('party-activity',token,{after:''})).json()).matches.length,0);
  db2.close();
@@ -103,7 +104,7 @@ try{
  const now=Date.parse('2026-12-15T10:00:00Z'),clock=()=>now;let calls=0;
  const match={match_id:999,match_seq_num:888,start_time:Date.parse('2026-12-14T18:00:00Z')/1000,game_mode:19,lobby_type:12,radiant_win:true,duration:1200,players:[{account_id:123,hero_id:2,player_slot:0},{account_id:200,hero_id:25,player_slot:1},{account_id:300,hero_id:5,player_slot:2},{account_id:400,hero_id:35,player_slot:3}]};
  const provider=async url=>{calls++;const u=new URL(url);assert.equal(u.hostname,'api.steampowered.com');return new Response(JSON.stringify({result:{status:1,matches:[match],results_remaining:0}}))};
- assert.equal((await auto.run(now,provider,clock)).status,'skipped');auto.setEnabled(true);auto.setPlayer('123',true);assert.equal((await auto.run(now,provider,clock)).status,'finished');assert.equal(calls,2);assert.equal(engine.cloud.delta('123',0).runs[0].result,'win');assert.equal(engine.cloud.delta('200',0).runs.length,0);assert.equal(a.paidUsed(now),0);assert.equal(sql3.exec('SELECT COUNT(*) AS n FROM sync_daily').one().n,0);
+ assert.equal((await auto.run(now,provider,clock)).status,'skipped');auto.setEnabled(true);auto.setPlayer('123',true);assert.equal((await auto.run(now,provider,clock)).status,'finished');assert.equal(calls,2);assert.equal(engine.cloud.delta('123',0).runs[0].result,'win');assert.equal(sql3.exec('SELECT status FROM match_recovery WHERE match_id=?','999').one().status,'recovered');assert.equal(engine.cloud.delta('200',0).runs.length,0);assert.equal(a.paidUsed(now),0);assert.equal(sql3.exec('SELECT COUNT(*) AS n FROM sync_daily').one().n,0);
  assert.equal((await auto.run(now,provider,clock)).status,'duplicate');assert.equal(calls,2);assert.equal((await auto.run(now+3600000,provider,()=>now+3600000)).status,'finished');assert.equal(calls,3);auto.setPlayer('123',false);await auto.run(now+2*3600000,provider,()=>now+2*3600000);assert.equal(calls,3);
  assert.throws(()=>auto.setPlayer('123',true,'admin',true),/player-consent-required/);
  auto.setPlayer('123',true);assert.equal(auto.status('123').source,'player-on');
@@ -120,5 +121,8 @@ try{
  assert.equal((await preference(true)).status,200);assert.equal(auto.status('200').source,'player-on');
  assert.equal((await rpc(adminToken,'auto-player',{account:'200',enabled:false})).status,200);assert.equal(auto.status('200').optedIn,false);assert.equal((await preference(true)).status,403);
  const metrics=auto.admin(now+2*3600000);assert.equal(metrics.cycles.length,3);assert.equal(metrics.usage[0].calls,3);assert.equal(metrics.cycles[0].ended,now+2*3600000);
+ const unknown={matchId:'1001',sequence:'1002',source:'steam-history',classification:'event-history-lobby-12-four-player',hero:'Axe',date:'2026-12-15T12:00:00Z',result:'unknown',itemIds:[],teammates:[{id:'200',hero:'Lina'}]};
+ engine.cloud.observeSteam('123',[unknown]);assert.equal(auto.recoveryTargets('123',[],now)[0].matchId,'1001');auto.recordRecovery('1001',now);assert.equal(auto.recoveryTargets('123',[],now+3600000).length,0);assert.equal(auto.recoveryTargets('123',[],now+7200000)[0].matchId,'1001');
+ assert.equal(auto.recoveryStats().pending,1);engine.cloud.observeSteam('123',[{...unknown,source:'steam-sequence',classification:'event-19-lobby-12-four-player',result:'win'}]);auto.recordRecovery('1001',now+7200000);assert.equal(auto.recoveryStats().recovered,1);assert.equal(auto.recoveryTargets('123',[],now+86400000).length,0);assert.equal(auto.recoveryTargets('200',[],now+86400000).length,0);
  db3.close();
 }

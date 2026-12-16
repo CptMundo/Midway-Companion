@@ -644,3 +644,11 @@ header .steam-identity .peer-avatar{width:36px;height:36px;flex:0 0 36px;font-si
 @media(max-width:1000px){.party-activity-combos{grid-template-columns:repeat(auto-fit,minmax(225px,1fr))}.party-activity-layout{grid-template-columns:1fr 1.2fr}}
 @media(max-width:760px){#partyHub .party-activity{padding:12px}.party-activity-layout{grid-template-columns:minmax(0,1fr)}.party-activity-history{max-height:390px}.party-activity-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.party-activity-combos{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:420px){.party-activity-layout>div{padding:9px}.party-calendar-day small span{display:none}.party-activity-calendar .party-calendar-day{min-height:40px}.party-activity-match .party-match-team{gap:5px}.party-match-player{gap:3px}.party-match-hero{flex-basis:22px}.party-match-hero img{width:22px;height:15px}.party-activity-person .peer-avatar{width:18px;height:18px;flex-basis:18px}.party-activity-person b{font-size:10px}.party-activity-heading p{font-size:11px}}
+
+/* Difficulty is a match-level attribute; missing values remain neutral. */
+.party-difficulty-filter{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);margin:0 0 10px}
+.party-difficulty-filter select{font-size:12px;padding:6px 9px;max-width:100%}
+.party-difficulty-overview{margin:0 0 12px}.party-difficulty-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(95px,1fr));gap:6px}
+.party-difficulty-card{display:grid;gap:4px;justify-items:center;padding:8px 5px;background:#201d2c;border:1px solid var(--line);border-radius:8px}
+.party-difficulty-card.on{border-color:var(--purple);background:#36294a}.party-difficulty-card small{font-size:10px;color:var(--muted)}.party-difficulty-card strong{font-size:15px;color:var(--gold)}
+.party-match-outcome{display:flex;gap:8px;align-items:center}.party-match-difficulty{font-size:10px;font-weight:700;border:1px solid #625177;background:#30263f;color:#d5c3fa;padding:3px 6px;border-radius:5px;white-space:nowrap}
