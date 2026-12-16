@@ -92,7 +92,7 @@ export class FreeMetadataEngine{
   const blocked=missing.filter(v=>v.attempts>=AUTO_META_ATTEMPTS||v.job_status==='unavailable'),waiting=missing.filter(v=>v.attempts<AUTO_META_ATTEMPTS&&v.job_status!=='unavailable'&&v.next_at>now),ready=missing.length-blocked.length-waiting.length;
   const state=this.sql.exec('SELECT enabled,last_at FROM history_recovery WHERE id=1').toArray()[0],byId=new Map(missing.map(v=>[v.match_id,v]));
   const recent=this.sql.exec('SELECT match_id,status,reason,last_at,paid_calls FROM history_recovery_diagnostics ORDER BY last_at DESC LIMIT 100').toArray().filter(v=>byId.has(v.match_id)).slice(0,20).map(v=>({...v,attempts:byId.get(v.match_id).attempts,nextAt:byId.get(v.match_id).next_at}));
-  return {enabled:state?.enabled===1,lastAt:state?.last_at||0,total:rows.length,complete:rows.length-missing.length,missing:missing.length,ready,waiting,unavailable:blocked.length,missingDifficulty:missing.filter(v=>v.levels!==1).length,missingItems:missing.filter(v=>v.items_missing===1).length,nextRetry:waiting.length?Math.min(...waiting.map(v=>v.next_at)):0,estimatedCalls:ready*2,recent};
+  return {enabled:state?.enabled===1,lastAt:state?.last_at||0,total:rows.length,complete:rows.length-missing.length,missing:missing.length,ready,waiting:waiting.length,unavailable:blocked.length,missingDifficulty:missing.filter(v=>v.levels!==1).length,missingItems:missing.filter(v=>v.items_missing===1).length,nextRetry:waiting.length?Math.min(...waiting.map(v=>v.next_at)):0,estimatedCalls:ready*2,recent};
  }
  recordHistoryDiagnostic(matchId,out,now=Date.now()){
   const status=typeof out.status==='string'&&/^[a-z0-9-]{1,60}$/.test(out.status)?out.status:'metadata-unavailable';
