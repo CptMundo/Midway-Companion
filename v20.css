@@ -652,3 +652,6 @@ header .steam-identity .peer-avatar{width:36px;height:36px;flex:0 0 36px;font-si
 .party-difficulty-card{display:grid;gap:4px;justify-items:center;padding:8px 5px;background:#201d2c;border:1px solid var(--line);border-radius:8px}
 .party-difficulty-card.on{border-color:var(--purple);background:#36294a}.party-difficulty-card small{font-size:10px;color:var(--muted)}.party-difficulty-card strong{font-size:15px;color:var(--gold)}
 .party-match-outcome{display:flex;gap:8px;align-items:center}.party-match-difficulty{font-size:10px;font-weight:700;border:1px solid #625177;background:#30263f;color:#d5c3fa;padding:3px 6px;border-radius:5px;white-space:nowrap}
+
+/* First five ranked players share the same row layout; medals remain reserved for the podium. */
+#partyHub .party-podium-place.rank-4,#partyHub .party-podium-place.rank-5{min-height:44px;background:none;border-color:transparent}

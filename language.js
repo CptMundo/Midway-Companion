@@ -9,6 +9,7 @@
   "← Voltar ao menu": "← Back to menu",
   "Antique Index": "Antique Index",
   "Classificação de amigos": "Friends Scoreboard",
+  "Atividade do grupo": "Party Activity",
   "↔ Largura total": "↔ Full width",
   "↓ Voltar à run": "↓ Return to run",
   "↑ Catálogo": "↑ Catalog",
