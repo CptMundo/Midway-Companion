@@ -245,12 +245,23 @@ console.log('Scheduled scorecards: cache, shared matches, retry delay, authoriza
   };
   const tick=async()=>await (await engine.fetch(new Request('https://metadata.internal/internal/auto-tick',{method:'POST',body:JSON.stringify({scheduledAt:now})}))).json();
   const first=await tick();assert.equal(first.status,'finished');assert.equal(first.metadata.recovered,1);assert.equal(first.metadata.paidRequests,1);
+   const progress=engine.cycleProgress();assert.equal(progress.percent,100);assert.equal(progress.status,'finished');assert.equal(progress.steam.processed,2);assert.equal(progress.advanced.recovered,1);
+   const player=engine.playerAutoStatus(owner);assert.equal(player.lastCycle.newMatches,1);assert.equal(player.lastCycle.changedMatches,1);assert.equal(player.cycle,null);assert.equal(engine.playerAutoStatus(peer).lastCycle.newMatches,1);
   const ownerRun=engine.cloud.delta(owner,0).runs[0],peerRun=engine.cloud.delta(peer,0).runs[0];
   assert.equal(ownerRun.matchId,id);assert.equal(ownerRun.difficulty,2);assert.equal(ownerRun.stats.damage,1234);assert.equal(ownerRun.stats.healing,567);assert.equal(ownerRun.stats.goldEarned,1000);assert.equal(ownerRun.stats.bossDamage,100);assert.equal(ownerRun.stats.damageTaken,789);assert.equal(ownerRun.stats.kills,7);assert.equal(ownerRun.stats.deaths,3);assert.equal(ownerRun.augments.length,1);assert.equal(ownerRun.souvenirs.length,1);assert.equal(peerRun.stats.damage,2222);assert.equal(peerRun.stats.healing,888);
   assert.equal(engine.historyRecoveryReport().complete,1);assert.equal(engine.metadataTargets().length,0);assert.equal(engine.metadataAdmin().hourly.recovered,1);
   assert.equal(sql.exec('SELECT COUNT(*) AS n FROM sync_daily').one().n,0);
   const paidBefore=calls.filter(c=>c.host==='api.opendota.com').length;
   assert.equal((await tick()).status,'duplicate');now+=3600000;assert.equal((await tick()).metadata.paidRequests,0);assert.equal(calls.filter(c=>c.host==='api.opendota.com').length,paidBefore);
+   assert.equal(engine.playerAutoStatus(owner).lastCycle.newMatches,0);
+   const requestForce=t=>engine.fetch(new Request('https://metadata.internal/private/admin',{method:'POST',body:JSON.stringify({token:t,action:'auto-force'})}));
+   const peerToken=randomToken();sql.exec('INSERT INTO sessions VALUES(?,?,?)',await hash(peerToken),peer,now+86400000);
+   assert.equal((await requestForce(peerToken)).status,403);assert.equal((await requestForce('0'.repeat(64))).status,403);
+   const previousFetch=globalThis.fetch;let checkedLive=false;globalThis.fetch=async(...args)=>{if(!checkedLive&&new URL(args[0]).hostname==='api.steampowered.com'){checkedLive=true;assert.equal(engine.cycleProgress().status,'running');assert.equal(engine.playerAutoStatus(owner).cycle.stage,'steam');assert.equal((await engine.runAutoCycle(now)).status,'busy');}return previousFetch(...args)};
+   const forced=await (await requestForce(token)).json();assert.equal(forced.status,'finished');assert.equal(checkedLive,true);assert.equal(engine.cycleProgress().forced,true);assert.equal(engine.playerAutoStatus(owner).lastCycle.forced,true);assert.equal(engine.playerAutoStatus(owner).lastCycle.newMatches,0);
+   const beforeCooldown=calls.length;assert.equal((await (await requestForce(token)).json()).status,'cooldown');assert.equal(calls.length,beforeCooldown);assert.equal((await tick()).status,'duplicate');
+   assert.equal(engine.auto.admin(now).cycles.filter(c=>c.forced).length,1);assert.equal(engine.auto.admin(now).totals.calls,engine.auto.dailyCalls(now));assert.equal(calls.filter(c=>c.host==='api.opendota.com').length,paidBefore);assert.equal(sql.exec('SELECT COUNT(*) AS n FROM sync_daily').one().n,0);
+   globalThis.fetch=previousFetch;
   // Recent catch-up runs independently of the bulk recovery switch and does not consume a retry on a pause.
   const fresh={...steam,match_id:publicMatch.match_id+2,match_seq_num:publicMatch.match_id+3,start_time:Math.floor(now/1000)-60};
   const {normalizeHistory}=await import('./steam-core.mjs');
