@@ -116,7 +116,7 @@ try{
  assert.equal((await admin(ownerToken,{action:'settings',cap:'2',enabled:'yes'})).status,303);
  const turbo=await (await batch(['1234567896','1234567897','1234567898'])).json();assert.equal(turbo.privateSync.metadataBatchSize,3);assert.equal(turbo.results.filter(x=>x.reason==='paid-protection').length,2);assert.equal(requests.length,4);assert.equal(requests[3].auth,'Bearer '+fakeKey);
  assert.equal((await admin(ownerToken,{action:'settings',cap:'1',enabled:'yes'})).status,303);
- const dash=await call('/admin',{headers:head(ownerToken)});const text=await dash.text();assert.ok(text.includes('Reserved paid calls')&&text.includes('2 / 1'));assert.ok(!text.includes(fakeKey));
+ const dash=await call('/admin?tab=budget',{headers:head(ownerToken)});const text=await dash.text();assert.ok(text.includes('2 / 1 paid calls')&&text.includes('0 calls remaining')&&text.includes('200.0% used'));assert.ok(!text.includes(fakeKey));
  assert.equal((await admin(ownerToken,{action:'settings',cap:'1'})).status,303);
  const freeAgain=await score(ownerToken,'4'.repeat(64),'1234567895');assert.equal(freeAgain.status,200);assert.equal(requests.length,5);assert.equal(requests[4].auth,null);
  assert.equal((await admin(ownerToken,{action:'remove',account:member})).status,303);
