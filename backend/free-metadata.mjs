@@ -133,7 +133,7 @@ export class FreeMetadataEngine{
         OR COALESCE(json_type(p.payload,'$.collection'),'null')!='object'
         OR COALESCE(json_extract(c.payload,'$.source'),'') NOT IN ('midway-public-metadata','midway-replay'))
     GROUP BY p.match_id
-    ORDER BY (v.known!=1) DESC,attempts,LENGTH(p.match_id) DESC,p.match_id DESC LIMIT ?
+    ORDER BY (v.players>=2 AND v.known!=1) DESC,(v.known!=1) DESC,attempts,LENGTH(p.match_id) DESC,p.match_id DESC LIMIT ?
   `,this.access.owner()||'',AUTO_META_ATTEMPTS,now,AUTO_META_BATCH).toArray();
   return rows.filter(v=>validMetadataId(v.match_id));
  }
