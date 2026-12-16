@@ -4,6 +4,14 @@ const rank={'steam-history':1,'steam-sequence':2,'midway-public-metadata':3,'mid
 const mid=id=>typeof id==='string'&&/^[1-9]\d{0,19}$/.test(id);
 export const validDifficulty=v=>Number.isSafeInteger(v)&&v>=1&&v<=100;
 const metrics=['damage','healing','bossDamage','damageTaken','kills','deaths','goldEarned'];
+const collectionId=id=>typeof id==='string'&&/^item_[a-z0-9_]{1,100}$/.test(id);
+function collectionEvidence(r,prior){
+ if(!Array.isArray(r.items))return prior?.collection??null;
+ const antiques=new Set(prior?.collection?.antiques||[]),souvenirs=new Set(prior?.collection?.souvenirs||[]);
+ for(const item of r.items.slice(0,100)){if(!collectionId(item?.id))continue;if(item.souvenir===true)souvenirs.add(item.id);else if(item.souvenir===false)antiques.add(item.id)}
+ for(const id of Array.isArray(r.souvenirs)?r.souvenirs.slice(0,100):[])if(collectionId(id))souvenirs.add(id);
+ return {antiques:[...antiques].sort().slice(0,100),souvenirs:[...souvenirs].sort().slice(0,100)};
+}
 const size=s=>new TextEncoder().encode(s).length;
 export function validBackupRun(r){
  return !!(r&&mid(r.matchId)&&Object.hasOwn(rank,r.source)&&typeof r.hero==='string'&&r.hero.length<=100&&['win','loss','unknown'].includes(r.result)&&Number.isFinite(Date.parse(r.date))&&Array.isArray(r.itemIds)&&r.itemIds.length<=100&&r.itemIds.every(Number.isSafeInteger)&&((r.source==='steam-history'&&r.classification==='event-history-lobby-12-four-player')||(r.source==='steam-sequence'&&r.classification==='event-19-lobby-12-four-player')||(r.classification==='dark-carnival-metadata'&&(r.source==='midway-replay'||r.source==='midway-public-metadata'&&r.metadataIntegrity==='provisional'&&['http','https'].includes(r.metadataTransport))))&&size(JSON.stringify(r))<=512000);
@@ -52,7 +60,7 @@ export class CloudHistory{
    if(!this.access.member(account)||r?.matchId!==group.matchId||r.source!=='midway-public-metadata'||r.metadataIntegrity!=='provisional'||typeof r.hero!=='string'||!Number.isFinite(Date.parse(r.date)))continue;
    const stats={};for(const k of metrics)if(Number.isFinite(r.stats?.[k])&&r.stats[k]>=0)stats[k]=r.stats[k];
    const old=this.sql.exec('SELECT payload FROM party_archive WHERE match_id=? AND account=?',r.matchId,account).toArray()[0],prior=old?JSON.parse(old.payload):null;
-   const payload=JSON.stringify({matchId:r.matchId,account,hero:r.hero.slice(0,100),date:new Date(r.date).toISOString(),result:['win','loss'].includes(r.result)?r.result:prior?.result||'unknown',difficulty:validDifficulty(r.difficulty)?r.difficulty:prior?.difficulty??null,sequence:prior?.sequence||null,stats:{...prior?.stats,...stats},decoded:true});
+   const payload=JSON.stringify({matchId:r.matchId,account,hero:r.hero.slice(0,100),date:new Date(r.date).toISOString(),result:['win','loss'].includes(r.result)?r.result:prior?.result||'unknown',difficulty:validDifficulty(r.difficulty)?r.difficulty:prior?.difficulty??null,sequence:prior?.sequence||null,stats:{...prior?.stats,...stats},collection:collectionEvidence(r,prior),decoded:true});
    if(old?.payload!==payload)this.sql.exec('INSERT INTO party_archive VALUES(?,?,?) ON CONFLICT(match_id,account) DO UPDATE SET payload=excluded.payload',r.matchId,account,payload);
   }
  }
@@ -81,10 +89,19 @@ export class CloudHistory{
   if(after!==''&&!mid(after))throw Error('invalid-cursor');
   const ids=this.sql.exec('SELECT DISTINCT match_id FROM party_archive WHERE match_id>? ORDER BY match_id LIMIT 101',after).toArray();
   // One bounded membership join replaces hundreds of per-match/member SQLite lookups.
-  const page=ids.slice(0,100),matches=[];if(!page.length)return {matches,next:null};
+  const page=ids.slice(0,100),matches=[],collections=new Map(),collectionMissing=[];if(!page.length)return {matches,collections:after===''?[this.access.member(this.access.owner()),...this.sql.exec('SELECT account,label FROM members').toArray()].filter(Boolean).map(m=>({account:m.account,label:m.label,tracked:0,decoded:0,antiques:[],souvenirs:[]})):[],collectionMissing,next:null};
   const owner=this.access.owner()||'',rows=this.sql.exec("SELECT p.match_id,p.account,p.payload,CASE WHEN p.account=? THEN 'Owner' ELSE m.label END AS label FROM party_archive p LEFT JOIN members m ON m.account=p.account WHERE p.match_id>? AND p.match_id<=? AND (p.account=? OR m.account IS NOT NULL) ORDER BY p.match_id,p.account",owner,after,page.at(-1).match_id,owner).toArray();
   const groups=new Map();for(const row of rows){let score;try{score=JSON.parse(row.payload)}catch{continue}if(!score||score.matchId!==row.match_id||score.account!==row.account||!Number.isFinite(Date.parse(score.date)))continue;const group=groups.get(row.match_id)||[];group.push({...score,label:row.label});groups.set(row.match_id,group)}
-  for(const {match_id:id} of page){const scores=groups.get(id)||[];if(scores.length<2)continue;matches.push({matchId:id,date:scores[0].date,...this.outcome(id,scores),scores});}
-  return {matches,next:ids.length>100?page.at(-1).match_id:null};
+  // Aggregate only server-decoded collection evidence, including solo matches, without exposing solo match histories.
+  for(const {match_id:id} of page){const scores=groups.get(id)||[];
+   if(scores.some(s=>s.decoded!==true||!s.collection||!validDifficulty(s.difficulty)))collectionMissing.push(id);
+   for(const s of scores){let v=collections.get(s.account);if(!v){v={account:s.account,label:s.label,tracked:0,decoded:0,antiques:new Set(),souvenirs:new Set()};collections.set(s.account,v)}
+    v.tracked++;if(s.decoded===true&&s.collection){v.decoded++;for(const k of ['antiques','souvenirs'])for(const item of s.collection[k]||[])if(collectionId(item))v[k].add(item);}
+   }
+   if(scores.length<2)continue;matches.push({matchId:id,date:scores[0].date,...this.outcome(id,scores),scores:scores.map(({collection,...s})=>s)});
+  }
+  // Include invited accounts without observed matches on the first page.
+  if(after===''){for(const m of [this.access.member(owner),...this.sql.exec('SELECT account,label FROM members').toArray()].filter(Boolean)){if(!collections.has(m.account))collections.set(m.account,{account:m.account,label:m.label,tracked:0,decoded:0,antiques:new Set(),souvenirs:new Set()})}}
+  return {matches,collections:[...collections.values()].map(v=>({...v,antiques:[...v.antiques],souvenirs:[...v.souvenirs]})),collectionMissing,next:ids.length>100?page.at(-1).match_id:null};
  }
 }

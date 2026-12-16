@@ -134,7 +134,7 @@ export class FreeMetadataEngine{
     if(op==='observe-steam'){const member=await a.info(data.token);if(!member)return new Response(null,{status:403});return send(this.cloud.observeSteam(member.account,data.runs));}
     if(['cloud-save','cloud-restore','party-activity'].includes(op)){const member=await a.info(data.token);if(!member)return new Response(null,{status:403});if(op==='cloud-save')return send(this.cloud.save(member.account,data.runs));if(op==='cloud-restore')return send({...this.cloud.restore(member.account,data.after),auto:this.auto.status(member.account)});// Cache salvage is best effort: an old cache entry must not prevent archive reads.
      try{this.migrateExpired()}catch{console.warn('party-archive: expired cache salvage failed')}
-     const page=this.cloud.activity(data.after),keys=page.matches.filter(m=>m.difficulty==null).map(m=>'/__midway_metadata_beta/v1/match/'+m.matchId);
+     const page=this.cloud.activity(data.after),keys=page.collectionMissing.map(id=>'/__midway_metadata_beta/v1/match/'+id);
      try{let changed=false;for(let i=0;i<keys.length;i+=20){const batch=keys.slice(i,i+20),cached=this.sql.exec('SELECT key,payload FROM cache WHERE key IN ('+batch.map(()=>'?').join(',')+')',...batch).toArray();if(cached.length){this.ctx.storage.transactionSync(()=>{for(const row of cached){let group;try{group=JSON.parse(row.payload)}catch{continue}if('/__midway_metadata_beta/v1/match/'+group?.matchId===row.key)this.cloud.observe(group)}});changed=true}}if(changed)return send(this.cloud.activity(data.after))}catch{console.warn('party-archive: difficulty cache salvage failed')}return send(page);}
     if(op==='party-compare'){
      const member=await a.info(data.token);
