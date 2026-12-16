@@ -55,7 +55,8 @@ export class AutoSync{
  if((job?.attempts||0)>=MAX_RECOVERY_ATTEMPTS||(job?.next_at||0)>now)continue;
  ready.set(r.matchId,{matchId:r.matchId,sequence:r.sequence,attempts:job?.attempts||0});
  }
- return [...ready.values()].sort((a,b)=>a.attempts-b.attempts||(BigInt(a.matchId)>BigInt(b.matchId)?1:BigInt(a.matchId)<BigInt(b.matchId)?-1:0)).slice(0,2);
+ const newest=new Set(fresh.map(r=>r.matchId));
+ return [...ready.values()].sort((a,b)=>Number(newest.has(b.matchId))-Number(newest.has(a.matchId))||a.attempts-b.attempts||(BigInt(a.matchId)>BigInt(b.matchId)?-1:BigInt(a.matchId)<BigInt(b.matchId)?1:0)).slice(0,2);
  }
  recordRecovery(id,now){
  const prev=this.sql.exec('SELECT attempts FROM match_recovery WHERE match_id=?',id).toArray()[0],attempts=(prev?.attempts||0)+1,ok=this.cloud.outcome(id).result!=='unknown';
@@ -84,7 +85,7 @@ export class AutoSync{
  const out=await syncSteam({account,apiKey:this.env.STEAM_API_KEY,known:seen,maxLookups:0,fetchImpl:request});
  const fresh=out.runs.filter(validBackupRun);
  const targets=this.recoveryTargets(account,fresh,clock()).map(({matchId,sequence})=>({matchId,sequence}));
- let details=[],attempted=[];if(targets.length&&active()){const d=await syncSteam({account,apiKey:this.env.STEAM_API_KEY,details:targets,maxLookups:2,fetchImpl:request});details=d.runs.filter(validBackupRun);attempted=d.attempted||[];if(d.retryable)state='partial'}
+ let details=[],attempted=[];if(targets.length&&active()){try{const d=await syncSteam({account,apiKey:this.env.STEAM_API_KEY,details:targets,maxLookups:2,fetchImpl:request});details=d.runs.filter(validBackupRun);attempted=d.attempted||[];if(d.retryable)state='partial'}catch{state='partial'}}
  if(!this.access.member(account)||!this.status(account).optedIn)continue;
  const combined=[...new Map([...fresh,...details].map(r=>[r.matchId,r])).values()];
  for(let i=0;i<combined.length;i+=10)this.cloud.save(account,combined.slice(i,i+10),true);
