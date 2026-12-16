@@ -182,3 +182,7 @@ Party Activity is a dedicated `#activity` navigation page, separate from Friends
 
 ## Admin Control Center navigation and visual redesign
 Server-rendered five-tab dashboard (Overview, Players, Auto Sync, Budget, System) with real recorded metrics, attention indicators, 24-hour schedule, usage meters, fourteen-day bar charts and detailed tables. Consolidated player management, isolated budget controls and advanced diagnostics, action-specific redirects. No JavaScript required; existing CSP, authorization, same-origin POST, caps, schedule and provider behavior unchanged. No additional upstream calls. Charts use separate provider scales and UTC dates. Previous PR60 smoke assertion updated for new Party Activity navigation. Production deployment required.
+
+
+## Boss Guides visual redesign
+Dedicated header and full mechanics source link; two main boss cards with prep and individual mechanics, separate Automaton and Captain grids, category and mechanic tag filters, live text search, reset, difficulty notes D4/D5/D6+, responsive layout, EN/PT translations for existing content. All 13 enemies and prior mechanical advice retained, tags are editorial categorization only. No provider, sync, budget or data changes. Browser tests cover filters, language and mobile. No new boss mechanics verified; production deploy required.

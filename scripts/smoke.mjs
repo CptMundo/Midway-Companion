@@ -561,6 +561,16 @@ try{
  assert.equal(await overview.locator('#souvCards .souv-owned').count(),0);
  await overview.locator('[data-v17-own]').click();
  assert.ok(await overview.locator('#souvCards .souv-owned').isVisible());
+ await overview.locator('[data-v16-page="bosses"]').click();assert.equal(await overview.locator('[data-bg-card]:visible').count(),13);
+ assert.equal(await overview.locator('.bg-main:visible').count(),2);
+ await overview.locator('[data-bg-filter=automaton]').click();assert.equal(await overview.locator('[data-bg-card]:visible').count(),6);
+ await overview.locator('[data-bg-filter=captain]').click();assert.equal(await overview.locator('[data-bg-card]:visible').count(),5);
+ await overview.locator('#bgClear').click();await overview.locator('#bgSearch').fill('Tombstone');assert.equal(await overview.locator('[data-bg-card]:visible').count(),1);
+ await overview.locator('#bgSearch').fill('zzzzzzz');assert.ok(await overview.locator('#bgEmpty').isVisible());
+ await overview.locator('#bgClear').click();await overview.locator('#bgTag').selectOption('burst');assert.equal(await overview.locator('[data-bg-card]:visible').count(),1);
+ await overview.locator('#bgClear').click();await overview.setViewportSize({width:390,height:844});assert.ok(await overview.locator('.boss-guide').evaluate(e=>e.scrollWidth<=e.clientWidth+2));
+ assert.ok(await overview.locator('.bg-main').first().isVisible());await overview.locator('#midwayLanguage').selectOption('pt');assert.equal(await overview.locator('.bg-section-heading h3').first().textContent(),'Bosses principais');
+ await overview.locator('#midwayLanguage').selectOption('en');assert.equal(await overview.locator('.bg-section-heading h3').first().textContent(),'Main bosses');
  await overview.close();
  console.log('Browser smoke checks passed: EN/PT persistence, invalid backup preservation, valid backup recovery, mobile load.');
 }finally{if(browser)await browser.close();await new Promise(resolve=>server.close(resolve))}
