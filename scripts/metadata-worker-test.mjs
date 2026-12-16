@@ -43,8 +43,9 @@ assert.equal((await getMetadata({account,matchId:id,base,cache,fetchImpl:success
  const repeat=await getMetadata(args);
  assert.deepEqual(repeat,rejected);assert.equal(requests,1);assert.equal(lookups,2);
  const marker=[...entries.values()][0];assert.match(marker.headers.get('cache-control'),/max-age=21600/);
+ const early=await getMetadata({...args,lookupOnly:true});assert.equal(early.status,'locator-not-ready');assert.equal(early.providerDiagnostic,'match-not-found');assert.equal(requests,1);assert.equal(lookups,3);assert.equal((await [...entries.values()][0].clone().json()).retryAt,rejected.retryAt);
  available=true;
- assert.equal((await getMetadata(args)).status,'decoded');assert.equal(requests,1);
+ assert.equal((await getMetadata({...args,lookupOnly:true})).status,'decoded');assert.equal(requests,1);
  // Authentication rejection is not cached as a missing replay: a corrected key may work.
  entries.clear();available=false;
  await assert.rejects(()=>getMetadata({...args,parseRejectionDiagnostic:()=> 'invalid-key-format'}),/parse-request-upstream-http-400/);
