@@ -215,3 +215,6 @@ Two separate cumulative leaderboards for Uniques/Antiques and Souvenirs, top fiv
 Collection UI refinement: same medal colors, winner highlight, avatar size and card surfaces as Performance Rankings; side-by-side desktop cards, stacked mobile, counts and percentage at a glance, coverage details inside expandable item list with existing catalogue artwork, preserve expanded player and extra rankings across redraws. No changes to evidence, requests or budget. Browser checks cover podium style, item expansion and mobile overflow.
 
 Collection ranking regression checks after PR #66 now verify side-by-side cards at 1440px, switch to 390px for stacking and overflow checks, then restore desktop dimensions for the remaining browser tests. No production layout or sync changes.
+
+## Shared difficulty recovery
+Prioritize shared archive matches missing a trusted difficulty, including games without the owner. Reopen incomplete done jobs within the remaining three-attempt limit. Bypass incomplete group cache hits during recovery while preserving parse locks. A first locator request/pending response becomes eligible after 30 minutes at the next allowed hourly tick. Other failures retain their existing backoff. Same player permissions, daily and rolling caps and five-match batch. No inferred levels. Requires Worker deployment. Existing pending cooldowns remain in effect.
