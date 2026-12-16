@@ -24,6 +24,7 @@ const fixture={members:[{account:'123',label:'Owner <test>',admin:true,syncs:2,d
 for(const [tab,expected] of [['overview','Budget at a glance'],['players','Player management'],['access','Portal usage'],['sync','Match Recovery Engine'],['budget','Budget protection'],['system','Advanced diagnostics']]){
  const res=adminPage(null,fixture,null,tab),html=await res.text();assert.ok(html.includes('data-tab="'+tab+'"'));assert.ok(html.includes(expected));assert.ok(html.includes('href="/admin?tab='+tab+'" aria-current="page"'));assert.ok(res.headers.get('Content-Security-Policy').startsWith("default-src 'none'"));assert.ok(!html.includes('<script>'));assert.ok(!html.includes('Owner <test>'));
  if(tab==='overview'){assert.ok(html.includes('0.03 CHF'));assert.ok(!html.includes('name="action" value="settings"'))}
+ if(tab==='sync'){assert.ok(html.includes('Full History Recovery'));assert.ok(html.includes('Incomplete match diagnostics'));}
  if(tab==='budget'){assert.ok(html.includes('name="cap"'));assert.ok(html.includes('value="15000"'));assert.ok(html.includes('Disable paid access now'))}
  if(tab==='players')assert.ok(html.includes('name="action" value="auto-player"'));
 }

@@ -83,6 +83,9 @@ try{
  assert.equal((await call('/admin',{headers:head(memberToken)})).status,403);
  assert.equal((await admin(memberToken,{action:'settings',cap:'45000',enabled:'yes'})).status,403);
  assert.equal((await admin(memberToken,{action:'test',matchId:String(publicMatch.match_id)})).status,403);
+ assert.equal((await admin(memberToken,{action:'history-recovery-start'})).status,403);
+ assert.equal((await admin(ownerToken,{action:'history-recovery-start'})).status,303);
+ assert.equal((await admin(ownerToken,{action:'history-recovery-pause'})).status,303);
  const disabledProbe=await admin(ownerToken,{action:'test',matchId:String(publicMatch.match_id)});assert.equal(disabledProbe.status,200);assert.ok((await disabledProbe.text()).includes('paid-disabled'));assert.equal(requests.length,0);
  assert.equal((await call('/admin',{method:'POST',headers:{...head(ownerToken,{'Content-Type':'application/x-www-form-urlencoded'}),Origin:'https://evil.example'},body:'action=settings&cap=45000&enabled=yes'})).status,403);
  assert.equal((await score(memberToken,'2'.repeat(64),String(publicMatch.match_id),owner)).status,403);
