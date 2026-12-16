@@ -40,11 +40,10 @@ try{
  await page.locator('#ptSaveAccount').click();await page.locator('#ptWaitForAuto').waitFor();
  assert.ok((await page.locator('#ptWaitMessage').textContent()).includes('Queres esperar'));
  assert.equal(await page.locator('#ptWaitYes').textContent(),'Sim, esperar');assert.equal(await page.locator('#ptWaitNo').textContent(),'Não, sincronizar agora');
- await page.locator('#ptWaitYes').click();assert.equal(await page.locator('#ptWaitForAuto').count(),0);assert.equal(calls.length,0);
- await page.locator('#ptSaveAccount').click();await page.locator('#ptWaitForAuto').waitFor();await page.keyboard.press('Escape');assert.equal(await page.locator('#ptWaitForAuto').count(),0);assert.equal(calls.length,0);
- await page.locator('#ptSaveAccount').click();await page.locator('#ptWaitForAuto').waitFor();let continued=false;
- page.once('dialog',async d=>{continued=true;await d.dismiss()});await page.locator('#ptWaitNo').click();
- await page.waitForFunction(()=>!document.getElementById('ptWaitForAuto'));assert.equal(continued,true);assert.equal(calls.length,0);
+ await page.locator('#ptWaitYes').click();await page.locator('#ptWaitForAuto').waitFor({state:'detached'});assert.equal(calls.length,0);
+ await page.locator('#ptSaveAccount').click();await page.locator('#ptWaitForAuto').waitFor();await page.keyboard.press('Escape');await page.locator('#ptWaitForAuto').waitFor({state:'detached'});assert.equal(calls.length,0);
+ await page.locator('#ptSaveAccount').click();await page.locator('#ptWaitForAuto').waitFor();const continued=page.waitForEvent('dialog').then(async d=>{assert.ok(d.message().includes('Sync your public Midway history'));await d.dismiss()});
+ await page.locator('#ptWaitNo').click();await continued;await page.locator('#ptWaitForAuto').waitFor({state:'detached'});assert.equal(calls.length,0);
  await page.locator('#ptWelcomeContinue').click();assert.equal(await page.locator('#ptWelcome').count(),0);
  nearSync=false;await page.reload({waitUntil:'domcontentloaded'});await page.locator('#ptSaveAccount').waitFor();assert.equal(await page.locator('#ptWelcome').count(),0);assert.equal(calls.length,0);
  await page.evaluate(()=>{const s=document.createElement('script');s.textContent='window.unapprovedScriptExecuted=true';document.body.append(s)});assert.equal(await page.evaluate(()=>window.unapprovedScriptExecuted),undefined);

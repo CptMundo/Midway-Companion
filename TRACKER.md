@@ -201,3 +201,7 @@ Private dashboard shows a dismissible per-account/browser welcome with verified 
 
 ### Wait-first prompt refinement
 Replaced browser confirm with accessible in-app Portuguese dialog, asking whether the player wants to wait. “Sim, esperar” and Escape close without starting a manual sync; “Não, sincronizar agora” proceeds through the normal consent and quota flow. Existing Steam-only Auto Sync and costs unchanged. No automatic advanced-metadata calls introduced.
+
+
+## Scheduled advanced metadata recovery
+Owner-authorized automation reuses the manual scorecard decoder, restricted to trusted archive matches of enabled members, no browser session/grant impersonation. Cache first, match-level deduplication, up to five unique matches per cycle and two paid calls per attempt, three attempts with 6h/24h backoff, 170 automatic calls per UTC date. Existing rolling paid cap, weighted provider limits, cooldown, credential invalidation and per-player accounting remain shared. Admin can independently disable advanced recovery; disabled paid access prevents scheduled provider calls. Full decoded scorecards published to enabled members' cloud histories. No automatic manual Resync consumption. Missing older scorecards may require provider retries; no guarantee of metadata availability. Fixed async dialog-close regression test. Deployment required.
