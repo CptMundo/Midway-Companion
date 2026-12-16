@@ -218,3 +218,7 @@ Collection ranking regression checks after PR #66 now verify side-by-side cards 
 
 ## Shared difficulty recovery
 Prioritize shared archive matches missing a trusted difficulty, including games without the owner. Reopen incomplete done jobs within the remaining three-attempt limit. Bypass incomplete group cache hits during recovery while preserving parse locks. A first locator request/pending response becomes eligible after 30 minutes at the next allowed hourly tick. Other failures retain their existing backoff. Same player permissions, daily and rolling caps and five-match batch. No inferred levels. Requires Worker deployment. Existing pending cooldowns remain in effect.
+
+
+## Collection coverage recovery
+Legacy decoded archive entries with missing item evidence are eligible for advanced scheduled recovery, including previously done jobs within the remaining retry allowance. Cache salvage precedes any paid lookup; incomplete cache entries cannot falsely mark a job complete. Existing caps, schedule, enabled-member authorization and retry limits remain unchanged. Show exact item-data match coverage on partial ranking rows; observed match items are not a complete inventory. Tests cover old done jobs with missing collection and zero-cost cached recovery. Production deploy required.
