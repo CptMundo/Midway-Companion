@@ -51,6 +51,7 @@ try{
   // Known error classifications are allowlisted, not raw upstream content.
   assert.equal(await classifyOpenDota400(new Response(JSON.stringify({error:'Invalid API key format'}),{status:400})),'invalid-key-format');
   assert.equal(await classifyOpenDota400(new Response(JSON.stringify({error:'API key invalid. Please check the API dashboard or email support@opendota.com.'}),{status:400})),'key-invalid-or-revoked');
+  assert.equal(await classifyOpenDota400(new Response(JSON.stringify({error:'match ID not found',secret:'new-fake-key'}),{status:400})),'match-not-found');
   assert.equal(await classifyOpenDota400(new Response(JSON.stringify({error:'new-fake-key'}),{status:400})),'unclassified-http-400');
   assert.equal(await classifyOpenDota400(new Response('x'.repeat(5000),{status:400})),'unclassified-http-400');
   now+=1200000;await a.admin(ownerToken,'settings',{cap:100,enabled:true});
