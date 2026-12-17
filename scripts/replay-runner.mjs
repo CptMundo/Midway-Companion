@@ -10,7 +10,7 @@ async function rpc(body){
  if(!auth.ok)throw Error('issuer');
  const {value}=await auth.json();
  const response=await fetch(endpoint,{method:'POST',redirect:'error',headers:{'Content-Type':'application/json',Authorization:'Bearer '+value},body:JSON.stringify(body),signal:AbortSignal.timeout(35000)});
- if(!response.ok)throw Error('worker');
+ if(!response.ok)throw Error('worker-'+response.status);
  const data=await response.json();
  if(data.error)throw Error('job');
  return data;
@@ -50,6 +50,7 @@ export async function recover(job,{request=fetch,download=fetchReplay,parse=glob
 async function main(){
  const {jobs}=await rpc({action:'jobs'});
  if(!Array.isArray(jobs)||jobs.length>3)throw Error('queue');
+ console.log('Signed server check accepted.');
  for(const job of jobs){
   const payload=await recover(job);
   const result=await rpc(payload);
@@ -57,5 +58,5 @@ async function main(){
  }
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
- try{await main()}catch{console.error('Recovery unavailable. Check the deployment, workflow permissions and server status.');process.exitCode=1}
+ try{await main();console.log('Server pass complete. See Admin > Players for private results.')}catch(e){console.error('Recovery unavailable',/^(issuer|worker-\d{3}|queue|job)$/.test(e.message)?e.message:'connection');process.exitCode=1}
 }
