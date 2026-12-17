@@ -390,3 +390,5 @@ Show base and planned values for fields with explicit apply_stat_bonus or apply_
 
 ## Skill and souvenir projections
 Build Planner stores rarity and level per selected modifier. Assign a free item socket to apply one amplifier from that item. Without a socket the row is a preview. Removing an item returns linked augments to preview. Availability starts at the first non-zero tier. Level defaults to 1, or the first available rarity for modifiers. Base data from installed Dota hero definitions, event custom abilities, relics and overrides on 18 December. Estimated cooldown, recharge time, mana cost and explicitly flagged percentage reductions use relative reductions. Other fields show additive changes. Missing bases show only the modifier. Multiple amplifiers, talent and upgrade conditions, caps and game rounding are outside the estimate.
+
+The Souvenir Index uses a separate searchable hero gallery in both modes. The All heroes action resets hero filtering. Choosing a portrait keeps the text query and does not change the active run hero.
