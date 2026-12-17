@@ -210,7 +210,7 @@ export async function runnerIdentity(token,origin,fetchKeys=globalThis.fetch){
   if(header.alg!=='RS256'||!header.kid||claims.iss!==issuer||claims.aud!==origin+'/api/replay-runner'||
     claims.repository!==repo||String(claims.repository_id)!=='1495455408'||String(claims.repository_owner_id)!=='135335488'||
     claims.ref!==ref||claims.workflow_ref!==workflow||(claims.job_workflow_ref&&claims.job_workflow_ref!==workflow)||
-    claims.runner_environment!=='github-hosted'||!['schedule','workflow_dispatch'].includes(claims.event_name)||
+    claims.runner_environment!=='github-hosted'||!['schedule','workflow_dispatch','push'].includes(claims.event_name)||
     ![claims.nbf,claims.iat,claims.exp].every(Number.isSafeInteger)||claims.nbf>now+15||claims.iat>now+15||claims.exp<=now||claims.iat<now-600)return false;
   const response=await fetchKeys(issuer+'/.well-known/jwks',{redirect:'error',signal:AbortSignal.timeout(5000)});
   if(!response.ok)return false;
