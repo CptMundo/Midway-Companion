@@ -454,7 +454,7 @@ console.log('Durable automatic history cursor resumes after a failed page.');
  let lookups=0;
  globalThis.fetch=async(url,opts)=>{
   if(url==='https://api.stratz.com/graphql'){
-   lookups++;assert.equal(opts.redirect,'error');assert.equal(opts.headers.Authorization,'Bearer alternate-fixture');
+   lookups++;assert.equal(opts.redirect,'manual');assert.equal(opts.headers.Authorization,'Bearer alternate-fixture');
    assert.deepEqual(JSON.parse(opts.body).variables,{id:Number(altId)});
    return Response.json({data:{match:{id:Number(altId),gameMode:'EVENT',startDateTime:alt.start_time,durationSeconds:alt.duration,clusterId:193,replaySalt:456,
     players:alt.players.map(p=>({heroId:p.hero_id,playerSlot:p.player_slot,steamAccountId:p.account_id,deaths:p.deaths}))}}});

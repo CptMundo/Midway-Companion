@@ -21,7 +21,7 @@ export async function readStratz(id,token,fetchImpl=globalThis.fetch){
  if(!/^[1-9]\d{0,15}$/.test(id)||!uint(Number(id),Number.MAX_SAFE_INTEGER)||!token?.trim())return {reason:'stratz-disabled'};
  try{
   const response=await fetchImpl('https://api.stratz.com/graphql',{
-   method:'POST',redirect:'error',signal:AbortSignal.timeout(5000),
+   method:'POST',redirect:'manual',signal:AbortSignal.timeout(5000),
    headers:{'Content-Type':'application/json','User-Agent':'STRATZ_API',Authorization:'Bearer '+token.trim()},
    body:JSON.stringify({query,variables:{id:Number(id)}})
   });

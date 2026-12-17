@@ -198,7 +198,7 @@ export function adminPage(info,d,test=null,tab='overview',forceResult='',investi
 
 // Only the dedicated default-branch GitHub job can request ephemeral replay work.
 // This is independent of Steam sessions and never grants admin or history access.
-export async function runnerIdentity(token,origin,fetchKeys=globalThis.fetch){
+export async function runnerIdentity(token,origin,fetchKeys=globalThis.fetch.bind(globalThis)){
  try{
   if(!token||token.length>16384||!/^[\w-]+\.[\w-]+\.[\w-]+$/.test(token))return false;
   const [h,c,s]=token.split('.');
@@ -212,7 +212,7 @@ export async function runnerIdentity(token,origin,fetchKeys=globalThis.fetch){
     claims.ref!==ref||claims.workflow_ref!==workflow||(claims.job_workflow_ref&&claims.job_workflow_ref!==workflow)||
     claims.runner_environment!=='github-hosted'||!['schedule','workflow_dispatch','push'].includes(claims.event_name)||
     ![claims.nbf,claims.iat,claims.exp].every(Number.isSafeInteger)||claims.nbf>now+15||claims.iat>now+15||claims.exp<=now||claims.iat<now-600)return false;
-  const response=await fetchKeys(issuer+'/.well-known/jwks',{redirect:'error',signal:AbortSignal.timeout(5000)});
+  const response=await fetchKeys(issuer+'/.well-known/jwks',{redirect:'manual',signal:AbortSignal.timeout(5000)});
   if(!response.ok)return false;
   const key=(await response.json()).keys.find(k=>k.kid===header.kid&&k.kty==='RSA'&&(!k.use||k.use==='sig')&&(!k.alg||k.alg==='RS256'));
   if(!key)return false;
