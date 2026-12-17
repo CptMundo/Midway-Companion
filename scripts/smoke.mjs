@@ -609,6 +609,16 @@ try{
  
  await page.locator('#navLibrary summary').click();await page.locator('[data-v16-page=souvenirs]').click();
  assert.equal(await page.locator('#souvCards .souv-card').count(),184);
+ await page.locator('#souvSearch').fill('staff');
+ await page.locator('#souvHero18').click();
+ assert.equal(await page.locator('#souvGallery [data-gallery-hero]').count(),32);
+ await page.locator('#souvFindHero').fill('tech');
+ assert.equal(await page.locator('#souvGallery [data-gallery-hero]:visible').count(),1);
+ await page.locator('[data-gallery-hero="Techies"]').click();
+ assert.equal(await page.locator('#souvSearch').inputValue(),'staff');
+ assert.ok((await page.locator('#souvCards').innerText()).includes('Staff of the Scion'));
+ await page.locator('#souvHero18').click();
+ await page.locator('[data-gallery-hero=""]').click();
  await page.locator('#souvSearch').fill("Adept's Talon");
  assert.equal(await page.locator('#souvCards .souv-card').count(),1);
  await page.locator('.souv-aug summary').click();
@@ -622,6 +632,9 @@ try{
  await page.locator('#midwayLanguage').selectOption('en');
  assert.ok((await page.locator('.souv-pools summary').textContent()).includes('Compatible heroes'));
  await page.locator('[data-v17-souv-mode=collection]').click();
+ await page.locator('#souvHero18').click();
+ await page.keyboard.press('Escape');
+ assert.ok(!await page.locator('#souvGallery').isVisible());
  const originalCollection=await page.evaluate(()=>JSON.parse(localStorage.getItem('midway-run-planner-v1')).souvenirDone);
  await page.locator('[data-v17-own]').click();
  assert.notDeepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem('midway-run-planner-v1')).souvenirDone),originalCollection);
