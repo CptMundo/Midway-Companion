@@ -51,7 +51,15 @@ assert.ok((await adminPage(null,fixture,{status:'decoded'},'overview').text()).i
 const reportFixture={before:{total:104,complete:44},after:{total:104,complete:44},counts:{complete:0,partial:1,unchanged:0},waiting:56,blocked:0,total:1,rows:[{id:'9130687828',state:'partial',paid:2,reason:'parse-rejected-unclassified-http-400',gained:['duration'],missing:['goldEarned'],retry:Date.now()+60000}]};
 const reportHtml=await adminPage(null,{...syncFixture,auto:{...syncFixture.auto,progress:{...syncFixture.auto.progress,forced:true,ended:Date.now(),report:reportFixture}}},null,'sync').text();
 for(const part of ['Manual sync report','HTTP 400','Recovered: Duration','Missing: Gold','Eligible:','0.0002 CHF','44/104 → 44/104'])assert.ok(reportHtml.includes(part),part);
-assert.ok(live.includes('Refreshes every 5s'));
+assert.ok(live.includes('Refreshes every 1s'));
+const shortNow=Date.now(),shortCycle={...syncFixture.auto.progress,forced:true,started:shortNow-3000,ended:shortNow,report:reportFixture};
+const shortPage=adminPage(null,{...syncFixture,auto:{...syncFixture.auto,enabled:true,players:[{account:'123',enabled:1}],forceNextAt:shortNow+297000,progress:shortCycle}},null,'sync');
+const shortHtml=await shortPage.text();
+assert.match(shortPage.headers.get('Refresh'),/^29[0-7]; url=\/admin\?tab=sync$/);
+for(const part of ['Cycle finished in 3s','100% of cycle','5 min cooldown','Swiss time','<details open><summary>Match results','Matches improved'])assert.ok(shortHtml.includes(part),part);
+assert.ok(!shortHtml.includes('Forced Auto Sync started.'));
+const livePage=adminPage(null,{...syncFixture,auto:{...syncFixture.auto,progress:{...shortCycle,status:'running',phase:'steam',percent:25,started:Date.now()}}},null,'sync');
+assert.equal(livePage.headers.get('Refresh'),'1; url=/admin?tab=sync');
 const adminRPCs=[];const adminEnv={PRIVATE_ORIGIN:origin,PRIVATE_BETA:'1',FREE_METADATA:{idFromName:x=>x,get:()=>({fetch:async(url,options)=>{const data=JSON.parse(options.body);adminRPCs.push(data);return Response.json(url.endsWith('/info')?{member:{admin:true,account:'123'}}:fixture)}})}};
 const cookieHeader={'Cookie':'__Host-midway_session='+state};
 const adminGet=await privateRoute(new Request(origin+'/admin?tab=budget',{headers:cookieHeader}),adminEnv);assert.ok((await adminGet.text()).includes('data-tab="budget"'));

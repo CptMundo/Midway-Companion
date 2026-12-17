@@ -156,7 +156,7 @@ try{
   for(const tab of ['overview','players','access','sync','budget','system']){
    await admin.locator('.admin-nav a[href="/admin?tab='+tab+'"]').click();assert.equal(await admin.locator('#admin-content').getAttribute('data-tab'),tab);
    if(tab==='sync'){
-    await admin.locator('.cycle-report summary').click();
+    assert.ok(await admin.locator('.cycle-report details').evaluate(e=>e.open));
     assert.ok(await admin.locator('.cycle-entry').isVisible());
     assert.match(await admin.locator('.cycle-entry').innerText(),/Recovered: Duration/);
     assert.equal(await admin.getByRole('switch').count(),3);

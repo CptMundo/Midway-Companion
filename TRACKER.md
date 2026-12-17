@@ -318,3 +318,6 @@ StatsDota documents Steam sequence sampling without difficulty/augments. STRATZ 
 
 ### Cycle report v6
 #84 merged as eb4f96611e0e819a0d42db3add6a04292fd951f3 and verified deployed by owner. Admin Auto Sync shows stage, current account or match, elapsed time and counts on five-second refresh. Latest manual/hourly report compares trusted coverage snapshots, identifies newly complete vs improved vs unchanged, Steam issues and sanitized advanced outcomes, per-match fields, estimated cost and retry eligibility. Up to 100 detail rows, prioritizing the advanced batch. Eligibility is not guaranteed execution. Five-minute catch-up continues independently. No change to provider limits or user access. Owner will run Force Auto Sync manually after deploying cycle-report-v6.
+
+### 01:37 Zurich — short manual cycle
+Owner observed 3s run, 4 improved, 1 unchanged, 0 paid requests, 44/104 complete, 60 waiting. Five-second refresh hid short-cycle progress. cycle-progress-v7 refreshes the running Admin view each second for 12s then every 5s, retains final stage counts and 100% execution separately from completeness, expands up to five manual rows, explains disabled Force and refreshes the GET view once at cooldown expiry. Existing five-minute lock, provider backoff and limits unchanged. No manual sync triggered during development.
