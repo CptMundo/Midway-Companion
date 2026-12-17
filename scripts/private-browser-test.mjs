@@ -154,6 +154,12 @@ try{
   await admin.setViewportSize({width:390,height:844});
   for(const tab of ['overview','players','access','sync','budget','system']){
    await admin.locator('.admin-nav a[href="/admin?tab='+tab+'"]').click();assert.equal(await admin.locator('#admin-content').getAttribute('data-tab'),tab);
+   if(tab==='sync'){
+    assert.equal(await admin.getByRole('switch').count(),3);
+    const history=admin.getByRole('switch',{name:'Full History Recovery'});
+    assert.ok(await history.isVisible());assert.equal(await history.getAttribute('aria-checked'),'false');
+    assert.equal(await history.innerText(),'OFF');assert.ok(await history.isDisabled());
+   }
    assert.ok(await admin.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1),tab+' mobile horizontal overflow');
   }
   await admin.locator('.admin-diagnostics summary').click();assert.ok(await admin.locator('input[name=matchId]').isVisible());
