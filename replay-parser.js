@@ -113,8 +113,16 @@ async function readReplay(bytes,onProgress){
  return {meta,details,footer};
 }
 async function parseParty(bytes,accountId,onProgress=()=>{}){
+ return decodeParty(bytes,account(accountId),onProgress);
+}
+// A privileged importer can verify a group recording without the owner in it.
+// Every returned seat must independently pass the same match and footer checks.
+async function parseGroup(bytes,onProgress=()=>{}){
+ return decodeParty(bytes,null,onProgress);
+}
+async function decodeParty(bytes,owner,onProgress){
  const {meta,details,footer}=await readReplay(bytes,onProgress);
- const owner=account(accountId),own=decodeResult(meta,details,footer,owner);
+ let own=owner?decodeResult(meta,details,footer,owner):null;
  const raw=required(pb(required(pb(meta),3)),5);
  if(raw.length>200000)fail('Event table too large');
  const seats=all(pb(details),5).map(pb),players=[];
@@ -124,10 +132,11 @@ async function parseParty(bytes,accountId,onProgress=()=>{}){
   if(seats.filter(p=>String(first(p,1))===id).length!==1)fail('Duplicate account');
   try{
    const run=id===owner?own:decodeResult(meta,details,footer,id);
+   if(!own)own=run;
    players.push({account:id,slot:int(seat,81)??int(seat,2),heroId:run.heroId,deaths:run.deaths});
   }catch{ /* Unverified peers never receive a copy. */ }
  }
- if(new Set(players.map(p=>p.slot)).size!==players.length||!players.some(p=>p.account===owner))fail('Invalid replay slots');
+ if(new Set(players.map(p=>p.slot)).size!==players.length||!own||!players.length||(owner&&!players.some(p=>p.account===owner)))fail('Invalid replay slots');
  let binary='';for(let i=0;i<raw.length;i+=8192)binary+=String.fromCharCode(...raw.subarray(i,i+8192));
  onProgress(100);
  return {matchId:own.matchId,start:Date.parse(own.date)/1000,duration:own.duration,players,table:btoa(binary)};
@@ -368,5 +377,5 @@ function usedItems(run){
  for(const id of Array.isArray(run?.souvenirs)?run.souvenirs:[])if(catalogue.has(id)&&id.startsWith('item_dark_carnival_relic_'))ids.add(id);
  return [...ids].map(id=>({id,souvenir:id.startsWith('item_dark_carnival_relic_')}));
 }
-root.MidwayReplay={parseParty,usedItems,parse,parsePublicMetadata,parseEventTable,collectionItems};
+root.MidwayReplay={parseGroup,parseParty,usedItems,parse,parsePublicMetadata,parseEventTable,collectionItems};
 })(typeof globalThis!=='undefined'?globalThis:this);
