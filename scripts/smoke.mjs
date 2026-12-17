@@ -147,7 +147,10 @@ try{
  assert.ok(await page.locator('[data-pt-match="100"] .pt-run-detail').isVisible());
  await page.locator('[data-pt-match="100"] > summary').click();
  assert.equal(await page.locator('.pt-kpi').nth(3).locator('b').textContent(),'50.0%');
- assert.equal(await page.locator('#ptPerformanceOverview .pt-metric-card').count(),7);
+ assert.equal(await page.locator('#ptPerformanceOverview,[data-hero-sort="damage"],[data-hero-sort="healing"]').count(),0);
+ assert.doesNotMatch(await page.locator('#ptDifficultyOverview').textContent(),/damage|healing/i);
+ assert.equal(await page.locator('[data-pt-match="100"] .pt-run-metrics .pt-kpi').count(),1);
+ assert.match(await page.locator('[data-pt-match="100"] .pt-run-metrics').textContent(),/Difficulty/);
  assert.equal(await page.locator('#ptDifficultyOverview .pt-metric-card').count(),2);
  assert.equal(await page.locator('#ptAdvancedBreakdown').count(),0);
  await page.locator('[data-hero-sort="winRate"]').click();assert.ok((await page.locator('#ptHeroStats tbody tr').first().textContent()).includes('Axe'));
@@ -423,7 +426,7 @@ try{
  assert.equal(metaCalls.length,2);assert.equal(await meta.locator('#ptStopSync').count(),1);await meta.clock.fastForward(15000);assert.equal(metaCalls.length,2);await meta.clock.fastForward(17000);
  await meta.waitForFunction(()=>document.querySelector('#ptMetadataCoverage')?.textContent.includes('2/3'));
  assert.equal(metaCalls.length,3);assert.equal(metaCalls[1].metadataMatch,metaCalls[2].metadataMatch);await meta.clock.fastForward(16000);await meta.waitForFunction(()=>document.querySelector('#ptMetadataCoverage')?.textContent.includes('3/3'));assert.equal(metaCalls.length,4);const metaSaved=await meta.evaluate(()=>JSON.parse(localStorage.getItem('midway-steam-tracker-v1')).profiles['67893']);assert.equal(metaSaved.metadataEnabled,true);assert.equal(metaSaved.runs.find(r=>r.matchId==='901').stats.healing,87);assert.equal(metaSaved.runs.find(r=>r.matchId==='902').source,'midway-replay');assert.equal(metaSaved.runs.find(r=>r.matchId==='901').sequence,'1901');assert.equal(metaSaved.runs.find(r=>r.matchId==='901').teammates.length,1);
- await meta.locator('[data-pt-match="901"] > summary').click();assert.ok((await meta.locator('[data-pt-match="901"] .pt-run-detail').textContent()).includes('HTTP'));assert.ok((await meta.locator('[data-pt-match="901"] .pt-run-detail').textContent()).includes('344'));assert.deepEqual(metaErrors,[]);
+ await meta.locator('[data-pt-match="901"] > summary').click();assert.ok((await meta.locator('[data-pt-match="901"] .pt-run-detail').textContent()).includes('HTTP'));assert.ok(!(await meta.locator('[data-pt-match="901"] .pt-run-detail').textContent()).includes('344'));assert.deepEqual(metaErrors,[]);
  // New missing match: a quota pause stops the metadata phase and preserves previous scores.
  await meta.evaluate(r=>{const k='midway-steam-tracker-v1',s=JSON.parse(localStorage.getItem(k)),p=s.profiles[s.account];p.runs.push(r);localStorage.setItem(k,JSON.stringify(s))},{...basic('904','1904'),source:'steam-sequence',classification:'event-19-lobby-12-four-player',result:'win',duration:900,deaths:2});
  await meta.reload({waitUntil:'domcontentloaded'});await meta.unroute(configuredEndpoint);let limitedCalls=0;
@@ -501,18 +504,21 @@ try{
  await oneMatch.waitFor();
  assert.equal(await oneMatch.locator('summary .mc-gear-item').count(),2);
  await oneMatch.locator('summary').first().click();
- assert.equal(await oneMatch.locator('.pt-run-metrics .pt-kpi').count(),1);
- assert.equal(await oneMatch.locator('.pt-run-metrics b').textContent(),'0');
+ assert.equal(await oneMatch.locator('.pt-run-metrics .pt-kpi').count(),0);
  assert.equal(await oneMatch.locator('.pt-run-detail .mc-gear-item').count(),2);
  assert.ok((await oneMatch.locator('.pt-run-detail .mc-gear').textContent()).includes('Paladin Sword'));
  assert.equal(await sparse.locator('#ptHeroStats [data-hero-sort="damage"],#ptDifficultyOverview').count(),0);
- assert.equal(await sparse.locator('#ptPerformanceOverview .pt-metric-card').count(),1);
+ assert.equal(await sparse.locator('#ptPerformanceOverview').count(),0);
  assert.ok(await oneMatch.evaluate(el=>el.scrollWidth<=el.clientWidth+2));
  await sparse.close();
  const overview=await browser.newPage({viewport:{width:1440,height:900}});
  await overview.route('**/*',route=>route.request().url().startsWith(url)||route.request().url().startsWith('data:')?route.continue():route.abort());
  await overview.addInitScript(()=>{const names=['Axe','Lina','Sniper','Mars','Dawnbreaker','Hoodwink','Ursa','Kunkka','Muerta','Marci'];const runs=names.map((hero,i)=>({matchId:String(600+i),hero,result:i%2?'loss':'win',difficulty:i%4+1,date:'2026-12-04T12:00:00Z',duration:1200,itemIds:[],source:'midway-replay',classification:'dark-carnival-metadata',stats:{damage:i*100,healing:200,deaths:3},souvenirs:[],items:[],rounds:[]}));localStorage.setItem('midway-steam-tracker-v1',JSON.stringify({account:'12345',profiles:{'12345':{runs}}}));});
  await overview.goto(url,{waitUntil:'domcontentloaded'});await overview.locator('#ptExpandHeroes').waitFor();
+ assert.equal(await overview.locator('#ptPerformanceOverview').count(),0);
+ // Exercise the dormant layout separately without changing the production default.
+ await overview.evaluate(()=>{MidwayStats.showCombat=true});
+ await overview.locator('#ptExpandHeroes').click();await overview.locator('#ptExpandHeroes').click();
  assert.equal(await overview.locator('#ptHeroStats tbody tr').count(),8);
  await overview.locator('#ptExpandHeroes').click();assert.equal(await overview.locator('#ptHeroStats tbody tr').count(),10);
  await overview.locator('#ptExpandHeroes').click();assert.equal(await overview.locator('#ptHeroStats tbody tr').count(),8);
