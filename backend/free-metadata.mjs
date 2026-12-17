@@ -33,7 +33,7 @@ const missingLevel=column=>`(COALESCE(json_type(${column},'$.difficulty'),'null'
 const missingItems=column=>['items','souvenirs','augments'].map(k=>`COALESCE(json_type(${column},'$.${k}'),'null')!='array'`).join(' OR ');
 const incomplete=v=>v.levels!==1||v.difficulty_missing===1||v.items_missing===1||v.stats_missing===1||v.publication_missing===1;
 const diagnosticFields=v=>[...metrics.filter(k=>v['archive_'+k]||v['cloud_'+k]),...(v.levels!==1||v.difficulty_missing||v.cloud_difficulty?['difficulty']:[]),...(v.archive_collection?['collection']:[]),...['items','souvenirs','augments'].filter(k=>v['cloud_'+k]),...(v.cloud_source?['advancedSource']:[]),...(v.cloud_result?['result']:[]),...(v.cloud_duration?['duration']:[])];
-const RELEASE='cloud-restore-v3';
+const RELEASE='match-duration-v4';
 const RECENT_PAID_RESERVE=20,CACHE_REPAIR_INTERVAL=30*MINUTE;
 const LOOKUP_INTERVAL=15*MINUTE,LOOKUP_MAX=2;
 // Only recent locator failures qualify for early read-only checks. Never retry rejected POSTs early.
@@ -455,7 +455,11 @@ export class FreeMetadataEngine{
    }
    // Only the server's trusted archive can authorize alternate participants in scheduled recovery.
     const authorizedAccounts=scheduled?this.cloud.archived(matchId).map(s=>s.account).filter(id=>this.metadataAllowed(id,matchId)):[];
-    const result=await getMetadata({account,matchId,base:'https://metadata.internal',cache,sharedCache:true,reuseLocator:scheduled,retainRaw:scheduled,lookupOnly,authorizedAccounts,observeGroup:group=>{if(this.env.PRIVATE_BETA==='1'&&this.metadataEnabled())this.publishScheduledGroup(group);else this.ctx.storage.transactionSync(()=>this.cloud.observe(group))},fetchImpl:upstreamFetch,parseRejectionDiagnostic:()=>providerDiagnostic});
+    const result=await getMetadata({account,matchId,base:'https://metadata.internal',cache,sharedCache:true,reuseLocator:scheduled,retainRaw:scheduled,lookupOnly,authorizedAccounts,
+    observeDuration:scheduled?info=>{
+     try{this.cloud.repairDuration(info,id=>authorizedAccounts.includes(id)&&this.metadataAllowed(id,matchId))}
+     catch{console.warn('scheduled duration repair failed')}
+    }:undefined,observeGroup:group=>{if(this.env.PRIVATE_BETA==='1'&&this.metadataEnabled())this.publishScheduledGroup(group);else this.ctx.storage.transactionSync(()=>this.cloud.observe(group))},fetchImpl:upstreamFetch,parseRejectionDiagnostic:()=>providerDiagnostic});
    if(result.cached)this.access.saved();return send({...result,metadataMode:paid?'paid':'free',paidRequests});
   }catch(e){
    if(['free-budget-paused','upstream-rate-limit'].includes(e?.message))return send({...pause(retryAt||Date.now()+HOUR),reason:pauseReason||'provider-rate-limit',retryScope:retryScope||undefined,metadataMode:paid?'paid':'free',paidRequests});

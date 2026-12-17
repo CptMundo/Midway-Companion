@@ -140,6 +140,17 @@ try{
  const basic={...unknown,matchId:'1007',sequence:'1008',teammates:[{id:'200',hero:'Lina'}],duration:null};
  engine.cloud.save('123',[basic],true);
  engine.cloud.observeSteam('200',[{...basic,hero:'Lina',teammates:[{id:'123',hero:'Axe'}],source:'steam-sequence',classification:'event-19-lobby-12-four-player',result:'win',duration:1234}]);
+ const durationRun={...basic,matchId:'1099',sequence:'1100',teammates:[]};
+ engine.cloud.save('123',[durationRun],true);engine.cloud.observeSteam('123',[durationRun]);
+ const info={matchId:'1099',sequence:'1100',start:Date.parse(durationRun.date)/1000,duration:2242};
+ const allow=id=>id==='123';
+ assert.equal(engine.cloud.repairDuration(info,()=>false),0);
+ assert.equal(engine.cloud.repairDuration({...info,sequence:'1101'},allow),0);
+ assert.equal(engine.cloud.repairDuration({...info,start:info.start+1},allow),0);
+ const revBefore=engine.cloud.revision('123');
+ assert.equal(engine.cloud.repairDuration(info,allow),1);
+ const fixedRun=engine.cloud.delta('123',revBefore).runs[0];assert.equal(fixedRun.duration,2242);assert.equal(fixedRun.result,'unknown');assert.equal(fixedRun.stats,undefined);
+ assert.equal(engine.cloud.repairDuration({...info,duration:1},allow),0);
  const before=engine.cloud.revision('123');assert.equal(engine.cloud.reconcileBasic('123'),1);
  const repaired=engine.cloud.delta('123',before).runs[0];assert.equal(repaired.matchId,'1007');assert.equal(repaired.result,'win');assert.equal(repaired.duration,1234);assert.equal(repaired.source,'steam-history');assert.equal(repaired.stats,undefined);
  engine.cloud.save('123',[basic]);

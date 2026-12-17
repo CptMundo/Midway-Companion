@@ -39,7 +39,7 @@ const cacheRequest=(base,path)=>new Request(new URL('/__midway_metadata_beta/v1/
 async function cached(cache,key){try{const r=await cache?.match(key);return r?await r.json():null}catch{return null}}
 async function put(cache,key,value,ttl){try{await cache?.put(key,new Response(JSON.stringify(value),{headers:{'Content-Type':'application/json','Cache-Control':'public, max-age='+ttl}}));return !!cache}catch{return false}}
 async function jsonFetch(url,opts,fetchImpl,signal,diagnostic){const r=await fetchImpl(url,{...opts,redirect:'manual',signal});if(!r.ok){if(r.status===429)fail('upstream-rate-limit');fail('upstream-http-'+r.status)}try{return JSON.parse((await readResponse(r,signal)).toString())}catch(e){try{diagnostic?.('json-body',e)}catch{}throw e}}
-export async function getMetadata({account,matchId,base,cache=globalThis.caches?.default,fetchImpl=(url,options)=>globalThis.fetch(url,options),parse=globalThis.MidwayReplay.parsePublicMetadata,diagnostic,sharedCache=false,observeGroup,parseRejectionDiagnostic,authorizedAccounts=[],reuseLocator=false,cacheOnly=false,redecode=false,retainRaw=false,lookupOnly=false,locatorOnly=false}){
+export async function getMetadata({account,matchId,base,cache=globalThis.caches?.default,fetchImpl=(url,options)=>globalThis.fetch(url,options),parse=globalThis.MidwayReplay.parsePublicMetadata,diagnostic,sharedCache=false,observeDuration,observeGroup,parseRejectionDiagnostic,authorizedAccounts=[],reuseLocator=false,cacheOnly=false,redecode=false,retainRaw=false,lookupOnly=false,locatorOnly=false}){
  if(!validMetadataId(matchId)||!/^[1-9]\d{0,9}$/.test(account)||!publicId(Number(account)))fail('invalid-request');
  const key=cacheRequest(base,'score/'+matchId+'/'+account),queued=cacheRequest(base,'request/'+matchId);
  const matchKey=cacheRequest(base,'match/'+matchId),locatorKey=cacheRequest(base,'locator/'+matchId),rawKey=cacheRequest(base,'raw/'+matchId);
@@ -56,7 +56,11 @@ export async function getMetadata({account,matchId,base,cache=globalThis.caches?
  if(cacheOnly&&!packed)return {status:'raw-cache-unavailable'};
  if(locatorOnly&&!match)return {status:'cached-locator-unavailable'};
  if(!match){match=await stage('opendota',()=>jsonFetch(API+'/matches/'+matchId+'?meta=true',{},fetchImpl,signal,diagnostic),diagnostic);url=await stage('locator',()=>metadataLocator(match,matchId),diagnostic);}
- if(!eligible(match).length)return {status:'public-account-unavailable'};
+ // Duration belongs to the match. Never infer a player's identity from anonymous slots.
+ if(observeDuration&&Number.isSafeInteger(match.duration)&&match.duration>0&&Number.isSafeInteger(match.start_time)&&match.start_time>0){
+  observeDuration({matchId,start:match.start_time,duration:match.duration,sequence:match.match_seq_num==null?null:String(match.match_seq_num)});
+ }
+ if(!eligible(match).length)return {status:'public-account-unavailable',reason:match.players.some(p=>publicId(p.account_id))?'no-eligible-public-player':!url&&match.od_data?.has_gcdata===false?'no-public-ids-no-gcdata':'no-public-player-ids'};
  // Reuse only the validated public locator and fields needed for identity/decoding. No credentials or arbitrary upstream response are stored.
  const cleanLocator=()=>({match_id:match.match_id,game_mode:match.game_mode,lobby_type:match.lobby_type,start_time:match.start_time,duration:match.duration,replay_url:url.replace(/\.meta\.bz2$/,'.dem.bz2'),players:match.players.map(p=>({account_id:p.account_id,player_slot:p.player_slot,hero_id:p.hero_id,deaths:p.deaths,...Object.fromEntries(Array.from({length:6},(_,i)=>['item_'+i,p['item_'+i]]))}))});
  if(reuseLocator&&url&&!fromLocatorCache)await put(cache,locatorKey,cleanLocator(),86400);

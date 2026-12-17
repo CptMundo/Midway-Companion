@@ -139,3 +139,13 @@ console.log('Worker fetch compatibility and no-redirect regression passed.');
   const denied=await getMetadata({...args,account:'999',authorizedAccounts:[]});
   assert.equal(denied.status,'public-account-unavailable');assert.equal(cdn,2);
  }
+
+{
+ const publicMatch={...match,players:[{},{},{},{}],start_time:1796674494,duration:2488,od_data:{has_gcdata:false}};
+ const observed=[];let calls=0;
+ const query=m=>getMetadata({account,matchId:id,base,cache:null,observeDuration:v=>observed.push(v),fetchImpl:async()=>{calls++;return Response.json(m)}});
+ const result=await query(publicMatch);
+ assert.equal(result.reason,'no-public-ids-no-gcdata');assert.equal(calls,1);
+ assert.deepEqual(observed,[{matchId:id,start:1796674494,duration:2488,sequence:null}]);
+ await assert.rejects(query({...publicMatch,match_id:12346}));assert.equal(observed.length,1);
+}
