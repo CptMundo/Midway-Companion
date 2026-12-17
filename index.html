@@ -304,13 +304,16 @@ const v16OriginalPlan=renderPlan;renderPlan=function(){v16OriginalPlan();v17Refr
 function refreshHistoryCollection(){
  const antiques=new Set(),souvenirs=new Set(),relics=new Map(V18_DATA.map(d=>['item_dark_carnival_relic_'+d.id,d.name]));
  for(const run of activeTrackerRuns()){
-  if(!run||!['midway-replay','midway-public-metadata'].includes(run.source)||run.classification!=='dark-carnival-metadata'||typeof run.matchId!=='string'||!/^\d{1,20}$/.test(run.matchId))continue;
-  for(const item of Array.isArray(run.items)?run.items:[]){
+  if(!run||typeof run.matchId!=='string'||!/^\d{1,20}$/.test(run.matchId))continue;
+  const detailed=['midway-replay','midway-public-metadata'].includes(run.source)&&run.classification==='dark-carnival-metadata';
+  if(!detailed&&!(run.source==='steam-sequence'&&run.classification==='event-19-lobby-12-four-player')&&!(run.source==='steam-history'&&run.classification==='event-history-lobby-12-four-player'))continue;
+  const observed=window.MidwayReplay?.collectionItems?.(run)||[];
+  for(const item of [...observed,...(detailed&&Array.isArray(run.items)?run.items:[])]){
    if(!item||typeof item.id!=='string')continue;
    if(item.souvenir===true&&relics.has(item.id))souvenirs.add(relics.get(item.id));
    if(item.souvenir===false&&Object.hasOwn(ANTIQUE_HISTORY_IDS,item.id))antiques.add(ANTIQUE_HISTORY_IDS[item.id]);
   }
-  for(const id of Array.isArray(run.souvenirs)?run.souvenirs:[])if(relics.has(id))souvenirs.add(relics.get(id));
+  for(const id of detailed&&Array.isArray(run.souvenirs)?run.souvenirs:[])if(relics.has(id))souvenirs.add(relics.get(id));
  }
  const changed=antiques.size!==historyAntiques.size||souvenirs.size!==historySouvenirs.size||[...antiques].some(id=>!historyAntiques.has(id))||[...souvenirs].some(n=>!historySouvenirs.has(n));
  historyAntiques=antiques;historySouvenirs=souvenirs;return changed;
