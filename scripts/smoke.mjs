@@ -501,7 +501,7 @@ try{
  assert.equal(await page.locator('#versusRight').count(),0);
  assert.equal(await page.locator('.party-ranking-info').count(),0);
  assert.equal(await page.locator('.party-leaderboard,.party-member-chip,.party-ranking-coverage,#partyRankLoad').count(),0);
- assert.equal(await page.locator('#navPlanner + #navParty').count(),1);
+ assert.equal(await page.locator('#navPlanner + [data-v16-page="builds"] + #navParty').count(),1);
  assert.equal(await page.locator('#navParty').textContent(),'Friends Scoreboard');
  assert.equal(await page.locator('#navParty + #navActivity + [data-v16-page="souvenirs"]').count(),1);
  assert.equal(await page.evaluate(()=>localStorage.getItem('midway-steam-tracker-v1')),beforeParty);
