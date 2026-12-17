@@ -387,3 +387,8 @@ The event's support_all (Augment Amplifier) has 0/15/25/35 in npc_items_affixes.
 
 ## Per-item projection
 Show base and planned values for fields with explicit apply_stat_bonus or apply_active_bonus flags from the installed npc_items_levels_override.txt and known numeric bases in the Midway Wiki item snapshot or npc_items_custom.txt. Estimates use the sum of same-type bonuses multiplied by one amplifier. The results do not simulate game rounding, caps, multiple amplifier stacking or conditional hero states. Unknown bases are omitted. Force Boots push length and ability cast range are both 750 before active modifiers.
+
+## Skill and souvenir projections
+Build Planner stores rarity and level per selected modifier. Assign a free item socket to apply one amplifier from that item. Without a socket the row is a preview. Removing an item returns linked augments to preview. Availability starts at the first non-zero tier. Level defaults to 1, or the first available rarity for modifiers. Base data from installed Dota hero definitions, event custom abilities, relics and overrides on 18 December. Estimated cooldown, recharge time, mana cost and explicitly flagged percentage reductions use relative reductions. Other fields show additive changes. Missing bases show only the modifier. Multiple amplifiers, talent and upgrade conditions, caps and game rounding are outside the estimate.
+
+The Souvenir Index uses a separate searchable hero gallery in both modes. The All heroes action resets hero filtering. Choosing a portrait keeps the text query and does not change the active run hero.

@@ -855,3 +855,31 @@ header .steam-identity .peer-avatar{width:36px;height:36px;flex:0 0 36px;font-si
 .bp-diff{display:flex;justify-content:space-between;gap:5px;flex-wrap:wrap;padding:5px 0;color:#cdc8db;border-bottom:1px solid #ffffff0d;font-size:12px;font-variant-numeric:tabular-nums}
 .bp-diff b{color:#89e7c6;font-size:13px}
 .bp-results small{margin-top:8px;font-size:11px}
+
+.bp-mod{background:#151423;border:1px solid #37334d;border-radius:10px;padding:10px;margin-bottom:12px;font-size:13px}
+.bp-mod select{width:100%;min-width:0;font-size:12px;padding:8px 5px}
+.bp-mod select[data-config=tier]{flex:1.6}
+.bp-mod select[data-config=slot]{margin:7px 0 10px}
+.bp-mod select[data-rank="0"]{color:#e2e2eb;background:#30303d}
+.bp-mod select[data-rank="1"]{color:#9eebc4;background:#1b392f}
+.bp-mod select[data-rank="2"]{color:#a9d6ff;background:#203852}
+.bp-mod select[data-rank="3"]{color:#ffda8c;background:#45351e}
+.bp-mod option{color:#eee;background:#252335}
+.bp-mod small{font-size:11px;line-height:1.5;color:#c0b6da}
+.bp-field{border-top:1px solid #353149;margin-top:7px;padding-top:7px;line-height:1.6;font-variant-numeric:tabular-nums}
+.bp-field>span{color:#d0cee1;overflow-wrap:anywhere}
+.bp-field b{color:#91eaca;font-size:15px}
+.bp-field small{color:#e0c5ff}
+.bp-linked{display:flex;align-items:center;justify-content:space-between;gap:8px;border-radius:6px;background:#302743;padding:6px 8px;color:#dfceff;margin:6px 0;overflow-wrap:anywhere}
+.bp-linked button{padding:5px 8px}
+
+.souv-hero-control{display:grid;min-width:0;gap:5px;color:var(--muted);font-size:12px}
+#souvHero18{display:flex;gap:9px;align-items:center;padding:5px 10px;min-width:0;min-height:38px;text-align:left}
+#souvHero18 span{flex:1;font-size:13px}
+#souvHero18 .icon,#souvGallery .icon{width:42px;height:25px;object-fit:cover;border-radius:4px}
+#souvGallery{margin:auto;background:#191825;color:#f3f1fa;border:1px solid #534b70;width:min(1060px,94vw);max-height:86dvh;border-radius:16px;padding:18px;overflow:auto;box-sizing:border-box}
+#souvGallery::backdrop{background:#080713c9}
+#souvGallery .bp-grid{grid-template-columns:repeat(auto-fit,minmax(min(185px,100%),1fr))}
+#souvGallery button[hidden]{display:none}
+#souvFindHero{width:100%;margin:10px 0 15px;padding:12px}
+@media(max-width:520px){#souvGallery{padding:10px}#souvGallery .bp-grid{grid-template-columns:repeat(2,minmax(0,1fr))}#souvGallery .icon{width:32px;height:20px}}

@@ -274,7 +274,28 @@ try{
   assert.equal(await boots.locator('.bp-diff').count(),9);
   await boots.locator('select').last().selectOption('amp2');
   assert.equal(await boots.locator('.bp-diff b').last().innerText(),'2,765.63');
-  await page.locator('[data-build-id="a:force"]').click();
+  await page.locator('[data-pool="4"]').click();
+  await page.locator('[data-build-id="u:arcane_bolt/cooldown"]').click();
+  const staff=page.locator('[data-mod="u:arcane_bolt/cooldown"]');
+  assert.equal(await staff.locator('.bp-field b').innerText(),'1.032s');
+  assert.equal(await staff.locator('[data-config=slot] option').count(),1);
+  await boots.locator('select').first().selectOption('');
+  await staff.locator('[data-config=tier]').selectOption('3');
+  await staff.locator('[data-config=slot]').selectOption('a:force@0');
+  assert.equal(await staff.locator('.bp-field b').innerText(),'0.9s');
+  assert.equal(await boots.locator('.bp-linked').count(),1);
+  await page.locator('[data-pool="3"]').click();
+  const bombId='u:item_dark_carnival_affix_techies_sticky_bomb_damage';
+  await page.locator('[data-build-id="'+bombId+'"]').click();
+  const bomb=page.locator('[data-mod="'+bombId+'"]');
+  await bomb.locator('[data-config=level]').selectOption('4');
+  assert.equal(await bomb.locator('.bp-field b').innerText(),'420');
+  await boots.locator('[data-unlink]').click();
+  assert.equal(await staff.locator('.bp-field b').innerText(),'0.96s');
+  await bomb.locator('[data-config=slot]').selectOption('a:force@0');
+  assert.equal(await bomb.locator('.bp-field b').innerText(),'445');
+  await page.locator('[data-remove="a:force"]').click();
+  assert.equal(await bomb.locator('.bp-field b').innerText(),'420');
   await bp.selectOption('Arc Warden');
   for(const [id,count] of [['caduceus',5],['hurricane_pike',4],['aghanims_shard',0]]){
    const button=page.locator('[data-build-id="i:'+id+'"]');
@@ -588,6 +609,16 @@ try{
  
  await page.locator('#navLibrary summary').click();await page.locator('[data-v16-page=souvenirs]').click();
  assert.equal(await page.locator('#souvCards .souv-card').count(),184);
+ await page.locator('#souvSearch').fill('staff');
+ await page.locator('#souvHero18').click();
+ assert.equal(await page.locator('#souvGallery [data-gallery-hero]').count(),32);
+ await page.locator('#souvFindHero').fill('tech');
+ assert.equal(await page.locator('#souvGallery [data-gallery-hero]:visible').count(),1);
+ await page.locator('[data-gallery-hero="Techies"]').click();
+ assert.equal(await page.locator('#souvSearch').inputValue(),'staff');
+ assert.ok((await page.locator('#souvCards').innerText()).includes('Staff of the Scion'));
+ await page.locator('#souvHero18').click();
+ await page.locator('[data-gallery-hero=""]').click();
  await page.locator('#souvSearch').fill("Adept's Talon");
  assert.equal(await page.locator('#souvCards .souv-card').count(),1);
  await page.locator('.souv-aug summary').click();
@@ -601,6 +632,9 @@ try{
  await page.locator('#midwayLanguage').selectOption('en');
  assert.ok((await page.locator('.souv-pools summary').textContent()).includes('Compatible heroes'));
  await page.locator('[data-v17-souv-mode=collection]').click();
+ await page.locator('#souvHero18').click();
+ await page.keyboard.press('Escape');
+ assert.ok(!await page.locator('#souvGallery').isVisible());
  const originalCollection=await page.evaluate(()=>JSON.parse(localStorage.getItem('midway-run-planner-v1')).souvenirDone);
  await page.locator('[data-v17-own]').click();
  assert.notDeepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem('midway-run-planner-v1')).souvenirDone),originalCollection);
