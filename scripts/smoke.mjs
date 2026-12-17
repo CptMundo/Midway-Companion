@@ -265,10 +265,27 @@ try{
   const bp=page.locator('#bpHero');
   assert.equal(await bp.locator('option').count(),32);
   await bp.selectOption('Axe');
-  assert.equal(await page.locator('[data-build-id]').count(),12);
+  assert.equal(await page.locator('[data-build-id^="i:"]').count(),12);
+  assert.equal(await page.locator('[data-build-id^="a:"]').count(),13);
+  assert.equal(await page.locator('.bp-section').count(),2);
+  const search=page.locator('#bpSearch');
+  await search.fill('life steal');
+  for(const id of ['i:satanic','a:paladin','i:ristuls_devotion'])assert.equal(await page.locator('[data-build-id="'+id+'"]').count(),1);
+  assert.equal(await page.locator('article:has([data-build-id="i:satanic"]) .bp-effect').count(),2);
+  await search.fill('range');
+  assert.equal(await page.locator('[data-build-id="i:berserkers_sabatons"]').count(),0);
+  assert.equal(await page.locator('[data-build-id="a:penta"]').count(),1);
+  assert.equal(await page.locator('[data-build-id="i:harpoon"]').count(),1);
+  await search.fill('');
+  assert.ok(await page.locator('.bp-guide progress').isVisible());
+  await page.locator('#bpNew').click();
+  for(const id of await page.locator('[data-build-id^="i:"]').evaluateAll(els=>els.map(e=>e.dataset.buildId)))await page.locator('[data-build-id="'+id+'"]').click();
+  assert.equal(await page.locator('.bp-guide.over').count(),1);
+  page.once('dialog',d=>d.accept());
+  await page.locator('#bpDelete').click();
   await page.locator('#bpName').fill('Axe <test>');
   await page.locator('[data-build-id="i:assault"]').click();
-  await page.locator('[data-pool="1"]').click();
+
   await page.locator('[data-build-id="a:vambrace"]').click();
   assert.equal((await page.locator('.bp-total strong').innerText()).replace(/\D/g,''),'7125');
   await page.locator('[data-move="a:vambrace"]').click();
@@ -304,7 +321,7 @@ try{
    for(const h of allHeroes){
     await reopened.locator('#bpHero').selectOption(h);
     const counts=await reopened.locator('#bpTabs button').allTextContents();
-    assert.equal(counts.length,5);
+    assert.equal(counts.length,4);
     assert.ok(counts.every(text=>Number(text.split(' · ').pop())>0),h+' '+counts);
    }
   }finally{await restored.close()}

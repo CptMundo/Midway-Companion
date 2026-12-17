@@ -120,6 +120,12 @@ refreshMetadataMode(window.MidwayPrivateMetadataMode,window.MidwayPrivateMetadat
 function syncFetch(url,opts,session){if(!privateMode)return fetch(url,opts);const make=()=>Array.from(crypto.getRandomValues(new Uint8Array(32)),x=>x.toString(16).padStart(2,'0')).join('');const run=session?(session.privateRun||=make()):make();if(session)checkpoint(session);return fetch(url,{...opts,credentials:'same-origin',headers:{...opts.headers,'X-Midway-Run':run}})}
 const isMetadata=r=>r?.source==='midway-public-metadata';
 const hasScorecard=r=>r?.source==='midway-replay'||isMetadata(r);
+window.midwayBuildBudget=()=>{
+ const samples=profile().runs.filter(r=>hasScorecard(r)&&['win','loss'].includes(r.result))
+  .map(r=>r.stats?.goldEarned).filter(v=>Number.isSafeInteger(v)&&v>=0).sort((a,b)=>a-b);
+ const n=samples.length;
+ return {count:n,amount:n<5?35000:Math.round((samples[(n-1)>>1]+samples[n>>1])/2)};
+};
 const coreStats=['damage','healing','bossDamage','damageTaken','kills','deaths','goldEarned'];
 const knownNumber=v=>Number.isFinite(v)&&v>=0;
 const validLevel=v=>Number.isSafeInteger(v)&&v>=1&&v<=100;

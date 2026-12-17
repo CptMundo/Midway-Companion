@@ -170,6 +170,7 @@
   if(!en){en=key.replace(/^(\d+) selecionados?$/,'$1 selected').replace(/^(\d+ \/ \d+) heróis selecionados$/,'$1 heroes selected').replace(/^(\d+) novos$/,'$1 new').replace(/^(\d+) souvenirs registados$/,'$1 souvenirs recorded').replace(/^(\d+\/\d+) compras · (.+) total$/,'$1 purchases · $2 total').replace(/^(.+) g em falta$/,'$1 g remaining').replace(/^(.+) compras em falta$/,'$1 purchases remaining');}
   return v.replace(key,en);
  }
+ window.midwayBuildEnglish=translate;
  function updateText(n){
   if(!n.isConnected||!n.parentElement||n.parentElement.closest('script,style,textarea,code,pre,[data-no-i18n]'))return;
   if(n.parentElement.tagName==='OPTION'&&!n.parentElement.hasAttribute('value'))return;
