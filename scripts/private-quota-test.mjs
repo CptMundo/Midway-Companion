@@ -109,6 +109,13 @@ try{
  assert.deepEqual(archived().find(x=>x.account==='123').finalItems,['item_dc_paladin_sword']);
  assert.deepEqual(archived().find(x=>x.account==='200').finalItems,[]);
  assert.ok(engine.cloud.activity('9899').collections.find(x=>x.account==='123').antiques.includes('item_dc_paladin_sword'));
+ for(const [matchId,result] of [['9902','loss'],['9903','unknown']]){
+  const row={...baseRun,result,matchId,sequence:matchId,itemIds:[13077,12299]};
+  engine.cloud.observeSteam('123',[row]);
+  const page=engine.cloud.activity('9901'),v=page.collections.find(x=>x.account==='123');
+  assert.deepEqual(v.antiques,[]);assert.deepEqual(v.souvenirs,[]);
+  assert.ok(page.matches.find(x=>x.matchId===matchId).scores.find(x=>x.account==='123').used.includes('item_dark_carnival_relic_training_scope'));
+ }
  const info={account:'123',matchId:'9900',heroId:2,start:Date.parse(r.date)/1000,sequence:'9901',itemIds:[12322,13077,12422]};
  for(const changes of [{heroId:3},{sequence:'1'},{start:1},{account:'200'}])assert.equal(engine.cloud.repairInventory({...info,...changes}),false);
  assert.equal(engine.cloud.repairInventory(info),true);assert.equal(engine.cloud.repairInventory(info),false);
