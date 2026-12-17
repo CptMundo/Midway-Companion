@@ -79,6 +79,7 @@ export function adminPage(info,d,test=null,tab='overview',forceResult='',investi
    toggle('Full History Recovery',h.enabled,h.enabled?'history-recovery-pause':'history-recovery-start',!h.enabled&&empty?'No eligible matches':h.enabled&&!auto.enabled?'Waiting for Auto Sync':h.enabled&&!advanced?'Waiting for Advanced Recovery':'Older matches · every 5 min',!h.enabled&&empty)+'</div>';
  };
  const reasonText=code=>({
+  'event-parse-unsupported':'No usable event table or replay location. OpenDota rejects event parse jobs. Only existing data can be checked again.',
   'parse-rejected-unclassified-http-400':'OpenDota rejected the replay request (HTTP 400). No specific cause returned.',
   'parse-rejected-match-not-found':'OpenDota could not find the match for replay processing.',
   'parse-rejected-invalid-key-format':'OpenDota rejected the API key format.',
