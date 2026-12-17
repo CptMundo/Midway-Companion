@@ -39,12 +39,22 @@ function normalize(v){
  return v.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/['’]/g,'').replace(/[^a-z0-9%+]+/g,' ')
  .replace(/life\s*steal|roubo de vida/g,'lifesteal').replace(/alcance de ataque/g,'attack range').replace(/alcance de (magias|feiticos)/g,'cast range').replace(/alcance/g,'range').trim();
 }
+function statColor(x){
+ if(/strength|\bstr\b|health|\bhp\b|lifesteal/i.test(x))return 'health';
+ if(/agility|\bagi\b|evasion|move(?:ment)? speed/i.test(x))return 'agility';
+ if(/intelligence|\bint\b|mana/i.test(x))return 'mana';
+ if(/spell|cooldown|cast|area of effect|aoe|debuff/i.test(x))return 'magic';
+ if(/damage|attack|crit/i.test(x))return 'attack';
+ return 'other';
+}
 function effects(stats,lines){
- const html=stats?'<div class="bp-stats">'+stats.split('; ').map(x=>'<span>'+E(x)+'</span>').join(' ')+'</div>':'';
+ const html=stats?'<div class="bp-stats">'+stats.split('; ').map(x=>'<span class="bp-'+statColor(x)+'">'+E(x)+'</span>').join(' ')+'</div>':'';
  return html+lines.filter(x=>x.text).map(x=>'<div class="bp-effect '+x.kind+'"><b>'+ (x.kind==='active'?t('Active','Ativa'):t('Passive','Passiva'))+'</b> '+E(x.text)+'</div>').join('');
 }
-// Lower bounds from occupied affix lists in four local event replays. Never treat these as capacities.
-const observed={assault:3,sange_and_yasha:4,ultimate_scepter:4,berserkers_sabatons:5,satanic:3,greater_crit:3,mjollnir:2,shivas_guard:3,guardian_greaves:4,hydras_breath:5,bloodstone:6,octarine_core:4,devastator:3,moon_shard:1,butterfly:2,yasha_and_kaya:1};
+// Midway Wiki data/items.json (18 Dec). Cross-checked via recipe leaves, excluding scrolls.
+// The event's dc_boots_of_bearing maps to the shop icon slug. Shard is consumed.
+const shopCapacity={"ultimate_scepter":4,"aghanims_shard":0,"arcane_blink":2,"assault":3,"bfury":5,"black_king_bar":2,"bloodstone":6,"bloodthorn":7,"boots_of_bearing":7,"butterfly":3,"caduceus":5,"crellas_crozier":4,"greater_crit":3,"ethereal_blade":2,"skadi":3,"gungir":4,"guardian_greaves":5,"harpoon":5,"hurricane_pike":4,"hydras_breath":5,"kaya_and_sange":4,"manta":3,"mjollnir":3,"monkey_king_bar":3,"moon_shard":2,"octarine_core":4,"overwhelming_blink":2,"devastator":5,"refresher":2,"ristuls_devotion":6,"berserkers_sabatons":6,"sange_and_yasha":4,"satanic":3,"shivas_guard":3,"starforge":4,"swift_blink":2,"wind_waker":4,"yasha_and_kaya":4};
+const rarityMarker=['⚪','🟢','🔵','🟡'];
 const socketTypes=[
  {key:'stats',label:()=>t('Stats & passives','Stats e passivas'),values:[25,50,75,100]},
  {key:'active',label:()=>t('Active ability','Habilidade ativa'),values:[30,55,80,105]},
@@ -52,19 +62,19 @@ const socketTypes=[
 ];
 function socketState(r){
  const saved=plan().sockets?.[r.id],manual=saved?.count,custom=Number.isInteger(manual)&&manual>=0&&manual<=32;
- const count=r.slots??(custom?manual:r.minimum);
- const choices=socketTypes.filter(x=>x.key==='stats'||r.active).flatMap(x=>x.values.flatMap((v,i)=>v?[{id:x.key+i,label:x.label()+' · '+rank()[i]+' +'+v+(x.key==='charge'?'':'%')}]:[]));
+ const count=custom?manual:r.slots;
+ const choices=socketTypes.filter(x=>x.key==='stats'||r.active).flatMap(x=>x.values.flatMap((v,i)=>v?[{id:x.key+i,tier:i,label:rarityMarker[i]+' '+x.label()+' · '+rank()[i]+' +'+v+(x.key==='charge'?'':'%')}]:[]));
  const slots=Array.from({length:count},(_,i)=>choices.find(x=>x.id===saved?.slots?.[i])?.id||'');
- const label=r.slots!=null?String(count):custom?count+' '+t('manual','manual'):count?'≥ '+count+' '+t('observed','observados'):t('Unknown','Desconhecido');
+ const label=custom?count+' '+t('manual','manual'):String(count);
  return {count,choices,slots,label,custom};
 }
 function sockets(r,open){
- if(r.group>1)return '';
+ if(r.group>1||r.slots===0)return '';
  const {count,choices,slots,label,custom}=socketState(r);
  const id=E(r.id);
  return '<details class="bp-sockets" data-sockets="'+id+'" '+(open?'open':'')+'><summary>'+t('Item augments','Augments do item')+' · '+(count?slots.filter(Boolean).length+' / ':'')+label+'</summary>'+
- (r.slots==null?'<label>'+t('Sockets shown in game','Sockets no jogo')+'<input data-cap="'+id+'" type="number" min="0" max="32" placeholder="?" value="'+(custom?count:'')+'"></label><small>'+t('Replay counts are minimums. Enter the actual total to plan all slots.','Os replays indicam mínimos. Introduz o total real para planear todos os sockets.')+'</small>':'')+
- slots.map((value,i)=>'<label><span>'+(i+1)+'</span><select data-slot="'+i+'" aria-label="'+E(r.name)+' · Socket '+(i+1)+'"><option value="">'+t('Empty','Livre')+'</option>'+choices.map(c=>'<option value="'+c.id+'" '+(c.id===value?'selected':'')+'>'+E(c.label)+'</option>').join('')+'</select></label>').join('')+'</details>';
+ (r.group===0?'<details class="bp-adjust"><summary>'+t('Adjust sockets','Ajustar sockets')+' · '+t('Default','Base')+' '+r.slots+'</summary><label>'+t('Sockets shown in game','Sockets no jogo')+'<input data-cap="'+id+'" type="number" min="0" max="32" placeholder="'+r.slots+'" value="'+(custom?count:'')+'"></label><small>'+t('Clear to restore the catalog value.','Apaga o número para repor o valor do catálogo.')+'</small></details>':'')+
+ slots.map((value,i)=>'<label><span>'+(i+1)+'</span><select data-rank="'+(value?value.slice(-1):'empty')+'" data-slot="'+i+'" aria-label="'+E(r.name)+' · Socket '+(i+1)+'"><option value="">'+t('Empty','Livre')+'</option>'+choices.map(c=>'<option data-rank="'+c.tier+'" value="'+c.id+'" '+(c.id===value?'selected':'')+'>'+E(c.label)+'</option>').join('')+'</select></label>').join('')+'</details>';
 }
 function statName(s){
  const labels={AbilityCooldown:t('Cooldown reduction','Redução de cooldown'),AbilityManaCost:t('Mana cost reduction','Redução do custo de mana'),AbilityChargeRestoreTime:t('Charge recovery time reduction','Redução do tempo de recarga'),additional_levels:t('Extra ability levels','Níveis extra'),max_travel_distance:t('Extra travel distance','Distância adicional'),bonus_potency:t('Bonus item potency','Potência extra do item'),max_hp_regen:t('Maximum HP regeneration','Regeneração máxima de vida'),max_speed:t('Maximum speed','Velocidade máxima'),bounce_count:t('Extra bounces','Saltos extra'),AbilityCastRange:t('Cast range','Alcance da habilidade')};
@@ -102,14 +112,14 @@ function comparison(a){
  g.values.map(v=>'<div class="bp-measure">'+E(explain(v))+'</div><div class="souv-ranks">'+v.tiers.map((value,i)=>'<div class="souv-rank rank-'+i+'"><small>'+E(rank()[i])+'</small><b>'+E(value)+'</b></div>').join('')+'</div>').join('')).join('')+'</div>';
 }
 function catalog(h){
- const seen=window.midwaySocketMinimums?.()||{};
+
  const list=[],souvenirs=new Map(V18_DATA.filter(s=>v18Pool(s.name,h)).map(s=>[s.name,s]));
  function add(group,id,name,art,cost=0,info='',more='',parent=''){
   const terms=normalize([name,info,more.replace(/<[^>]*>/g,' ')].join(' '));
-  const slug=id.slice(2),slots=group===1?items.find(x=>x.id===slug)?.slots:null;
+  const slug=id.slice(2),slots=group===0?shopCapacity[slug]:group===1?items.find(x=>x.id===slug)?.slots:null;
   const active=group===0?!!shopDetails[slug][1]:group===1&&ANTIQUE_EFFECTS[slug].some(x=>x.kind==='active');
-  const minimum=Math.max(observed[slug]||0,seen['item_'+slug]||0);
-  list.push({group,id,name,art,cost,info,more,parent,terms,slots,active,minimum})
+
+  list.push({group,id,name,art,cost,info,more,parent,terms,slots,active})
  }
  for(const index of shop.heroes[h]){
   const [name,cost,slug]=shop.items[index], [stats,active,passive]=shopDetails[slug];
@@ -159,7 +169,7 @@ function builds(el,picker=null){
  const b=current(),entries=catalog(heroPick),lookup=new Map(entries.map(x=>[x.id,x]));
  const groups=[t('Shop','Loja'),'Antiques','Souvenirs',t('Skill augments','Augments de skills'),t('Souvenir augments','Augments de Souvenirs')];
  const options=b.plans.map((p,i)=>'<option value="'+i+'" '+(i===b.index?'selected':'')+'>'+E(p.name||'Build '+(i+1))+'</option>').join('');
- body.innerHTML='<div class="bp-layout"><aside><div class="bp-order">'+t('My builds','As minhas builds')+'</div><div class="bp-row"><select id="bpPlans" aria-label="Build">'+options+'</select><button id="bpNew">+ '+t('New','Nova')+'</button></div><label class="bp-rename">'+t('Build name','Nome da build')+'<input id="bpName" maxlength="48" aria-label="'+t('Build name','Nome da build')+'" value="'+E(plan().name)+'"></label><div class="bp-row"><button id="bpCopy">'+t('Duplicate','Duplicar')+'</button><button id="bpDelete">'+t('Delete','Apagar')+'</button></div><div id="bpList"></div></aside><div class="bp-catalog"><div id="bpTabs"></div><input type="search" aria-label="'+t('Search by name or effect','Pesquisar por nome ou efeito')+'" id="bpSearch" placeholder="'+t('Search by name or effect · range, lifesteal, armor…','Pesquisar por nome ou efeito · alcance, lifesteal, armor…')+'" value="'+E(search)+'"><div class="bp-grid" id="bpCards"></div><p class="notice">'+t('Base prices before discounts. Regular shop pool','Preços base antes de descontos. Itens normais da loja')+' · <a href="https://dotaantiques.com/items" target="_blank" rel="noopener noreferrer">Dota Antiques</a> · 16/12/2026</p></div></div>';
+ body.innerHTML='<div class="bp-layout"><aside><div class="bp-order">'+t('My builds','As minhas builds')+'</div><div class="bp-row"><select id="bpPlans" aria-label="Build">'+options+'</select><button id="bpNew">+ '+t('New','Nova')+'</button></div><label class="bp-rename">'+t('Build name','Nome da build')+'<input id="bpName" maxlength="48" aria-label="'+t('Build name','Nome da build')+'" value="'+E(plan().name)+'"></label><div class="bp-row"><button id="bpCopy">'+t('Duplicate','Duplicar')+'</button><button id="bpDelete">'+t('Delete','Apagar')+'</button></div><div id="bpList"></div></aside><div class="bp-catalog"><div id="bpTabs"></div><input type="search" aria-label="'+t('Search by name or effect','Pesquisar por nome ou efeito')+'" id="bpSearch" placeholder="'+t('Search by name or effect · range, lifesteal, armor…','Pesquisar por nome ou efeito · alcance, lifesteal, armor…')+'" value="'+E(search)+'"><div class="bp-grid" id="bpCards"></div><p class="notice">'+t('Base prices before discounts. Regular shop pool','Preços base antes de descontos. Itens normais da loja')+' · <a href="https://dotaantiques.com/items" target="_blank" rel="noopener noreferrer">Dota Antiques</a> · 16/12/2026 · <a href="https://midwaywiki.com/items" target="_blank" rel="noopener noreferrer">Sockets · Midway Wiki</a></p></div></div>';
  const budget=window.midwayBuildBudget?.()||{count:0,amount:35000};
  function paint(){
   get('Warning').textContent=warning;
@@ -181,7 +191,7 @@ function builds(el,picker=null){
    if(!section.length)return '';
    return (page===0?'<h3 class="bp-section">'+(i?'Antiques':t('Regular shop','Loja normal'))+' <span>'+section.length+'</span></h3>':'')+section.map(r=>{
    const on=picks.includes(r.id);
-   return '<article><button data-build-id="'+E(r.id)+'" aria-pressed="'+on+'">'+r.art+'<span><b>'+E(r.name)+'</b><small>'+(r.cost?gold(r.cost):'')+(r.cost&&r.info?' · ':'')+E(r.info)+'</small>'+(r.group<=1?'<small class="bp-cap">Sockets · '+socketState(r).label+'</small>':'')+'</span><strong>'+(on?'✓':'+')+'</strong></button>'+r.more+'</article>';
+   return '<article><button data-build-id="'+E(r.id)+'" aria-pressed="'+on+'">'+r.art+'<span><b>'+E(r.name)+'</b><small>'+(r.cost?gold(r.cost):'')+(r.cost&&r.info?' · ':'')+E(r.info)+'</small>'+(r.group<=1?'<small class="bp-cap">Sockets · '+socketState(r).label+'</small>':'')+'</span><strong class="bp-add">'+(on?t('✓ Added','✓ Na build'):t('+ Add','+ Adicionar'))+'</strong></button>'+r.more+'</article>';
    }).join('');
   }).join('')||'<p>'+t('No matches','Sem resultados')+'</p>';
   for(const img of body.querySelectorAll('img')){img.addEventListener('error',()=>img.remove(),{once:true});if(img.complete&&!img.naturalWidth)img.remove()}
@@ -199,8 +209,8 @@ function builds(el,picker=null){
   if(target.hasAttribute('data-cap')){
    if(!target.validity.valid){target.reportValidity();return}
    cap=target.value===''?null:target.valueAsNumber;
-   if(slots.slice(cap??r.minimum).some(Boolean)&&!confirm(t('Remove augments above this limit?','Remover os augments acima deste limite?'))){target.value=custom?count:'';return}
-   slots.length=Math.min(slots.length,cap??r.minimum);
+   if(slots.slice(cap??r.slots).some(Boolean)&&!confirm(t('Remove augments above this limit?','Remover os augments acima deste limite?'))){target.value=custom?count:'';return}
+   slots.length=Math.min(slots.length,cap??r.slots);
   }else if(target.hasAttribute('data-slot')){
    const i=Number(target.dataset.slot);
    if(i>=slots.length||target.value&&!choices.some(c=>c.id===target.value))return;
@@ -208,6 +218,7 @@ function builds(el,picker=null){
   }else return;
   (plan().sockets??={})[r.id]={count:cap,slots};
   saveBuild();paint();
+  if(target.hasAttribute('data-cap'))get('List').querySelector('[data-sockets="'+r.id+'"] .bp-adjust').open=true;
   get('List').querySelector('[data-sockets="'+r.id+'"] '+(target.hasAttribute('data-cap')?'input':'[data-slot="'+target.dataset.slot+'"]'))?.focus({preventScroll:true});
  };
  get('Search').oninput=e=>{search=e.target.value;paint()};
