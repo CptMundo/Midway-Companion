@@ -76,7 +76,13 @@ try{
  await page.waitForFunction(()=>document.querySelector('#ptMetadataCoverage')?.textContent.includes('1/4')&&document.querySelector('#ptMetadataCoverage')?.textContent.includes('Minute budget'));assert.equal(calls.length,3);assert.equal(calls[2].metadataMatches.length,3);
  await page.clock.fastForward(15000);assert.equal(calls.length,3);await page.clock.fastForward(17000);await page.waitForFunction(()=>document.querySelector('.beta-sync')?.textContent.includes('Safe pace after a temporary batch error'));assert.equal(calls.length,4);assert.equal(runHeaders[1],runHeaders[2]);assert.equal(runHeaders[2],runHeaders[3]);assert.equal(calls[3].metadataMatches.length,2);assert.ok(calls[3].metadataMatches.includes(calls[2].metadataMatches[2]));assert.ok(!calls[3].metadataMatches.includes(calls[2].metadataMatches[0]));assert.ok(!calls[3].metadataMatches.includes(calls[2].metadataMatches[1]));await page.clock.fastForward(66000);await page.waitForFunction(()=>document.querySelector('.pt-metadata-status')?.textContent.includes('Unavailable / validation: 3'));assert.equal(calls.length,5);assert.equal(calls[4].metadataMatch,calls[3].metadataMatches[1]);assert.equal(runHeaders[4],runHeaders[3]);assert.ok((await page.locator('#ptMetadataCoverage').textContent()).includes('1/4'));
  await page.evaluate(()=>{const k='midway-steam-tracker-v1',s=JSON.parse(localStorage.getItem(k)),p=s.profiles['123'];p.runs.forEach(r=>r.teammates=[{id:'456',hero:'Lina'},{id:'789',hero:'Axe'}]);p.teammateProfiles={'456':{name:'Fixture friend',at:Date.now()},'789':{name:'Third player',at:Date.now()}};localStorage.setItem(k,JSON.stringify(s))});
- await page.locator('#navParty').click();await page.waitForFunction(()=>document.querySelector('.party-ranking-coverage')?.textContent.includes('5/5'));await page.locator('.party-award').first().waitFor();
+ assert.doesNotMatch(await page.locator('.pt-metadata-status').textContent(),/damage|healing|kills|deaths|gold earned/i);
+ await page.locator('#navParty').click();
+ await page.locator('.party-collection-card').first().waitFor();
+ assert.equal(await page.locator('.party-leaderboard,.party-award,#ptPerformanceOverview').count(),0);
+ // Retain regression coverage of the paused ranking code.
+ await page.evaluate(()=>{MidwayStats.showCombat=true;window.midwayPartyDraw()});
+ await page.waitForFunction(()=>document.querySelector('.party-ranking-coverage')?.textContent.includes('5/5'));await page.locator('.party-award').first().waitFor();
  assert.equal(await page.locator('#navParty').textContent(),'Friends Scoreboard');
  await page.locator('.party-collection-card').first().waitFor();assert.equal(await page.locator('.party-collection-card').count(),2);assert.ok((await page.locator('.party-collection-card').first().locator('.party-collection-value').first().textContent()).startsWith('2 / '));assert.equal(await page.locator('.party-collection-card').first().locator('.party-collection-value').last().textContent(),'—');await page.locator('.party-collection-card').first().locator('details summary').first().click();assert.equal(await page.locator('.party-collection-card').first().locator('details[open] .party-collection-item').count(),2);assert.equal(await page.locator('.party-collection-card').first().locator('.party-collection-player.rank-1 .party-medal').textContent(),'1');assert.equal(await page.locator('.party-collection-card').first().locator('.party-collection-row .peer-avatar').first().evaluate(el=>getComputedStyle(el).width),'30px');
  assert.ok(await page.getByRole('heading',{name:'Friends Scoreboard',exact:true}).isVisible());
@@ -117,7 +123,7 @@ try{
  assert.ok(await page.locator('.party-collections').evaluate(el=>el.scrollWidth<=el.clientWidth+1),
    'Mobile collection rankings should fit without horizontal scrolling');
  await page.setViewportSize({width:1440,height:900});
- assert.equal(await page.locator('.party-award').count(),7);assert.equal(await page.locator('.party-member-chip').count(),3);assert.equal(await page.locator('.party-member-chip').first().locator('b').textContent(),'Fixture owner');assert.equal(await page.locator('.party-member-chip').first().locator('img').getAttribute('src'),avatar);assert.equal(identityCalls,1);assert.equal(await page.locator('.party-award').first().locator('.party-podium-place').count(),3);assert.ok((await page.locator('.party-award').first().locator('.rank-1').textContent()).includes('Fixture friend'));assert.ok((await page.locator('.party-ranking-coverage').textContent()).includes('5/5'));assert.equal(calls.length,5);
+ assert.equal(await page.locator('.party-award').count(),2,'Only damage and deaths are measured in the shared scores');assert.equal(await page.locator('.party-member-chip').count(),3);assert.equal(await page.locator('.party-member-chip').first().locator('b').textContent(),'Fixture owner');assert.equal(await page.locator('.party-member-chip').first().locator('img').getAttribute('src'),avatar);assert.equal(identityCalls,1);assert.equal(await page.locator('.party-award').first().locator('.party-podium-place').count(),3);assert.ok((await page.locator('.party-award').first().locator('.rank-1').textContent()).includes('Fixture friend'));assert.ok((await page.locator('.party-ranking-coverage').textContent()).includes('5/5'));assert.equal(calls.length,5);
  assert.equal(await page.locator('.party-podium-place small').count(),0);
  assert.equal(await page.locator('.party-member-chip small').count(),0);
  assert.equal(await page.locator('.party-ranking-info').count(),0);
@@ -125,7 +131,7 @@ try{
  // All history, not just the newest 200: the older 205 scorecards must be queried too.
  await page.evaluate(()=>{const k='midway-steam-tracker-v1',s=JSON.parse(localStorage.getItem(k)),p=s.profiles['123'],sample=p.runs[0];for(let i=0;i<205;i++)p.runs.push({...sample,matchId:String(1000+i),date:'2026-12-04T12:00:00Z'});localStorage.setItem(k,JSON.stringify(s));window.midwayPartyDraw()});
  await page.waitForFunction(()=>document.querySelector('.party-ranking-coverage')?.textContent.includes('210/210'));
- assert.equal(await page.locator('.party-award').count(),7);
+ assert.equal(await page.locator('.party-award').count(),2,'Only damage and deaths are measured in the shared scores');
  assert.equal(calls.length,5);
  await page.locator('#navPlanner').click();assert.ok(await page.locator('#manageHeroes').isVisible());assert.deepEqual(errors,[]);
  if(await page.locator('#heroDialog').evaluate(e=>e.open))await page.locator('#poolCancel').click();
