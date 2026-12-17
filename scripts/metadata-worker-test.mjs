@@ -159,3 +159,30 @@ console.log('Worker fetch compatibility and no-redirect regression passed.');
  assert.equal(hidden.peerRecovered,true);assert.equal(hidden.run,undefined);assert.equal(group.runs[String(self)],undefined);
  assert.equal(group.runs['12'].stats.damage,2222);
 }
+
+{
+ const {readStratz,supplementMatch}=await import('../backend/stratz.mjs');
+ const {publicMatch:m,account:self,metadata}=await import('./replay-test.mjs');
+ const {execFileSync}=await import('node:child_process');
+ const mid=String(m.match_id),allowed=new Set([String(self)]);
+ const row={id:m.match_id,gameMode:'EVENT',startDateTime:m.start_time,durationSeconds:m.duration,clusterId:193,replaySalt:456,
+ players:m.players.map(p=>({playerSlot:p.player_slot,heroId:p.hero_id,steamAccountId:p.account_id,deaths:p.deaths}))};
+ const probe=changes=>readStratz(mid,'fixture',async()=>Response.json({data:{match:{...row,...changes}}}));
+ for(const changes of [{gameMode:'TURBO'},{id:42},{players:row.players.slice(1)}])assert.equal((await probe(changes)).reason,'stratz-invalid');
+ for(const replaySalt of [0,-1,4294967296,'456',null])assert.equal((await probe({replaySalt})).hasLocator,false);
+ for(const status of [401,403,429])assert.equal((await readStratz(mid,'fixture',async()=>new Response('secret',{status}))).reason,status===429?'stratz-limit':'stratz-auth');
+ assert.equal((await readStratz(mid,'fixture',async()=>Response.json({errors:[{message:'secret'}]}))).reason,'stratz-query-error');
+ const verified=await probe({});
+ assert.equal(supplementMatch({...m,duration:1},verified,allowed).reason,'stratz-conflict');
+ assert.equal(supplementMatch({...m,players:m.players.map(p=>({...p,account_id:42}))},verified,allowed).reason,'stratz-conflict');
+ const anon={...m,players:m.players.map(p=>({...p,account_id:null}))};
+ assert.deepEqual(supplementMatch(anon,verified,allowed).match.players.map(p=>p.account_id),[Number(self),null,null,null]);
+ let calls=0;
+ const result=await getMetadata({account:String(self),matchId:mid,base,cache:null,alternateLookup:(v,a)=>supplementMatch(v,verified,a),fetchImpl:async(url,opts)=>{
+  calls++;if(url.includes('opendota.com'))return Response.json(anon);
+  assert.equal(url,'https://replay193.valve.net/570/'+mid+'_456.meta.bz2');assert.equal(opts.headers,undefined);
+  return new Response(execFileSync('bzip2',['-c'],{input:Buffer.from(metadata)}));
+ }});
+ assert.equal(calls,2);assert.equal(result.run.metadataOrigin,'stratz-valve');
+ assert.equal(result.run.difficulty,2);assert.equal(result.run.stats.bossDamage,100);assert.equal(result.run.stats.healing,567);
+}
