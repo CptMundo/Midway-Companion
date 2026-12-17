@@ -149,3 +149,22 @@ console.log('Worker fetch compatibility and no-redirect regression passed.');
  assert.deepEqual(observed,[{matchId:id,start:1796674494,duration:2488,sequence:null}]);
  await assert.rejects(query({...publicMatch,match_id:12346}));assert.equal(observed.length,1);
 }
+
+{
+ const {publicMatch:m,account:self,custom}=await import('./replay-test.mjs');
+ const mid=String(m.match_id),encoded=Buffer.from(custom).toString('base64');
+ const data={match_id:mid,metadata:{event_game_custom_table:encoded}};
+ let calls=0,group;
+ const read=(d,changes={})=>getMetadata({account:String(self),matchId:mid,base,cache:null,sharedCache:true,lookupOnly:true,authorizedAccounts:['12'],observeGroup:g=>group=g,fetchImpl:async(url,opts)=>{
+   calls++;assert.ok(url.includes('api.opendota.com'));assert.notEqual(opts.method,'POST');
+   return Response.json({...m,metadata:{data:d},...changes});
+ }});
+ const ok=await read(data);assert.equal(ok.status,'decoded');assert.equal(ok.run.metadataOrigin,'opendota-event-table');
+ assert.equal(ok.run.stats.goldEarned,1000);assert.equal(ok.run.stats.damage,1234);assert.equal(group.runs['12'].stats.damage,2222);assert.equal(calls,1);
+ assert.equal((await read({...data,match_id:'99'})).status,'locator-not-ready');
+ assert.equal((await read(data,{duration:1201})).status,'locator-not-ready');
+ assert.equal((await read({...data,metadata:{event_game_custom_table:'VkJLVxxx'}})).status,'locator-not-ready');
+ const hidden=await read(data,{players:m.players.map((p,i)=>i?p:{...p,account_id:null})});
+ assert.equal(hidden.peerRecovered,true);assert.equal(hidden.run,undefined);assert.equal(group.runs[String(self)],undefined);
+ assert.equal(group.runs['12'].stats.damage,2222);
+}
