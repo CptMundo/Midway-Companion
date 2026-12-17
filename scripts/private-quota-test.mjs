@@ -204,6 +204,7 @@ try{
   engine.publishScheduledGroup({matchId:'1005',runs:{'123':goldMissing}});
   sql.exec("INSERT INTO auto_metadata_jobs VALUES('1005',1,0,'done')");
   const missingGoldReport=engine.historyRecoveryReport();
+  assert.equal(missingGoldReport.estimatedCalls,1);
   assert.equal(missingGoldReport.missingStats,1);assert.equal(missingGoldReport.fieldCounts.goldEarned,1);assert.equal(missingGoldReport.fieldCounts.healing,0);
   const rawNoMatch=await engine.investigateMatch('999999');assert.equal(rawNoMatch.status,'not-eligible');
   sql.exec("UPDATE auto_metadata_jobs SET next_at=? WHERE match_id='1005'",now+3600000);
@@ -365,7 +366,7 @@ console.log('Durable automatic history cursor resumes after a failed page.');
 
 
 
- // A recent rejected parse must permit bounded GET-only recovery without advancing the full retry or its attempts.
+ // An event without a locator must permit bounded GET-only recovery without advancing the full retry or its attempts.
  {
  const {metadata,publicMatch,account}=await import('./replay-test.mjs');
  const {execFileSync}=await import('node:child_process');
@@ -382,19 +383,19 @@ console.log('Durable automatic history cursor resumes after a failed page.');
  engine.cloud.observeSteam(owner,[normalizeHistory(match,owner)]);
  globalThis.fetch=async(url,opts)=>{const u=new URL(url);if(u.hostname==='api.opendota.com'){if(opts.method==='POST'){posts++;return new Response(JSON.stringify({error:'match ID not found'}),{status:400})}gets++;return new Response(JSON.stringify(available?{...match,cluster:193,replay_salt:456}:match));}if(u.hostname==='replay193.valve.net'){downloads++;return new Response(packed);}throw Error('unexpected upstream');};
  const events=[];
- const first=await engine.recoverScheduledMetadata(now,false,false,v=>events.push(v));assert.equal(first.paidRequests,2);assert.equal(posts,1);assert.equal(gets,1);
- assert.equal(events.at(-2).current,id);assert.equal(events.at(-1).step.reason,'parse-rejected-match-not-found');
- assert.equal(events.at(-1).step.paid,2);assert.equal(events.at(-1).processed,1);
+ const first=await engine.recoverScheduledMetadata(now,false,false,v=>events.push(v));assert.equal(first.paidRequests,1);assert.equal(posts,0);assert.equal(gets,1);
+ assert.equal(events.at(-2).current,id);assert.equal(events.at(-1).step.reason,'event-parse-unsupported');
+ assert.equal(events.at(-1).step.paid,1);assert.equal(events.at(-1).processed,1);
  const job=()=>sql.exec('SELECT attempts,next_at,status FROM auto_metadata_jobs WHERE match_id=?',id).one();
  const initial=job();assert.equal(initial.attempts,1);assert.ok(initial.next_at>=now+6*3600000);
  assert.equal((await engine.investigateMatch(id)).status,'waiting-for-retry');assert.equal(gets,1);
  now+=15*60000;assert.equal(engine.metadataTargets(now,true)[0].match_id,id);
- const check=await engine.investigateMatch(id);assert.equal(check.status,'locator-not-ready');assert.equal(check.paidRequests,1);assert.equal(posts,1);assert.equal(gets,2);assert.deepEqual(job(),initial);
+ const check=await engine.investigateMatch(id);assert.equal(check.status,'locator-not-ready');assert.equal(check.paidRequests,1);assert.equal(posts,0);assert.equal(gets,2);assert.deepEqual(job(),initial);
  assert.equal((await engine.investigateMatch(id)).status,'waiting-for-retry');assert.equal(gets,2);
  now+=15*60000;available=true;
- const recovered=await engine.historyRecoveryTick(now,now);assert.equal(recovered.recovered,1);assert.equal(recovered.paidRequests,1);assert.equal(posts,1);assert.equal(gets,3);assert.equal(downloads,1);assert.equal(job().attempts,1);assert.equal(job().status,'done');
+ const recovered=await engine.historyRecoveryTick(now,now);assert.equal(recovered.recovered,1);assert.equal(recovered.paidRequests,1);assert.equal(posts,0);assert.equal(gets,3);assert.equal(downloads,1);assert.equal(job().attempts,1);assert.equal(job().status,'done');
  assert.equal(engine.cloud.delta(owner,0).runs[0].stats.goldEarned,1000);
- assert.equal(engine.metadataAdmin().callsToday,4);assert.equal(engine.metadataTargets().length,0);
+ assert.equal(engine.metadataAdmin().callsToday,3);assert.equal(engine.metadataTargets().length,0);
  }finally{Date.now=originalNow;globalThis.fetch=originalFetch;db.close()}
  }
  console.log('Read-only early lookup respects parse backoff and restores real fixture scorecard.');
