@@ -58,12 +58,13 @@ const rarityMarker=['⚪','🟢','🔵','🟡'];
 const socketTypes=[
  {key:'stats',label:()=>t('Stats & passives','Stats e passivas'),values:[25,50,75,100]},
  {key:'active',label:()=>t('Active ability','Habilidade ativa'),values:[30,55,80,105]},
+ {key:'amp',label:()=>t('Augment Amplifier','Amplificador de augments'),values:[0,15,25,35]},
  {key:'charge',label:()=>t('Extra charge','Carga extra'),values:[0,0,0,1]}
 ];
 function socketState(r){
  const saved=plan().sockets?.[r.id],manual=saved?.count,custom=Number.isInteger(manual)&&manual>=0&&manual<=32;
  const count=custom?manual:r.slots;
- const choices=socketTypes.filter(x=>x.key==='stats'||r.active).flatMap(x=>x.values.flatMap((v,i)=>v?[{id:x.key+i,tier:i,label:rarityMarker[i]+' '+x.label()+' · '+rank()[i]+' +'+v+(x.key==='charge'?'':'%')}]:[]));
+ const choices=socketTypes.filter(x=>x.key==='stats'||x.key==='amp'||r.active).flatMap(x=>x.values.flatMap((v,i)=>v?[{id:x.key+i,tier:i,type:x.key,amount:v,label:rarityMarker[i]+' '+x.label()+' · '+rank()[i]+' +'+v+(x.key==='charge'?'':'%')}]:[]));
  const slots=Array.from({length:count},(_,i)=>choices.find(x=>x.id===saved?.slots?.[i])?.id||'');
  const label=custom?count+' '+t('manual','manual'):String(count);
  return {count,choices,slots,label,custom};
@@ -72,9 +73,18 @@ function sockets(r,open){
  if(r.group>1||r.slots===0)return '';
  const {count,choices,slots,label,custom}=socketState(r);
  const id=E(r.id);
+ const assigned=slots.map(v=>choices.find(c=>c.id===v));
+ const amplifiers=assigned.filter(c=>c?.type==='amp');
+ const preview=amplifiers.length===1?assigned.map((c,i)=>{
+  if(!c||!['stats','active'].includes(c.type))return '';
+  const boosted=Number((c.amount*(100+amplifiers[0].amount)/100).toFixed(2));
+  return '<div>Socket '+(i+1)+' · +'+c.amount+'% → <b>+'+boosted+'%</b></div>';
+ }).join(''):'';
+ const hint=amplifiers.length?'<div class="bp-amplified"><b>'+E(t('Augment Amplifier','Amplificador de augments'))+'</b><small>'+t('Boosts other augments in this item.','Melhora os outros augments deste item.')+'</small>'+
+  (amplifiers.length>1?'<small>'+t('Combined bonus not verified.','Bónus combinado por confirmar.')+'</small>':preview?'<small>'+t('Estimated bonuses','Bónus estimados')+'</small>'+preview:'')+'</div>':'';
  return '<details class="bp-sockets" data-sockets="'+id+'" '+(open?'open':'')+'><summary>'+t('Item augments','Augments do item')+' · '+(count?slots.filter(Boolean).length+' / ':'')+label+'</summary>'+
  (r.group===0?'<details class="bp-adjust"><summary>'+t('Adjust sockets','Ajustar sockets')+' · '+t('Default','Base')+' '+r.slots+'</summary><label>'+t('Sockets shown in game','Sockets no jogo')+'<input data-cap="'+id+'" type="number" min="0" max="32" placeholder="'+r.slots+'" value="'+(custom?count:'')+'"></label><small>'+t('Clear to restore the catalog value.','Apaga o número para repor o valor do catálogo.')+'</small></details>':'')+
- slots.map((value,i)=>'<label><span>'+(i+1)+'</span><select data-rank="'+(value?value.slice(-1):'empty')+'" data-slot="'+i+'" aria-label="'+E(r.name)+' · Socket '+(i+1)+'"><option value="">'+t('Empty','Livre')+'</option>'+choices.map(c=>'<option data-rank="'+c.tier+'" value="'+c.id+'" '+(c.id===value?'selected':'')+'>'+E(c.label)+'</option>').join('')+'</select></label>').join('')+'</details>';
+ slots.map((value,i)=>'<label><span>'+(i+1)+'</span><select data-rank="'+(value?value.slice(-1):'empty')+'" data-slot="'+i+'" aria-label="'+E(r.name)+' · Socket '+(i+1)+'"><option value="">'+t('Empty','Livre')+'</option>'+choices.map(c=>'<option data-rank="'+c.tier+'" value="'+c.id+'" '+(c.id===value?'selected':'')+'>'+E(c.label)+'</option>').join('')+'</select></label>').join('')+hint+'</details>';
 }
 function statName(s){
  const labels={AbilityCooldown:t('Cooldown reduction','Redução de cooldown'),AbilityManaCost:t('Mana cost reduction','Redução do custo de mana'),AbilityChargeRestoreTime:t('Charge recovery time reduction','Redução do tempo de recarga'),additional_levels:t('Extra ability levels','Níveis extra'),max_travel_distance:t('Extra travel distance','Distância adicional'),bonus_potency:t('Bonus item potency','Potência extra do item'),max_hp_regen:t('Maximum HP regeneration','Regeneração máxima de vida'),max_speed:t('Maximum speed','Velocidade máxima'),bounce_count:t('Extra bounces','Saltos extra'),AbilityCastRange:t('Cast range','Alcance da habilidade')};
