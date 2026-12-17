@@ -739,7 +739,7 @@ header .steam-identity .peer-avatar{width:36px;height:36px;flex:0 0 36px;font-si
 .bp .souv-icon,.bp .skill-art{width:36px;height:36px;flex:none}
 .bp-grid details{font-size:13px;padding:9px 12px;overflow-wrap:anywhere}
 .bp-grid summary{cursor:pointer;color:#c7b6ef}
-.bp-grid .souv-ranks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.bp-grid .souv-ranks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
 #bpWarning:empty{display:none}
 @media(max-width:780px){.bp-layout{grid-template-columns:minmax(0,1fr)}.bp-layout aside{position:static;max-height:none}.bp-header select{width:100%}}
 
