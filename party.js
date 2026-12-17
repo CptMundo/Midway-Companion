@@ -65,7 +65,7 @@ function collectionPanel(d){
   });
   return '<article class="party-collection-card"><div class="party-award-head"><span class="party-award-icon" aria-hidden="true">'+symbol+'</span><div><h3>'+title+'</h3><small>'+total+' '+t('collectible items','itens colecionáveis')+'</small></div></div>'+rows.slice(0,5).join('')+(rows.length>5?'<details class="party-collection-rest" data-collection-more="'+k+'" '+(collectionMoreOpen.has(k)?'open':'')+'><summary>'+t('Full ranking','Classificação completa')+'</summary>'+rows.slice(5).join('')+'</details>':'')+'</article>';
  };
- return '<section class="party-panel party-collections"><div class="topline"><div><h3>'+t('Collection Rankings','Classificação de coleções')+'</h3><p class="muted">'+t('Click a player to see their collection.','Seleciona um jogador para ver a coleção.')+'</p></div><button id="partyCollectionRefresh" '+(activityBusy?'disabled':'')+'>'+t('Refresh','Atualizar')+'</button></div><div class="party-collection-grid">'+card('antiques',t('Uniques / Antiques','Uniques / Antiques'),antiques.size,'◈')+card('souvenirs','Souvenirs',souvenirs.size,'✦')+'</div><small class="muted">'+t('Items found in scorecards and final inventories. Some matches have partial data.','Itens encontrados nos resultados e inventários finais. Algumas partidas têm dados parciais.')+'</small>'+(activityError?'<p class="muted">'+t('Shared archive unavailable; showing last successful collection snapshot.','Arquivo partilhado indisponível; a mostrar a última coleção recuperada.')+'</p>':'')+'</section>';
+ return '<section class="party-panel party-collections"><div class="topline"><div><h3>'+t('Collection Rankings','Classificação de coleções')+'</h3><p class="muted">'+t('Click a player to see their collection.','Seleciona um jogador para ver a coleção.')+'</p></div><button id="partyCollectionRefresh" '+(activityBusy?'disabled':'')+'>'+t('Refresh','Atualizar')+'</button></div><div class="party-collection-grid">'+card('antiques',t('Uniques / Antiques','Uniques / Antiques'),antiques.size,'◈')+card('souvenirs','Souvenirs',souvenirs.size,'✦')+'</div><small class="muted">'+t('Only wins count. Open a group match to see recorded items, including losses.','Só as vitórias contam. Abre uma partida do grupo para ver os itens registados, mesmo nas derrotas.')+'</small>'+(activityError?'<p class="muted">'+t('Shared archive unavailable; showing last successful collection snapshot.','Arquivo partilhado indisponível; a mostrar a última coleção recuperada.')+'</p>':'')+'</section>';
 }
 function rankingsPanel(d){
  const own=groupKey(d),privateMode=window.MidwayPrivateMode===true,merged=new Map();
@@ -190,8 +190,18 @@ function activityPanel(d){
  const selected=activityDay?rows.filter(m=>dayKey(m.date)===activityDay):rows;
  const cards=selected.slice(0,activityLimit).map(m=>{
   const result=m.result==='win'?'win':m.result==='loss'?'loss':'unknown',label=result==='win'?t('Win','Vitória'):result==='loss'?t('Loss','Derrota'):t('Unknown','Desconhecido'),date=new Date(m.date);
+  const usage=m.scores.map(s=>{
+   const parts=[];
+   for(const souvenir of [false,true]){
+    const names=(Array.isArray(s.used)?s.used:[]).map(id=>souvenir?
+      (typeof V18_DATA!=='undefined'&&V18_DATA.find(x=>'item_dark_carnival_relic_'+x.id===id)?.name):
+      (typeof ANTIQUE_HISTORY_IDS!=='undefined'&&typeof byId!=='undefined'&&byId[ANTIQUE_HISTORY_IDS[id]]?.name)).filter(Boolean);
+    if(names.length)parts.push('<small><b>'+(souvenir?'Souvenirs':'Antiques')+'</b> · '+names.map(e).join(' · ')+'</small>');
+   }
+   return parts.length?'<p>'+player(s.account)+'<br>'+parts.join('<br>')+'</p>':'';
+  }).join('');
   const people=m.scores.map(s=>'<span class="party-match-player">'+(s.hero&&typeof heroes!=='undefined'&&heroes.includes(s.hero)?'<span class="party-match-hero" title="'+e(s.hero)+'">'+heroImage(s.hero)+'</span>':'')+player(s.account)+'</span>').join('');
-  return '<article class="party-activity-match is-'+result+'"><div class="party-match-head"><time datetime="'+e(date.toISOString())+'"><b>'+e(date.toLocaleDateString())+'</b><small>'+e(date.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}))+'</small></time><span class="party-match-outcome"><span class="party-match-difficulty" title="'+t('Difficulty','Dificuldade')+'">'+(partyDifficulty(m.difficulty)?'D'+m.difficulty:'D—')+'</span><span class="party-match-result">'+label+'</span></span></div><div class="party-match-team">'+people+'</div></article>'
+  return '<article class="party-activity-match is-'+result+'"><div class="party-match-head"><time datetime="'+e(date.toISOString())+'"><b>'+e(date.toLocaleDateString())+'</b><small>'+e(date.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}))+'</small></time><span class="party-match-outcome"><span class="party-match-difficulty" title="'+t('Difficulty','Dificuldade')+'">'+(partyDifficulty(m.difficulty)?'D'+m.difficulty:'D—')+'</span><span class="party-match-result">'+label+'</span></span></div><div class="party-match-team">'+people+'</div>'+(usage?'<details style="grid-column:1/-1"><summary>'+t('Recorded items','Itens registados')+' · '+(result==='win'?t('Counts towards collection','Conta para a coleção'):t('Used only','Apenas utilizados'))+'</summary>'+usage+'</details>':'')+'</article>'
  }).join('');
  const bestDuos=combinations(2),bestTrios=combinations(3),active=[...players.values()].sort((a,b)=>b.runs-a.runs),showActive=activityExpanded?active:active.slice(0,3);
  const more=active.length>3?'<button type="button" id="partyActiveMore" aria-expanded="'+activityExpanded+'">'+(activityExpanded?t('Show top 3','Mostrar top 3'):t('Show all','Ver todos')+' ('+active.length+')')+'</button>':'';
