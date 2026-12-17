@@ -302,7 +302,12 @@ try{
   await sat.locator('select').first().selectOption('active3');
   assert.equal(await sat.locator('select').first().inputValue(),'active3');
   assert.equal(await sat.locator('select').first().getAttribute('data-rank'),'3');
-  assert.equal(await sat.locator('select').first().locator('option[data-rank="2"]').count(),2);
+  assert.equal(await sat.locator('select').first().locator('option[data-rank="2"]').count(),3);
+  assert.equal(await sat.locator('select').first().locator('option[value^="amp"]').count(),3);
+  await sat.locator('select').nth(1).selectOption('amp2');
+  assert.match(await sat.locator('.bp-amplified').innerText(),/131\.25%/);
+  await sat.locator('select').nth(1).selectOption('');
+  assert.equal(await sat.locator('.bp-amplified').count(),0);
   await page.locator('[data-build-id="i:satanic"]').click();
   for(const id of await page.locator('[data-build-id^="i:"]').evaluateAll(els=>els.map(e=>e.dataset.buildId)))await page.locator('[data-build-id="'+id+'"]').click();
   assert.equal(await page.locator('.bp-guide.over').count(),1);
@@ -311,6 +316,9 @@ try{
   await page.locator('#bpName').fill('Axe <test>');
   await page.locator('[data-build-id="i:assault"]').click();
 
+  const passive=page.locator('[data-sockets="i:assault"] select').first();
+  assert.equal(await passive.locator('option[value^="amp"]').count(),3);
+  assert.equal(await passive.locator('option[value^="active"]').count(),0);
   await page.locator('[data-build-id="a:vambrace"]').click();
   const va=page.locator('[data-sockets="a:vambrace"]');
   await va.locator('summary').click();
