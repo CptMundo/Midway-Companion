@@ -12,7 +12,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   recover:
-    if: github.repository == 'CptMundo/Midway-Companion' && github.ref == 'refs/heads/main' && vars.MIDWAY_RECOVERY != '0' && github.event.repository.private == false
+    if: github.repository == 'CptMundo/Midway-Companion' && github.ref == 'refs/heads/main' && format('setting-{0}', vars.MIDWAY_RECOVERY) != 'setting-0' && github.event.repository.private == false
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     permissions:
@@ -25,7 +25,4 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: '24'
-      - name: Allow deployment to finish
-        if: github.event_name == 'push'
-        run: sleep 120
       - run: node scripts/replay-runner.mjs
