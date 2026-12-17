@@ -34,7 +34,7 @@ const missingLevel=column=>`(COALESCE(json_type(${column},'$.difficulty'),'null'
 const missingItems=column=>['items','souvenirs','augments'].map(k=>`COALESCE(json_type(${column},'$.${k}'),'null')!='array'`).join(' OR ');
 const incomplete=v=>v.levels!==1||v.difficulty_missing===1||v.items_missing===1||v.stats_missing===1||v.publication_missing===1;
 const diagnosticFields=v=>[...metrics.filter(k=>v['archive_'+k]||v['cloud_'+k]),...(v.levels!==1||v.difficulty_missing||v.cloud_difficulty?['difficulty']:[]),...(v.archive_collection?['collection']:[]),...['items','souvenirs','augments'].filter(k=>v['cloud_'+k]),...(v.cloud_source?['advancedSource']:[]),...(v.cloud_result?['result']:[]),...(v.cloud_duration?['duration']:[])];
-const RELEASE='event-collections-v10'; // Admin-only report for the latest hourly or forced cycle.
+const RELEASE='victory-collections-v11'; // Admin-only report for the latest hourly or forced cycle.
 const RECENT_PAID_RESERVE=20,CACHE_REPAIR_INTERVAL=30*MINUTE;
 const LOOKUP_INTERVAL=15*MINUTE,LOOKUP_MAX=2;
 // Only recent locator failures qualify for early read-only checks. Never retry rejected POSTs early.
@@ -296,7 +296,7 @@ export class FreeMetadataEngine{
      if(event.done&&event.state&&event.state!=='ok')p.steamIssues.push({account:event.account,state:event.state,reason:event.reason||event.state});
      p.steam={total:event.total,processed:event.processed,matches:event.matches,calls:event.calls,errors:event.errors};
      p.percent=event.total?Math.floor(50*event.processed/event.total):50;write();
-    });
+    },()=>this.historyRecoveryEnabled());
     if(tick.status!=='finished'&&tick.status!=='partial')return tick;
     if(p){p.phase='advanced';p.percent=50;write();}
     try{tick.metadata=await this.recoverScheduledMetadata(Date.now(),false,false,event=>{if(p){const {step,...summary}=event;if(step)p.steps.push(step);p.advanced=summary;p.percent=event.total?50+Math.floor(49*event.processed/event.total):99;write();}})}catch{tick.metadata={status:'unavailable'}}
