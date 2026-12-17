@@ -499,15 +499,80 @@ function syncProgressMarkup(all){
 function performanceCards(metrics,total){return '<div class="pt-metric-grid">'+metrics.map(([k,a])=>'<article class="pt-metric-card"><div class="pt-metric-heading" title="'+a.count+'/'+total+' '+t('measured runs','runs medidas')+'"><small>'+esc(label(k))+'</small></div><div class="pt-metric-details"><span class="pt-value-avg">'+t('Avg','Média')+'<b>'+nf(a.average)+'</b></span><span class="pt-value-best">'+(k==='deaths'?t('Most deaths','Mais mortes'):t('Best run','Melhor run'))+'<b>'+nf(a.best)+'</b></span><span class="pt-value-total">'+t('Total','Total')+'<b>'+nf(a.count?a.total:null)+'</b></span></div></article>').join('')+'</div>';}
 function difficultyCards(groups){return groups.length?'<div class="pt-difficulty-grid">'+[...groups].sort((a,b)=>Number(a.key)-Number(b.key)).map(g=>'<article class="pt-metric-card"><div class="topline"><b>D'+esc(g.key)+'</b><strong class="pt-difficulty-rate">'+percent(g.winRate)+'</strong></div><div class="pt-metric-details"><span>'+t('Runs','Runs')+' <b>'+g.runs+'</b></span><span>'+t('Wins','Vitórias')+' <b>'+(g.wins+g.losses?g.wins:'—')+'</b></span></div><div class="pt-win-track"><i style="width:'+Math.max(0,Math.min(100,(g.winRate||0)))+'%"></i></div><div class="pt-metric-details">'+['damage','healing'].filter(k=>MidwayStats.showCombat&&g.metrics[k].count).map(k=>'<span>'+(k==='damage'?t('Avg damage','Dano médio'):t('Avg healing','Cura média'))+' <b>'+nf(g.metrics[k].average)+'</b></span>').join('')+'</div></article>').join('')+'</div>':'<p class="pt-unavailable">'+t('Difficulty data is not available yet.','Dados de dificuldade ainda indisponíveis.')+'</p>';}
 let partyReplayStatus='',partyReplayBusy=false;
+let replayWatch=null;
+const replayPriority=r=>!knownNumber(r.stats?.damage??r.archivedDamage)||!r.difficulty||!Array.isArray(r.souvenirs)||!Array.isArray(r.items);
+function watchControls(){
+ if(typeof window.showDirectoryPicker!=='function')return '';
+ return '<p class="notice">'+t('Choose game/dota/replays once per session. Local files are checked every 30s while visible. For downloads run scripts/replay-watch.mjs on this computer. Matches without a public address need a local file.','Escolhe game/dota/replays uma vez por sessão. Os ficheiros locais são verificados a cada 30 s com o painel visível. Para transferir, executa scripts/replay-watch.mjs neste computador. Sem endereço público é preciso o ficheiro local.')+'</p><button type="button" id="watchReplays">'+(replayWatch?t('Stop automatic recovery','Parar recuperação automática'):t('Start automatic recovery','Iniciar recuperação automática'))+'</button><p role="status" id="watchSummary">'+esc(replayWatch?.summary||'')+'</p>';
+}
+async function queueWrite(w,ids){
+ const f=await w.dir.getFileHandle('queue.json',{create:true});
+ const out=await f.createWritable();
+ try{await out.write(JSON.stringify({at:Date.now(),account:w.account,ids:replayWatch===w?ids:[]}));await out.close()}
+ catch(e){try{await out.abort()}catch{}throw e}
+}
+async function stopReplayWatch(w){
+ if(!w||replayWatch!==w)return;
+ replayWatch=null;clearTimeout(w.timer);
+ try{await queueWrite(w,[])}catch{}
+ render();
+}
+async function scanReplays(w){
+ if(replayWatch!==w)return;
+ if(!privateMode||!window.MidwayPrivateAdmin||store.account!==w.account)return stopReplayWatch(w);
+ try{
+  if(document.hidden||busy||autoDetail||partyReplayBusy)return;
+  const runs=profile().runs.filter(r=>/^[1-9]\d{0,15}$/.test(String(r.matchId))&&!fullScorecard(r))
+   .sort((a,b)=>Date.parse(b.date)-Date.parse(a.date));
+  const missing=[];let next;
+  for(const r of runs){
+   if(replayWatch!==w)return;
+   const id=String(r.matchId);
+   if(w.done.has(id))continue;
+   let file;
+   for(const folder of [w.root,w.dir]){
+    try{file=await (await folder.getFileHandle(id+'.dem')).getFile();break}
+    catch(err){if(err.name!=='NotFoundError')throw err}
+   }
+   if(!file){if(replayPriority(r))missing.push(id);continue}
+   if(!next&&Date.now()-file.lastModified>5000&&Date.now()>(w.retry.get(id)||0))next={file,id};
+  }
+  if(replayWatch!==w||store.account!==w.account)return;
+  await queueWrite(w,missing.slice(0,100));
+  if(next&&replayWatch===w&&!partyReplayBusy&&!busy&&!autoDetail){
+   if(await recoverPartyReplay(next.file,w,next.id)){w.done.add(next.id);w.retry.delete(next.id)}
+   else w.retry.set(next.id,Date.now()+600000);
+  }
+  w.summary=t('Files checked successfully','Ficheiros validados')+' · '+w.done.size+' · '+t('waiting for files','à espera de ficheiro')+' · '+missing.length+' · '+t('retry','repetir')+' · '+w.retry.size;
+  const el=document.getElementById('watchSummary');if(el)el.textContent=w.summary;
+ }catch{
+  partyReplayStatus=t('Recovery paused. Check folder access.','Recuperação interrompida. Verifica o acesso à pasta.');
+  await stopReplayWatch(w);
+ }finally{if(replayWatch===w)w.timer=setTimeout(()=>void scanReplays(w),30000)}
+}
+async function toggleReplayWatch(){
+ if(replayWatch){partyReplayStatus=t('Stopped. An active download may finish.','Parado. Uma transferência em curso pode terminar.');return stopReplayWatch(replayWatch)}
+ const account=store.account;
+ if(!account||!privateMode||!window.MidwayPrivateAdmin)return;
+ try{
+  const root=await window.showDirectoryPicker({mode:'readwrite'});
+  if(root.name.toLowerCase()!=='replays')throw Error('folder');
+  if(!window.confirm(t('Until you stop or close the tab, write your account and missing match IDs in Midway-Recovery/queue.json for the local downloader. Automatically send verified event tables (four slots) and eligible IDs to the private server for your matches. Public HTTP downloads, if enabled, are provisional. Continue?','Até parares ou fechares o separador, guardar a tua conta e IDs em falta em Midway-Recovery/queue.json para o programa local. Enviar automaticamente tabelas validadas dos quatro lugares e IDs elegíveis das tuas partidas ao servidor privado. Os dados por HTTP, se ativado, são provisórios. Continuar?')))return;
+  const dir=await root.getDirectoryHandle('Midway-Recovery',{create:true});
+  if(replayWatch||store.account!==account)return;
+  replayWatch={root,dir,account,done:new Set(),retry:new Map()};
+  partyReplayStatus=t('Automatic recovery active','Recuperação automática ativa');render();void scanReplays(replayWatch);
+ }catch(e){if(e.name!=='AbortError'){partyReplayStatus=t('Choose the replays folder with write access.','Escolhe a pasta replays com acesso de escrita.');render()}}
+}
 function partyReplayPanel(){
  if(!privateMode||!window.MidwayPrivateAdmin)return '';
  const gaps=(profile().runs||[]).filter(r=>!fullScorecard(r)&&/^\d{1,16}$/.test(r.matchId));
  const priority=r=>!knownNumber(r.stats?.damage??r.archivedDamage)||!r.difficulty||!Array.isArray(r.souvenirs);
  const targets=gaps.sort((a,b)=>Number(priority(b))-Number(priority(a))||Date.parse(b.date)-Date.parse(a.date)).slice(0,5);
  const list=targets.length?'<p><b>'+t('Suggested replay IDs','IDs de replay sugeridos')+'</b></p>'+targets.map(r=>'<p><code>'+esc(r.matchId)+'</code> · '+esc(r.hero)+' · '+esc(new Date(r.date).toLocaleDateString(pt()?'pt-PT':'en-GB'))+'</p>').join(''):'';
- return '<details id="partyReplayPanel" '+(partyReplayStatus?'open':'')+'><summary>'+t('Recover a match from Dota replay · Owner','Recuperar partida por replay do Dota · Admin')+'</summary><p class="notice">'+t('Download the replay in Dota, then choose its .dem file under game/dota/replays. Only matches you played are supported. The file stays here. Confirm before sharing the event table with the private server.','Transfere o replay no Dota e escolhe o ficheiro .dem em game/dota/replays. Só funciona em partidas em que jogaste. O ficheiro fica neste computador. Confirma antes de partilhar a tabela do evento com o servidor privado.')+'</p>'+list+'<button id="pickPartyReplay" type="button" '+(partyReplayBusy||busy||autoDetail?'disabled':'')+'>'+t('Choose replay','Escolher replay')+'</button><input hidden type="file" id="partyReplayFile" accept=".dem"><p id="partyReplayStatus" role="status">'+esc(partyReplayStatus)+'</p></details>';
+ return '<details id="partyReplayPanel" '+(partyReplayStatus?'open':'')+'><summary>'+t('Recover a match from Dota replay · Owner','Recuperar partida por replay do Dota · Admin')+'</summary><p class="notice">'+t('Download the replay in Dota, then choose its .dem file under game/dota/replays. Only matches you played are supported. The file stays here. Confirm before sharing the event table with the private server.','Transfere o replay no Dota e escolhe o ficheiro .dem em game/dota/replays. Só funciona em partidas em que jogaste. O ficheiro fica neste computador. Confirma antes de partilhar a tabela do evento com o servidor privado.')+'</p>'+watchControls()+list+'<button id="pickPartyReplay" type="button" '+(partyReplayBusy||busy||autoDetail?'disabled':'')+'>'+t('Choose replay','Escolher replay')+'</button><input hidden type="file" id="partyReplayFile" accept=".dem"><p id="partyReplayStatus" role="status">'+esc(partyReplayStatus)+'</p></details>';
 }
-async function recoverPartyReplay(file){
+async function recoverPartyReplay(file,watch=null,expected=null){
  if(!file||partyReplayBusy||busy||autoDetail||!privateMode||!window.MidwayPrivateAdmin)return;
  const selected=store.account;
  const report=message=>{partyReplayStatus=message;const node=document.getElementById('partyReplayStatus');if(node)node.textContent=message};
@@ -518,18 +583,21 @@ async function recoverPartyReplay(file){
   const packet=await window.MidwayReplay.parseParty(await file.arrayBuffer(),selected);
   if(selected!==store.account)throw Error('account');
   const {matchId,start,duration}=packet;
+  if(watch&&(watch!==replayWatch||watch.account!==selected||matchId!==expected))throw Error('account');
   const preview=await cloudRequest('owner-replay',{preview:true,matchId,start,duration});
   if(!Array.isArray(preview.accounts)||!preview.accounts.includes(selected))throw Error('owner-match-unavailable');
   const players=packet.players.filter(p=>preview.accounts.includes(p.account));
   if(!players.some(p=>p.account===selected))throw Error('account');
-  if(!window.confirm('#'+matchId+' · '+players.length+' '+t('eligible player(s). Send the match event table for all four slots and eligible player IDs to the private server? Only matching Auto Sync members will be updated.','jogador(es) elegíveis. Enviar a tabela do evento dos quatro lugares e os IDs elegíveis ao servidor privado? Só os membros correspondentes com Auto Sync serão atualizados.'))){
+  if(!watch&&!window.confirm('#'+matchId+' · '+players.length+' '+t('eligible player(s). Send the match event table for all four slots and eligible player IDs to the private server? Only matching Auto Sync members will be updated.','jogador(es) elegíveis. Enviar a tabela do evento dos quatro lugares e os IDs elegíveis ao servidor privado? Só os membros correspondentes com Auto Sync serão atualizados.'))){
    report(t('Cancelled. No scores sent.','Cancelado. Nenhum resultado enviado.'));return;
   }
   report(t('Checking saved history…','A verificar o histórico…'));
+  if(selected!==store.account||watch&&watch!==replayWatch)throw Error('account');
   const result=await cloudRequest('owner-replay',{matchId,start,duration,players,table:packet.table});
   if(result.error||result.matchId!==matchId)throw Error(result.error||'invalid-response');
   report('#'+matchId+' · '+result.updated+t(' updated · ',' atualizados · ')+result.unchanged+t(' unchanged · ',' sem alterações · ')+result.failed+t(' failed',' falharam'));
   if(result.updated)await refreshAutoCloud();
+  return result.failed===0;
  }catch(err){
   const reasons={'owner-match-unavailable':t('Check Auto Sync and confirm this match is in your history.','Confirma o Auto Sync e a presença desta partida no teu histórico.'),'conflicting-record':t('Replay conflicts with saved results. No change.','O replay contradiz o histórico. Nada alterado.'),'cloud-429':t('Rate limit. Try again later.','Limite de pedidos. Tenta mais tarde.'),'file':t('Choose an uncompressed .dem up to 256 MB.','Escolhe um .dem descomprimido até 256 MB.')};
   report(reasons[err.message]||t('Could not validate the replay or save the results. Check the match and session.','Não foi possível validar o replay ou guardar os resultados. Confirma a partida e a sessão.'));
@@ -597,6 +665,7 @@ function render(){
  document.getElementById('ptClearDay')?.addEventListener('click',()=>{selectedDay='';pageSize=20;render()});
  for(const d of el.querySelectorAll('[data-pt-match]'))d.ontoggle=()=>{if(d.isConnected){if(d.open)openedMatches.add(d.dataset.ptMatch);else openedMatches.delete(d.dataset.ptMatch)}};
 
+ const watcher=document.getElementById('watchReplays');if(watcher)watcher.onclick=()=>void toggleReplayWatch();
  const picker=document.getElementById('partyReplayFile');
  if(picker){document.getElementById('pickPartyReplay').onclick=()=>picker.click();picker.onchange=()=>void recoverPartyReplay(picker.files[0])}
  document.getElementById('replayImport').onclick=()=>{try{selectAccount();document.getElementById('replayFile').click()}catch(e){status=e.message;render()}};
