@@ -120,12 +120,18 @@ export class AutoSync{
  const discovered=[...new Map([...older,...fresh].map(r=>[r.matchId,r])).values()];
  this.cloud.reconcileBasic(account);
  const targets=this.recoveryTargets(account,discovered,clock()).map(({matchId,sequence})=>({matchId,sequence})).slice(0,detailLimit);
- const inventory=targets.length<detailLimit&&recoverInventory()?this.inventoryTarget(account):null;
- if(inventory&&!targets.some(t=>t.matchId===inventory.matchId))targets.push(inventory);
+ const candidate=targets.length<detailLimit&&recoverInventory()?this.inventoryTarget(account):null;
+ const inventory=candidate&&!targets.some(t=>t.matchId===candidate.matchId)?candidate:null;
+ if(inventory)targets.push(inventory);
  let details=[],attempted=[];if(targets.length&&active()){try{const d=await syncSteam({account,apiKey:this.env.STEAM_API_KEY,details:targets,maxLookups:detailLimit,fetchImpl:request});details=d.runs.filter(validBackupRun);attempted=d.attempted||[];
  if(this.access.member(account)&&this.status(account).optedIn)for(const id of attempted)if(id!==d.retryable)this.sql.exec('INSERT OR IGNORE INTO inventory_checked VALUES(?,?)',account,id);
  attempted=attempted.filter(id=>id!==inventory?.matchId);if(d.retryable){issue||='details-delayed';state='partial'}}catch{issue||='details-failed';state='partial'}}
  if(!this.access.member(account)||!this.status(account).optedIn)continue;
+ if(inventory){
+  const row=details.find(r=>r.matchId===inventory.matchId);
+  if(row)this.cloud.repairInventory({account,matchId:row.matchId,start:Date.parse(row.date)/1000,sequence:row.sequence,heroId:row.heroId,itemIds:row.itemIds});
+  details=details.filter(r=>r.matchId!==inventory.matchId);
+ }
  const combined=[...new Map([...discovered,...details].map(r=>[r.matchId,r])).values()];
  for(let i=0;i<combined.length;i+=10)this.cloud.save(account,combined.slice(i,i+10),true);
  if(combined.length)this.cloud.observeSteam(account,combined);
