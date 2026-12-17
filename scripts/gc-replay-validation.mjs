@@ -42,7 +42,31 @@ export async function validateReplay(locator,account,options={}){
  const parse=options.parse||globalThis.MidwayReplay.parse;
  const result=await parse(data,account);
  if(result?.runs?.length!==1||result.runs[0].matchId!==locator.matchId||result.runs[0].source!=='midway-replay')throw Error('replay-identity-mismatch');
- const r=result.runs[0];
+ return summary(result.runs[0]);
+}
+function summary(r){
  // Sanitized own-player scorecard for comparison. No IDs, names of teammates, URLs or credentials.
  return {status:'event-data-verified',hero:r.hero,result:r.result,difficulty:r.difficulty,duration:r.duration,stats:r.stats,items:r.items?.length??null,souvenirs:r.souvenirs?.length??null,augments:r.augments?.length??null,rounds:r.rounds?.length??null};
+}
+
+// The public event file is much smaller than a full Source 2 demo. Require an
+// exact player identity before requesting it and keep every credential off CDN calls.
+export async function validateEventFile(locator,match,account,{fetchImpl=globalThis.fetch}={}){
+ if(match?.match_id!==locator.matchId||match.game_mode!==19||match.lobby_type!==12||
+    !Number.isSafeInteger(match.start_time)||match.start_time<=0||!Number.isSafeInteger(match.duration)||match.duration<=0||
+    match.players?.length!==4||new Set(match.players.map(p=>p.player_slot)).size!==4||
+    !match.players.every(p=>Number.isInteger(p.player_slot)&&p.player_slot>=0&&p.player_slot<=3)||
+    !/^[1-9]\d{0,9}$/.test(account)||Number(account)>=4294967295||
+    match.players.filter(p=>p.account_id===Number(account)).length!==1)throw Error('unverified-player-or-match');
+ const signal=AbortSignal.timeout(15000),limit=4*1024*1024;
+ const url=replayUrl(locator).replace(/\.dem\.bz2$/,'.meta.bz2');
+ const res=await fetchImpl(url,{redirect:'manual',signal});
+ if(!res.ok||!res.body){await res.body?.cancel();throw Error('metadata-http-'+res.status)}
+ if(Number(res.headers.get('content-length'))>limit){await res.body.cancel();throw Error('size-limit')}
+ const packed=await collect(Readable.fromWeb(res.body),limit,signal);
+ const {decodeMetadata}=await import('../backend/metadata.mjs');
+ const bytes=await decodeMetadata(packed,signal);
+ const run=globalThis.MidwayReplay.parsePublicMetadata(bytes,match,String(account));
+ if(run.matchId!==locator.matchId||run.source!=='midway-public-metadata')throw Error('metadata-identity-mismatch');
+ return {...summary(run),status:'public-event-metadata-verified'};
 }
