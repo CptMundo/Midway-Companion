@@ -331,3 +331,7 @@ Before enabling, run node scripts/stratz-check.mjs with dependencies installed, 
 
 ### 17 Dec — STRATZ live preflight
 Owner's first completed check returned stratz-not-found for 9148263188 and stratz-no-locator for 9126980857 and control 9141775582. No Valve download was attempted. Keep STRATZ disabled pending evidence. Report coordinate status separately without values and accept strictly bounded decimal text. When a verified salt is present and the cluster is absent or zero, scheduled recovery can reuse the same validated match's OpenDota cluster. The standalone check remains STRATZ-only. No assumption that the affected rows have a salt.
+
+### 17 Dec — Game Coordinator investigation
+Second STRATZ check returned no match for 9148263188 and four public IDs with cluster but no salt for both 9126980857 and 9141775582. OpenDota still supplied the event table only for the control. Keep STRATZ off pending evidence.
+Reviewed GC messages 7095/7096, public match fields and replay states. Added a metadata-only path for an authorized operator and a synthetic GC-to-VBKV test. No Steam login, production change, real GC validation or recovery claimed. Live automation needs appropriate Valve authorization. Official client replay import remains available where Dota offers the file.
