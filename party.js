@@ -207,7 +207,7 @@ function activityPanel(d){
 }
 function draw(el=document.getElementById('partyHub')){
  if(!el?.isConnected)el=document.getElementById('partyHub');if(!el)return;const activityView=el.dataset.partyView==='activity',d=partyData(),scroll=el.querySelector('.party-activity-history')?.scrollTop||0;
- el.innerHTML=activityView?(activityPanel(d)||'<section class="party-panel"><h3>'+t('Party Activity','Atividade do grupo')+'</h3>'+empty(t('Sign in through Steam in the private portal to view group activity.','Entra pela Steam no portal privado para ver a atividade do grupo.'))+'</section>'):'<header class="peer-heading"><h2>'+t('Friends Scoreboard','Classificação de amigos')+'</h2></header>'+teammatesPanel()+rankingsPanel(d)+collectionPanel(d);
+ el.innerHTML=activityView?(activityPanel(d)||'<section class="party-panel"><h3>'+t('Party Activity','Atividade do grupo')+'</h3>'+empty(t('Sign in through Steam in the private portal to view group activity.','Entra pela Steam no portal privado para ver a atividade do grupo.'))+'</section>'):'<header class="peer-heading"><h2>'+t('Friends Scoreboard','Classificação de amigos')+'</h2></header>'+teammatesPanel()+(window.MidwayStats?.showCombat?rankingsPanel(d):'')+collectionPanel(d);
  const get=id=>el.querySelector('#'+id),history=el.querySelector('.party-activity-history');
  if(history)history.scrollTop=scroll;
  const activityRedraw=(selector,reset=false)=>{if(reset&&history)history.scrollTop=0;draw(el);el.querySelector(selector)?.focus({preventScroll:true})};
@@ -233,7 +233,7 @@ function draw(el=document.getElementById('partyHub')){
  if(get('partyRecoveryStop'))get('partyRecoveryStop').onclick=()=>{recoveryStop=true;};
  for(const b of el.querySelectorAll('[data-party-mode]'))b.onclick=()=>{rankingMode=b.dataset.partyMode==='best'?'best':'average';draw(el);el.querySelector('[data-party-mode="'+rankingMode+'"]')?.focus({preventScroll:true})};
  const {key,ids,matches}=groupKey(d);
- if(!activityView&&!loading&&!recoveryBusy&&window.MidwayPrivateMode===true&&ids.length>=2&&matches.length&&attemptedKey!==key&&el.getClientRects().length){attemptedKey=key;queueMicrotask(()=>{if(el.isConnected&&groupKey(partyData()).key===key)loadRankings(el);else if(!loading&&attemptedKey===key)attemptedKey='';})}
+ if(window.MidwayStats?.showCombat&&!activityView&&!loading&&!recoveryBusy&&window.MidwayPrivateMode===true&&ids.length>=2&&matches.length&&attemptedKey!==key&&el.getClientRects().length){attemptedKey=key;queueMicrotask(()=>{if(el.isConnected&&groupKey(partyData()).key===key)loadRankings(el);else if(!loading&&attemptedKey===key)attemptedKey='';})}
 }
 setInterval(()=>{const el=document.getElementById('partyHub');if(window.MidwayPrivateMode===true&&!document.hidden&&el?.getClientRects().length&&!activityBusy&&Date.now()-activityFetchedAt>=300000)void fetchActivity()},60000);
 window.midwayPartyDraw=draw;
