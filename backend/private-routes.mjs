@@ -141,7 +141,7 @@ export async function privateRoute(request,env,profileProvider){
    const ip=request.headers.get('CF-Connecting-IP'),limiter=env.PAID_METADATA_LIMITER||env.METADATA_LIMITER;
    if(!ip||!limiter)return json({error:'Storage protection unavailable'},503);
    // Read-only party archive must not compete with multi-batch backups/restores.
-   const scope=path==='/api/party-activity'?'party-archive':path==='/api/auto-delta'?'cloud-delta':'cloud';
+   const scope=path==='/api/party-activity'?'party-archive':path==='/api/auto-delta'?'cloud-delta':path==='/api/cloud-save'?'backup-write':'cloud';
    const checks=await Promise.all([limiter.limit({key:scope+'-ip:'+ip}),limiter.limit({key:scope+'-account:'+member.account})]);
    if(checks.some(x=>!x.success))return json({error:'Storage rate limit'},429);
    const reader=request.body?.getReader();if(!reader)return json({error:'Invalid request'},400);
