@@ -13,10 +13,9 @@ assert.equal(metadataLocator({...match,cluster:'evil.example',replay_salt:456},i
 assert.equal(metadataLocator({...match,cluster:193,replay_salt:4294967296},id),null);
 const m=new Map(),cache={match:async k=>m.get(k.url)?.clone(),put:async(k,v)=>m.set(k.url,v.clone())};
 let posts=0;const fetchImpl=async(url,opts)=>{assert.equal(opts.redirect,'manual');if(opts.method==='POST'){posts++;return new Response(JSON.stringify({job:{jobId:'1'}}))}return new Response(JSON.stringify(match))};
-assert.equal((await getMetadata({account,matchId:id,base,cache,fetchImpl})).status,'locator-requested');
-assert.equal((await getMetadata({account,matchId:id,base,cache,fetchImpl})).status,'locator-pending');
-assert.equal(posts,1);
-assert.equal((await getMetadata({account:'999',matchId:id,base,cache,fetchImpl})).status,'public-account-unavailable');assert.equal(posts,1);
+assert.deepEqual(await getMetadata({account,matchId:id,base,cache,fetchImpl}),{status:'metadata-unavailable',reason:'event-parse-unsupported'});
+assert.equal((await getMetadata({account:'999',matchId:id,base,cache,fetchImpl})).status,'public-account-unavailable');
+assert.equal(posts,0);assert.equal(m.size,0);
 await assert.rejects(()=>decodeMetadata(Buffer.from('invalid')),/unknown-compression/);
 const packed=Buffer.from('QlpoOTFBWSZTWehEjNoAAAmRgAACPyZW4CAAIp6mjRozRChppgACVFlmfbEnpwYyQzJVEwvxdyRThQkOhEjNoA==','base64');
 assert.equal((await decodeMetadata(packed)).toString(),'midway-public-metadata-fixture');
@@ -24,36 +23,18 @@ let downloads=0;const successFetch=async(url,opts)=>{if(url.startsWith('http://r
 const parsed=await getMetadata({account,matchId:id,base,cache,fetchImpl:successFetch,parse:(bytes,m,a)=>{assert.equal(bytes.toString(),'midway-public-metadata-fixture');assert.equal(a,account);return {matchId:id,source:'midway-public-metadata',stats:{damage:123,healing:456}}}});
 assert.equal(parsed.run.metadataTransport,'http');assert.equal(parsed.run.metadataIntegrity,'provisional');assert.equal(parsed.run.stats.healing,456);
 assert.equal((await getMetadata({account,matchId:id,base,cache,fetchImpl:successFetch})).cached,true);assert.equal(downloads,1);
-// A rejected POST is not a queued job. A shared six-hour marker suppresses repeat POSTs
-// while still permitting a later GET to find the actual replay locator.
+// No event POST or false queue marker. A later read still recovers the match.
 {
- const entries=new Map(),negativeCache={match:async k=>entries.get(k.url)?.clone(),put:async(k,v)=>entries.set(k.url,v.clone()),delete:async k=>entries.delete(k.url)};
- let requests=0,lookups=0,available=false;
- const rejectedFetch=async(url,opts)=>{
-  if(opts.method==='POST'){requests++;return new Response('{"error":"match ID not found"}',{status:400})}
+ let available=false;
+ const args={account,matchId:id,base,cache:null,fetchImpl:async(url,opts)=>{
+  assert.notEqual(opts.method,'POST');
   if(url.startsWith('http://replay193'))return new Response(packed);
-  lookups++;return new Response(JSON.stringify(available?good:match));
- };
- const args={account,matchId:id,base,cache:negativeCache,fetchImpl:rejectedFetch,parseRejectionDiagnostic:()=> 'match-not-found',parse:()=>({matchId:id,source:'midway-public-metadata'})};
- const rejected=await getMetadata(args);
- assert.equal(rejected.status,'metadata-unavailable');
- assert.equal(rejected.reason,'parse-request-upstream-http-400');
- assert.equal(rejected.providerDiagnostic,'match-not-found');
- assert.ok(rejected.retryAt>Date.now()+5*3600000);
- const repeat=await getMetadata(args);
- assert.deepEqual(repeat,rejected);assert.equal(requests,1);assert.equal(lookups,2);
- const marker=[...entries.values()][0];assert.match(marker.headers.get('cache-control'),/max-age=21600/);
- const early=await getMetadata({...args,lookupOnly:true});assert.equal(early.status,'locator-not-ready');assert.equal(early.providerDiagnostic,'match-not-found');assert.equal(requests,1);assert.equal(lookups,3);assert.equal((await [...entries.values()][0].clone().json()).retryAt,rejected.retryAt);
+  return Response.json(available?good:match);
+ },parse:()=>({matchId:id,source:'midway-public-metadata'})};
+ assert.equal((await getMetadata(args)).reason,'event-parse-unsupported');
+ assert.equal((await getMetadata({...args,lookupOnly:true})).status,'locator-not-ready');
  available=true;
- assert.equal((await getMetadata({...args,lookupOnly:true})).status,'decoded');assert.equal(requests,1);
- // Authentication rejection is not cached as a missing replay: a corrected key may work.
- entries.clear();available=false;
- await assert.rejects(()=>getMetadata({...args,parseRejectionDiagnostic:()=> 'invalid-key-format'}),/parse-request-upstream-http-400/);
- assert.equal(entries.size,0);
- // Unknown provider content must never become a diagnostic or leak into cache.
- const unknown=await getMetadata({...args,parseRejectionDiagnostic:()=> 'secret arbitrary provider body'});
- assert.equal(unknown.providerDiagnostic,'unclassified-http-400');
- assert.ok(!JSON.stringify(unknown).includes('secret'));
+ assert.equal((await getMetadata({...args,lookupOnly:true})).status,'decoded');
 }
 // A validated cluster and salt can avoid the rejected parse POST entirely.
 {
@@ -164,6 +145,16 @@ console.log('Worker fetch compatibility and no-redirect regression passed.');
  assert.equal((await read({...data,match_id:'99'})).status,'locator-not-ready');
  assert.equal((await read(data,{duration:1201})).status,'locator-not-ready');
  assert.equal((await read({...data,metadata:{event_game_custom_table:'VkJLVxxx'}})).status,'locator-not-ready');
+ const legacy=Buffer.from(custom);
+ const key=legacy.indexOf('gold_earned');assert.ok(key>0);legacy[key]=120;
+ const old={...data,metadata:{event_game_custom_table:legacy.toString('base64')}};
+ for(const replay_url of ['https://replay193.valve.net/570/'+mid+'_456.dem.bz2','https://evil.example/bad']){
+  const result=await read(old,{replay_url});
+  assert.equal(result.run.stats.goldEarned,null);
+  assert.equal(result.run.difficulty,2);assert.equal(result.run.stats.damage,1234);
+  assert.equal(result.run.stats.healing,567);assert.equal(result.run.stats.bossDamage,100);
+ }
+ await assert.rejects(read(old,{replay_url:'https://evil.example/bad',game_mode:1}));
  const hidden=await read(data,{players:m.players.map((p,i)=>i?p:{...p,account_id:null})});
  assert.equal(hidden.peerRecovered,true);assert.equal(hidden.run,undefined);assert.equal(group.runs[String(self)],undefined);
  assert.equal(group.runs['12'].stats.damage,2222);

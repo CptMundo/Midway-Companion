@@ -39,9 +39,9 @@ const cacheRequest=(base,path)=>new Request(new URL('/__midway_metadata_beta/v1/
 async function cached(cache,key){try{const r=await cache?.match(key);return r?await r.json():null}catch{return null}}
 async function put(cache,key,value,ttl){try{await cache?.put(key,new Response(JSON.stringify(value),{headers:{'Content-Type':'application/json','Cache-Control':'public, max-age='+ttl}}));return !!cache}catch{return false}}
 async function jsonFetch(url,opts,fetchImpl,signal,diagnostic){const r=await fetchImpl(url,{...opts,redirect:'manual',signal});if(!r.ok){if(r.status===429)fail('upstream-rate-limit');fail('upstream-http-'+r.status)}try{return JSON.parse((await readResponse(r,signal)).toString())}catch(e){try{diagnostic?.('json-body',e)}catch{}throw e}}
-export async function getMetadata({account,matchId,base,cache=globalThis.caches?.default,fetchImpl=(url,options)=>globalThis.fetch(url,options),parse=globalThis.MidwayReplay.parsePublicMetadata,diagnostic,sharedCache=false,observeDuration,observeGroup,parseRejectionDiagnostic,authorizedAccounts=[],reuseLocator=false,cacheOnly=false,redecode=false,retainRaw=false,lookupOnly=false,locatorOnly=false}){
+export async function getMetadata({account,matchId,base,cache=globalThis.caches?.default,fetchImpl=(url,options)=>globalThis.fetch(url,options),parse=globalThis.MidwayReplay.parsePublicMetadata,diagnostic,sharedCache=false,observeDuration,observeGroup,authorizedAccounts=[],reuseLocator=false,cacheOnly=false,redecode=false,retainRaw=false,lookupOnly=false,locatorOnly=false}){
  if(!validMetadataId(matchId)||!/^[1-9]\d{0,9}$/.test(account)||!publicId(Number(account)))fail('invalid-request');
- const key=cacheRequest(base,'score/'+matchId+'/'+account),queued=cacheRequest(base,'request/'+matchId);
+ const key=cacheRequest(base,'score/'+matchId+'/'+account);
  const matchKey=cacheRequest(base,'match/'+matchId),locatorKey=cacheRequest(base,'locator/'+matchId),rawKey=cacheRequest(base,'raw/'+matchId);
  const allowed=new Set([account,...(Array.isArray(authorizedAccounts)?authorizedAccounts.filter(a=>typeof a==='string'&&publicId(Number(a))):[])]);
  const eligible=m=>m.players.filter(p=>allowed.has(String(p.account_id))&&publicId(p.account_id)&&m.players.filter(q=>q.account_id===p.account_id).length===1);
@@ -55,7 +55,16 @@ export async function getMetadata({account,matchId,base,cache=globalThis.caches?
  if(match&&!packed){try{url=metadataLocator(match,matchId);fromLocatorCache=!!url&&eligible(match).length>0;}catch{}if(!fromLocatorCache){match=null;url=null;}}
  if(cacheOnly&&!packed)return {status:'raw-cache-unavailable'};
  if(locatorOnly&&!match)return {status:'cached-locator-unavailable'};
- if(!match){match=await stage('opendota',()=>jsonFetch(API+'/matches/'+matchId+'?meta=true',{},fetchImpl,signal,diagnostic),diagnostic);url=await stage('locator',()=>metadataLocator(match,matchId),diagnostic);}
+ if(!match){
+  match=await stage('opendota',()=>jsonFetch(API+'/matches/'+matchId+'?meta=true',{},fetchImpl,signal,diagnostic),diagnostic);
+  try{url=await stage('locator',()=>metadataLocator(match,matchId),diagnostic)}
+  catch(e){
+   // An unusable URL must never be fetched or invalidate an independent inline table.
+   if(!match?.metadata?.data?.metadata?.event_game_custom_table)throw e;
+   metadataLocator({...match,replay_url:null,cluster:null},matchId);
+   url=null;
+  }
+ }
  // Duration belongs to the match. Never infer a player's identity from anonymous slots.
  if(observeDuration&&Number.isSafeInteger(match.duration)&&match.duration>0&&Number.isSafeInteger(match.start_time)&&match.start_time>0){
   observeDuration({matchId,start:match.start_time,duration:match.duration,sequence:match.match_seq_num==null?null:String(match.match_seq_num)});
@@ -84,7 +93,9 @@ export async function getMetadata({account,matchId,base,cache=globalThis.caches?
    const own=runs[account],ids=Object.keys(runs);
    if(ids.some(id=>allowed.has(id))){
     if(sharedCache&&observeGroup)await observeGroup({matchId,runs});
-    const complete=ids.filter(id=>allowed.has(id)).every(id=>{const r=runs[id];return Number.isInteger(r.difficulty)&&Array.isArray(r.items)&&['damage','healing','bossDamage','damageTaken','goldEarned','kills','deaths'].every(k=>Number.isSafeInteger(r.stats[k]))});
+    // The same event table on the CDN cannot supply fields omitted by older event writers.
+    // Keep combat and difficulty even if gold is absent and the CDN copy has expired.
+    const complete=ids.filter(id=>allowed.has(id)).every(id=>{const r=runs[id];return Number.isInteger(r.difficulty)&&Array.isArray(r.items)&&['damage','healing','bossDamage','damageTaken','kills','deaths'].every(k=>Number.isSafeInteger(r.stats[k]))&&(Number.isSafeInteger(r.stats.goldEarned)||r.goldEvidence==='absent')});
     if(!url||(complete&&ids.filter(id=>allowed.has(id)).length===(sharedCache?eligible(match).length:1))){
      if(!own)return {status:'public-account-unavailable',reason:'requested-player-not-decoded',peerRecovered:true};
      const result={status:'decoded',run:own};
@@ -95,27 +106,9 @@ export async function getMetadata({account,matchId,base,cache=globalThis.caches?
    }
   }
  }
- if(!url){
-  // Best-effort per-location deduplication, not an atomic or worldwide quota.
-  const previous=await cached(cache,queued);
-  if(lookupOnly)return {status:'locator-not-ready',reason:'lookup-only-no-locator',...(previous?.rejected===true?{providerDiagnostic:previous.diagnostic,retryAt:previous.retryAt}:{})};
-  if(previous?.rejected===true)return {status:'metadata-unavailable',reason:'parse-request-upstream-http-400',providerDiagnostic:previous.diagnostic,retryAt:previous.retryAt};
-  if(previous)return {status:'locator-pending'};
-  if(!await put(cache,queued,{pending:true},600))return {status:'locator-unavailable'};
-  let job;try{job=await stage('parse-request',()=>jsonFetch(API+'/request/'+matchId,{method:'POST'},fetchImpl,signal,diagnostic),diagnostic)}catch(e){
-   // A local reservation denial guarantees that the POST was never dispatched. Do not falsely mark it queued.
-   if(e?.message==='free-budget-paused')try{await cache?.delete?.(queued)}catch{}
-   if(e?.message==='parse-request-upstream-http-400'){
-    const raw=parseRejectionDiagnostic?.(),diagnostic=['match-not-found','invalid-key-format','key-invalid-or-revoked'].includes(raw)?raw:'unclassified-http-400';
-    // A definite rejection is not a queued job. Preserve a bounded shared cooldown against repeated POSTs; GET can still discover a locator.
-    if(['invalid-key-format','key-invalid-or-revoked'].includes(diagnostic)){try{await cache?.delete?.(queued)}catch{}}
-    else {const retryAt=Date.now()+6*3600000;await put(cache,queued,{rejected:true,diagnostic,retryAt},21600);return {status:'metadata-unavailable',reason:'parse-request-upstream-http-400',providerDiagnostic:diagnostic,retryAt};}
-   }
-   throw e;
-  }
-  if(!job?.job?.jobId)fail('parse-job-not-returned');
-  return {status:'locator-requested'};
- }
+ // OpenDota rejects event parse jobs before enqueueing (odota/core 694eed4).
+ // A subsequent GET may still expose metadata or a validated Valve locator.
+ if(!url)return {status:lookupOnly?'locator-not-ready':'metadata-unavailable',reason:'event-parse-unsupported'};
  // The provider's original HTTP URL is allowed ONLY for this public file, never credentials or private metadata.
  if(!packed){const {r,url:resolved}=await stage('valve-download',()=>download(url,fetchImpl,signal),diagnostic);downloadUrl=resolved;if(!r.ok){if([403,404,410].includes(r.status)){if(reuseLocator)try{await cache?.delete?.(locatorKey)}catch{}return {status:'metadata-unavailable',reason:'valve-http-'+r.status};}fail('valve-http-'+r.status)}
  packed=await stage('valve-body',()=>readResponse(r,signal),diagnostic);}
