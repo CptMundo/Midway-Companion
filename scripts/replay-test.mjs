@@ -66,4 +66,4 @@ console.log('Public metadata scorecard fixture checks passed; real CDN data not 
  const replayResult=await globalThis.MidwayReplay.parse(replayFile,String(account));
  assert.equal(replayResult.runs[0].stats.goldEarned,4294967296);
 
-export {metadata,publicMatch,account};
+export {metadata,publicMatch,account,custom};
