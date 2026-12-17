@@ -701,3 +701,7 @@ header .steam-identity .peer-avatar{width:36px;height:36px;flex:0 0 36px;font-si
 .pt-run-metrics:empty,.pt-metric-details:empty{display:none}
 #ptHeroStats:only-child{grid-column:1/-1}
 @media(max-width:560px){.mc-gear-mini{margin-left:0}}
+
+#steamTracker .pt-controls label[hidden],#steamTracker .pt-run-metrics:empty,#ptDifficultyOverview .pt-metric-details:empty{display:none}
+.mc-gear-mini .souv-placeholder{overflow:hidden;font-size:0;background:#47385f}
+.mc-gear-mini .souv-placeholder::before{content:"✦";font-size:13px;color:#d4bcff}
