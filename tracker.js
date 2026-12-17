@@ -120,6 +120,13 @@ refreshMetadataMode(window.MidwayPrivateMetadataMode,window.MidwayPrivateMetadat
 function syncFetch(url,opts,session){if(!privateMode)return fetch(url,opts);const make=()=>Array.from(crypto.getRandomValues(new Uint8Array(32)),x=>x.toString(16).padStart(2,'0')).join('');const run=session?(session.privateRun||=make()):make();if(session)checkpoint(session);return fetch(url,{...opts,credentials:'same-origin',headers:{...opts.headers,'X-Midway-Run':run}})}
 const isMetadata=r=>r?.source==='midway-public-metadata';
 const hasScorecard=r=>r?.source==='midway-replay'||isMetadata(r);
+window.midwaySocketMinimums=()=>{
+ const counts={};
+ for(const r of profile().runs)if(hasScorecard(r)&&Array.isArray(r.items))for(const x of r.items){
+  if(x?.souvenir===false&&/^item_[a-z0-9_]+$/.test(x.id)&&Array.isArray(x.augments)&&x.augments.length<=32)counts[x.id]=Math.max(counts[x.id]||0,x.augments.length);
+ }
+ return counts;
+};
 window.midwayBuildBudget=()=>{
  const samples=profile().runs.filter(r=>hasScorecard(r)&&['win','loss'].includes(r.result))
   .map(r=>r.stats?.goldEarned).filter(v=>Number.isSafeInteger(v)&&v>=0).sort((a,b)=>a-b);
