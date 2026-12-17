@@ -5,7 +5,7 @@ const rank=()=>[t('Common','Comum'),t('Uncommon','Incomum'),t('Rare','Raro'),t('
 const human=s=>String(s).replace(/([a-z])([A-Z])/g,'$1 $2').replace(/_/g,' ').replace(/^./,c=>c.toUpperCase());
 const all=()=>[...data.records.map(r=>({...r,kind:'skill',groups:r.abilities.map(a=>({id:a.id,name:human(a.id),values:a.values}))})),...V18_DATA.flatMap(s=>s.augments.map(a=>({id:s.id+'/'+a.id,kind:'souvenir',name:human(a.id),souvenir:s.name,image:s.image,groups:[{name:s.name,values:a.values}]})))];
 const selected=()=>Array.isArray(state.runAugments)?state.runAugments:[];
-const tiles=(v,id)=>'<div class="souv-modifier"><span>'+E(human(v.stat))+'</span><div class="souv-ranks">'+v.tiers.map((x,i)=>'<button type="button" class="souv-rank rank-'+i+' aug-rarity" data-aug-tier="'+i+'" aria-pressed="'+((rarityChoices.get(id)??0)===i)+'" aria-label="'+E(rank()[i]+' · '+human(v.stat)+' · '+x)+'"><small>'+E(rank()[i])+'</small><b>'+E(x)+'</b></button>').join('')+'</div></div>';
+const tiles=(v,id)=>'<div class="souv-modifier"><span>'+E(statName(v.stat))+'</span><div class="souv-ranks">'+v.tiers.map((x,i)=>'<button type="button" class="souv-rank rank-'+i+' aug-rarity" data-aug-tier="'+i+'" aria-pressed="'+((rarityChoices.get(id)??0)===i)+'" aria-label="'+E(rank()[i]+' · '+human(v.stat)+' · '+x)+'"><small>'+E(rank()[i])+'</small><b>'+E(x)+'</b></button>').join('')+'</div></div>';
 function skillArt(g){const icon=data.skillIcons?.[g.id];if(!icon)return '';return '<span class="skill-art" data-skill-id="'+E(g.id)+'" title="'+E(g.name)+'"><span aria-hidden="true">?</span><img loading="lazy" alt="'+E(g.name)+'" src="https://cdn.cloudflare.steamstatic.com'+E(icon.path)+'"></span>'}
 function card(a){const eligible=a.kind==='skill'?a.hero===state.hero:true;return '<article class="v16card beta-augment" data-aug-card="'+E(a.id)+'"><div class="souv-head">'+(a.image?'<img class="souv-icon" loading="lazy" src="'+E(a.image)+'" alt="">':'')+'<div><small>'+E(a.hero||a.souvenir)+'</small><h3>'+E(a.name)+'</h3></div></div>'+a.groups.map(g=>'<div><div class="augment-skill-heading">'+skillArt(g)+'<small>'+E(g.name)+'</small></div>'+g.values.map(v=>tiles(v,a.id)).join('')+'</div>').join('')+'<div class="toolbar"><button data-aug-add="'+E(a.id)+'" '+(!eligible?'disabled':'')+'>'+t('Add to plan','Adicionar ao plano')+'</button></div></article>'}
 function add(id,tier){const a=all().find(x=>x.id===id);if(!a||!Number.isInteger(tier)||tier<0||tier>3||(a.kind==='skill'&&a.hero!==state.hero))return;state.runAugments=[...selected(),{id,tier}].slice(0,60);save();drawPlanner();}
@@ -40,14 +40,50 @@ function normalize(v){
  .replace(/life\s*steal|roubo de vida/g,'lifesteal').replace(/alcance de ataque/g,'attack range').replace(/alcance de (magias|feiticos)/g,'cast range').replace(/alcance/g,'range').trim();
 }
 function effects(stats,lines){
- const html=stats?'<div class="bp-stats">'+E(stats)+'</div>':'';
+ const html=stats?'<div class="bp-stats">'+stats.split('; ').map(x=>'<span>'+E(x)+'</span>').join(' ')+'</div>':'';
  return html+lines.filter(x=>x.text).map(x=>'<div class="bp-effect '+x.kind+'"><b>'+ (x.kind==='active'?t('Active','Ativa'):t('Passive','Passiva'))+'</b> '+E(x.text)+'</div>').join('');
 }
+// Lower bounds from occupied affix lists in four local event replays. Never treat these as capacities.
+const observed={assault:3,sange_and_yasha:4,ultimate_scepter:4,berserkers_sabatons:5,satanic:3,greater_crit:3,mjollnir:2,shivas_guard:3,guardian_greaves:4,hydras_breath:5,bloodstone:6,octarine_core:4,devastator:3,moon_shard:1,butterfly:2,yasha_and_kaya:1};
+const socketTypes=[
+ {key:'stats',label:()=>t('Stats & passives','Stats e passivas'),values:[25,50,75,100]},
+ {key:'active',label:()=>t('Active ability','Habilidade ativa'),values:[30,55,80,105]},
+ {key:'charge',label:()=>t('Extra charge','Carga extra'),values:[0,0,0,1]}
+];
+function socketState(r){
+ const saved=plan().sockets?.[r.id],manual=saved?.count,custom=Number.isInteger(manual)&&manual>=0&&manual<=32;
+ const count=r.slots??(custom?manual:r.minimum);
+ const choices=socketTypes.filter(x=>x.key==='stats'||r.active).flatMap(x=>x.values.flatMap((v,i)=>v?[{id:x.key+i,label:x.label()+' · '+rank()[i]+' +'+v+(x.key==='charge'?'':'%')}]:[]));
+ const slots=Array.from({length:count},(_,i)=>choices.find(x=>x.id===saved?.slots?.[i])?.id||'');
+ const label=r.slots!=null?String(count):custom?count+' '+t('manual','manual'):count?'≥ '+count+' '+t('observed','observados'):t('Unknown','Desconhecido');
+ return {count,choices,slots,label,custom};
+}
+function sockets(r,open){
+ if(r.group>1)return '';
+ const {count,choices,slots,label,custom}=socketState(r);
+ const id=E(r.id);
+ return '<details class="bp-sockets" data-sockets="'+id+'" '+(open?'open':'')+'><summary>'+t('Item augments','Augments do item')+' · '+slots.filter(Boolean).length+' / '+label+'</summary>'+
+ (r.slots==null?'<label>'+t('Sockets shown in game','Sockets no jogo')+'<input data-cap="'+id+'" type="number" min="0" max="32" placeholder="?" value="'+(custom?count:'')+'"></label><small>'+t('Replay counts are minimums. Enter the actual total to plan all slots.','Os replays indicam mínimos. Introduz o total real para planear todos os sockets.')+'</small>':'')+
+ slots.map((value,i)=>'<label><span>'+(i+1)+'</span><select data-slot="'+i+'" aria-label="'+E(r.name)+' · Socket '+(i+1)+'"><option value="">'+t('Empty','Livre')+'</option>'+choices.map(c=>'<option value="'+c.id+'" '+(c.id===value?'selected':'')+'>'+E(c.label)+'</option>').join('')+'</select></label>').join('')+'</details>';
+}
+function statName(s){
+ const labels={AbilityCooldown:t('Cooldown reduction','Redução de cooldown'),AbilityManaCost:t('Mana cost reduction','Redução do custo de mana'),AbilityChargeRestoreTime:t('Charge recovery time reduction','Redução do tempo de recarga'),additional_levels:t('Extra ability levels','Níveis extra'),max_travel_distance:t('Extra travel distance','Distância adicional'),bonus_potency:t('Bonus item potency','Potência extra do item'),max_hp_regen:t('Maximum HP regeneration','Regeneração máxima de vida'),max_speed:t('Maximum speed','Velocidade máxima'),bounce_count:t('Extra bounces','Saltos extra'),AbilityCastRange:t('Cast range','Alcance da habilidade')};
+ return labels[s]||human(s).replace(/\b(pct|percent)\b/gi,'%').replace(/\bhp\b/gi,'HP').replace(/\bnum\b/gi,'Number of').replace(/\bms\b/gi,'move speed');
+}
+function comparison(a){
+ return '<div class="bp-compare">'+a.groups.map(g=>
+ (a.groups.length>1?'<b>'+E(g.name)+'</b>':'')+
+ g.values.map(v=>'<div class="bp-measure">'+E(statName(v.stat))+'</div><div class="souv-ranks">'+v.tiers.map((value,i)=>'<div class="souv-rank rank-'+i+'"><small>'+E(rank()[i])+'</small><b>'+E(value)+'</b></div>').join('')+'</div>').join('')).join('')+'</div>';
+}
 function catalog(h){
+ const seen=window.midwaySocketMinimums?.()||{};
  const list=[],souvenirs=new Map(V18_DATA.filter(s=>v18Pool(s.name,h)).map(s=>[s.name,s]));
  function add(group,id,name,art,cost=0,info='',more='',parent=''){
   const terms=normalize([name,info,more.replace(/<[^>]*>/g,' ')].join(' '));
-  list.push({group,id,name,art,cost,info,more,parent,terms})
+  const slug=id.slice(2),slots=group===1?items.find(x=>x.id===slug)?.slots:null;
+  const active=group===0?!!shopDetails[slug][1]:group===1&&ANTIQUE_EFFECTS[slug].some(x=>x.kind==='active');
+  const minimum=Math.max(observed[slug]||0,seen['item_'+slug]||0);
+  list.push({group,id,name,art,cost,info,more,parent,terms,slots,active,minimum})
  }
  for(const index of shop.heroes[h]){
   const [name,cost,slug]=shop.items[index], [stats,active,passive]=shopDetails[slug];
@@ -58,16 +94,16 @@ function catalog(h){
   effects(a.stats.map(local).join('; '),ANTIQUE_EFFECTS[a.id].map(x=>({...x,text:local(x.text)})))+
   '<details><summary>'+t('Recipe','Receita')+'</summary>'+a.routes.map(r=>'<p>'+r.map(E).join(' + ')+' + '+E(a.scroll)+' '+t('scroll','receita')+'</p>').join('')+'</details>');
  for(const s of souvenirs.values())add(2,'s:'+s.id,s.name,v17Art(s.name),0,(s.main.includes(h)?t('Main','Principal'):'Flex')+(state.souvenirDone?.includes(s.name)?' · ✓':''),
-  '<details><summary>'+t('Effect','Efeito')+'</summary><p>'+E(s.effect)+'</p></details>');
+  '<div class="bp-effect">'+E(s.effect)+'</div>');
  for(const a of all()){
   const skill=a.kind==='skill',s=souvenirs.get(a.souvenir);
   if(skill?a.hero!==h:!s)continue;
-  const more='<details><summary>'+t('Values by rarity','Valores por raridade')+'</summary>'+a.groups.map(g=>'<b>'+E(g.name)+'</b>'+g.values.map(v=>'<p>'+E(human(v.stat))+'</p><div class="souv-ranks">'+v.tiers.map((value,i)=>'<div class="souv-rank rank-'+i+'"><small>'+E(rank()[i])+'</small><b>'+E(value)+'</b></div>').join('')+'</div>').join('')).join('')+'</details>';
+  const more=comparison(a);
   add(skill?3:4,'u:'+a.id,a.name,skill?skillArt(a.groups[0]):v17Art(s.name),0,skill?'':s.name,more,skill?'':'s:'+s.id);
  }
  return list;
 }
-function builds(el){
+function builds(el,picker=null){
  if(!el)return;
  const storage='midway-builds-v1-'+(window.MidwayPrivateAccount||'local');
  if(storage!==key){
@@ -76,20 +112,28 @@ function builds(el){
   if(!heroPick&&state.hero)choose(state.hero);
  }
  const opts=heroes.map(h=>'<option '+(h===heroPick?'selected':'')+' value="'+E(h)+'">'+E(h)+'</option>').join('');
- el.innerHTML='<section class="bp" data-no-i18n><div class="bp-header">'+(heroPick?icon(heroPick):'')+'<div><h2>Build Planner</h2><small>'+t('Saved in this browser · Separate from your active run','Guardado neste browser · Independente da run atual')+'</small></div><select id="bpHero" aria-label="'+t('Hero','Herói')+'"><option disabled '+(!heroPick?'selected':'')+'>'+t('Choose a hero','Escolhe um herói')+'</option>'+opts+'</select></div><p id="bpWarning" role="alert"></p><div id="bpBody"></div></section>';
+ el.innerHTML='<section class="bp" data-no-i18n><div class="bp-header">'+(heroPick?icon(heroPick):'')+'<div><h2>Build Planner</h2><small>'+t('Saved in this browser · Separate from your active run','Guardado neste browser · Independente da run atual')+'</small></div>'+(heroPick?'<button id="bpGrid">'+t('Change hero','Mudar herói')+'</button>':'')+'<select id="bpHero" aria-label="'+t('Hero','Herói')+'"><option disabled '+(!heroPick?'selected':'')+'>'+t('Choose a hero','Escolhe um herói')+'</option>'+opts+'</select></div><p id="bpWarning" role="alert"></p><div id="bpBody"></div></section>';
  const get=id=>el.querySelector('#bp'+id),body=get('Body');
  function redraw(){saveBuild();builds(el)}
- get('Hero').onchange=e=>{choose(e.target.value);redraw()};
- if(!heroPick){
-  body.className='bp-grid';
-  body.innerHTML=heroes.map(h=>'<button data-pick-hero="'+E(h)+'">'+icon(h)+' '+E(h)+'</button>').join('');
-  body.onclick=e=>{const b=e.target.closest('[data-pick-hero]');if(b){choose(b.dataset.pickHero);redraw()}};
+ function pick(h){
+  const exists=Array.isArray(book[h]?.plans);
+  choose(h);
+  if(picker==='new'&&exists){const b=current();b.index=b.plans.push(blank(b.plans.length+1))-1}
+  redraw();
+ }
+ if(get('Grid'))get('Grid').onclick=()=>builds(el,'switch');
+ get('Hero').onchange=e=>pick(e.target.value);
+ if(!heroPick||picker){
+  body.innerHTML='<div class="bp-picker"><h3>'+ (picker==='new'?t('New build · Choose a hero','Nova build · Escolhe um herói'):t('Choose a hero','Escolhe um herói'))+'</h3>'+(heroPick?'<button id="bpBack">'+t('Back to build','Voltar à build')+'</button>':'')+'</div><div class="bp-grid bp-heroes">'+heroes.map(h=>'<button data-pick-hero="'+E(h)+'" aria-pressed="'+(heroPick===h)+'">'+icon(h)+'<span>'+E(h)+'</span></button>').join('')+'</div>';
+  if(get('Back'))get('Back').onclick=()=>builds(el);
+  if(get('Grid'))get('Grid').remove();
+  body.onclick=e=>{const b=e.target.closest('[data-pick-hero]');if(b)pick(b.dataset.pickHero)};
   return;
  }
  const b=current(),entries=catalog(heroPick),lookup=new Map(entries.map(x=>[x.id,x]));
  const groups=[t('Shop','Loja'),'Antiques','Souvenirs',t('Skill augments','Augments de skills'),t('Souvenir augments','Augments de Souvenirs')];
  const options=b.plans.map((p,i)=>'<option value="'+i+'" '+(i===b.index?'selected':'')+'>'+E(p.name||'Build '+(i+1))+'</option>').join('');
- body.innerHTML='<div class="bp-layout"><aside><div class="bp-row"><select id="bpPlans" aria-label="Build">'+options+'</select><button id="bpNew">+ '+t('New','Nova')+'</button></div><input id="bpName" maxlength="48" aria-label="'+t('Build name','Nome da build')+'" value="'+E(plan().name)+'"><div class="bp-row"><button id="bpCopy">'+t('Duplicate','Duplicar')+'</button><button id="bpDelete">'+t('Delete','Apagar')+'</button></div><div id="bpList"></div></aside><div class="bp-catalog"><div id="bpTabs"></div><input type="search" aria-label="'+t('Search by name or effect','Pesquisar por nome ou efeito')+'" id="bpSearch" placeholder="'+t('Search by name or effect · range, lifesteal, armor…','Pesquisar por nome ou efeito · alcance, lifesteal, armor…')+'" value="'+E(search)+'"><div class="bp-grid" id="bpCards"></div><p class="notice">'+t('Base prices before discounts. Regular shop pool','Preços base antes de descontos. Itens normais da loja')+' · <a href="https://dotaantiques.com/items" target="_blank" rel="noopener noreferrer">Dota Antiques</a> · 16/12/2026</p></div></div>';
+ body.innerHTML='<div class="bp-layout"><aside><div class="bp-order">'+t('My builds','As minhas builds')+'</div><div class="bp-row"><select id="bpPlans" aria-label="Build">'+options+'</select><button id="bpNew">+ '+t('New','Nova')+'</button></div><label class="bp-rename">'+t('Build name','Nome da build')+'<input id="bpName" maxlength="48" aria-label="'+t('Build name','Nome da build')+'" value="'+E(plan().name)+'"></label><div class="bp-row"><button id="bpCopy">'+t('Duplicate','Duplicar')+'</button><button id="bpDelete">'+t('Delete','Apagar')+'</button></div><div id="bpList"></div></aside><div class="bp-catalog"><div id="bpTabs"></div><input type="search" aria-label="'+t('Search by name or effect','Pesquisar por nome ou efeito')+'" id="bpSearch" placeholder="'+t('Search by name or effect · range, lifesteal, armor…','Pesquisar por nome ou efeito · alcance, lifesteal, armor…')+'" value="'+E(search)+'"><div class="bp-grid" id="bpCards"></div><p class="notice">'+t('Base prices before discounts. Regular shop pool','Preços base antes de descontos. Itens normais da loja')+' · <a href="https://dotaantiques.com/items" target="_blank" rel="noopener noreferrer">Dota Antiques</a> · 16/12/2026</p></div></div>';
  const budget=window.midwayBuildBudget?.()||{count:0,amount:35000};
  function paint(){
   get('Warning').textContent=warning;
@@ -98,8 +142,10 @@ function builds(el){
   const total=rows.reduce((n,r)=>n+r.cost,0),left=budget.amount-total;
   const guide='<div class="bp-guide'+(left<0?' over':'')+'" role="status"><div><b>'+t('Target','Objetivo')+'</b><b>'+gold(budget.amount)+'</b></div><progress max="'+Math.max(1,budget.amount)+'" value="'+Math.min(total,budget.amount)+'"></progress><b>'+gold(Math.abs(left))+' '+(left<0?t('over budget','acima do orçamento'):t('left','disponível'))+'</b><small>'+
     (budget.count>=5?t('Median gold earned across '+budget.count+' recorded matches.','Mediana do ouro ganho em '+budget.count+' partidas com dados.'):t('Estimate from 4 replays. Personal median after 5 matches with gold data.','Estimativa de 4 replays. Mediana pessoal após 5 partidas com ouro registado.'))+' '+t('Before discounts and other purchases.','Antes de descontos e outras compras.')+'</small></div>';
-  get('List').innerHTML='<div class="bp-total"><b>'+E(heroPick)+'</b><strong>'+gold(total)+'</strong></div>'+guide+
-   (rows.length?rows.map((r,i)=>'<div class="bp-pick">'+r.art+'<div><small>'+E(groups[r.group])+(r.parent?' · '+E(r.info):'')+'</small><b>'+E(r.name)+'</b></div><button data-move="'+E(r.id)+'" '+(!i?'disabled':'')+' aria-label="'+t('Move up','Subir')+' '+E(r.name)+'">↑</button><button data-remove="'+E(r.id)+'" aria-label="'+t('Remove','Remover')+' '+E(r.name)+'">×</button></div>').join(''):'<p class="notice">'+t('Pick items in purchase order. Add souvenirs and upgrades to plan the run.','Escolhe itens por ordem de compra. Acrescenta Souvenirs e melhorias para planear a run.')+'</p>');
+  const expanded=new Set([...body.querySelectorAll('.bp-sockets[open]')].map(d=>d.dataset.sockets));
+  get('Cards').dataset.page=page;
+  get('List').innerHTML='<div class="bp-total"><b>'+E(heroPick)+'</b><strong>'+gold(total)+'</strong></div>'+guide+'<div class="bp-order">'+t('Purchase order','Ordem de compra')+'</div>'+
+   (rows.length?rows.map((r,i)=>'<div class="bp-pick">'+r.art+'<div><small>'+E(groups[r.group])+(r.parent?' · '+E(r.info):'')+'</small><b>'+E(r.name)+'</b></div><button data-move="'+E(r.id)+'" '+(!i?'disabled':'')+' aria-label="'+t('Move up','Subir')+' '+E(r.name)+'">↑</button><button data-remove="'+E(r.id)+'" aria-label="'+t('Remove','Remover')+' '+E(r.name)+'">×</button></div>'+sockets(r,expanded.has(r.id))).join(''):'<p class="notice">'+t('Pick items in purchase order. Add souvenirs and upgrades to plan the run.','Escolhe itens por ordem de compra. Acrescenta Souvenirs e melhorias para planear a run.')+'</p>');
   const inPool=(x,i)=>i===0?x.group<=1:x.group===i;
   get('Tabs').innerHTML=groups.map((g,i)=>i===1?'':'<button data-pool="'+i+'" aria-pressed="'+(page===i)+'">'+(i===0?t('Items','Itens'):E(g))+' · '+entries.filter(x=>inPool(x,i)).length+'</button>').join('');
   const words=normalize(search).match(/(?:attack|cast) range|\S+/g)||[];
@@ -109,16 +155,35 @@ function builds(el){
    if(!section.length)return '';
    return (page===0?'<h3 class="bp-section">'+(i?'Antiques':t('Regular shop','Loja normal'))+' <span>'+section.length+'</span></h3>':'')+section.map(r=>{
    const on=picks.includes(r.id);
-   return '<article><button data-build-id="'+E(r.id)+'" aria-pressed="'+on+'">'+r.art+'<span><b>'+E(r.name)+'</b><small>'+(r.cost?gold(r.cost):'')+(r.cost&&r.info?' · ':'')+E(r.info)+'</small></span><strong>'+(on?'✓':'+')+'</strong></button>'+r.more+'</article>';
+   return '<article><button data-build-id="'+E(r.id)+'" aria-pressed="'+on+'">'+r.art+'<span><b>'+E(r.name)+'</b><small>'+(r.cost?gold(r.cost):'')+(r.cost&&r.info?' · ':'')+E(r.info)+'</small>'+(r.group<=1?'<small class="bp-cap">Sockets · '+socketState(r).label+'</small>':'')+'</span><strong>'+(on?'✓':'+')+'</strong></button>'+r.more+'</article>';
    }).join('');
   }).join('')||'<p>'+t('No matches','Sem resultados')+'</p>';
   for(const img of body.querySelectorAll('img')){img.addEventListener('error',()=>img.remove(),{once:true});if(img.complete&&!img.naturalWidth)img.remove()}
  }
  get('Plans').onchange=e=>{b.index=Number(e.target.value);redraw()};
  get('Name').oninput=e=>{plan().name=e.target.value;get('Plans').selectedOptions[0].textContent=plan().name||'Build '+(b.index+1);saveBuild();get('Warning').textContent=warning};
- get('New').onclick=()=>{b.index=b.plans.push(blank(b.plans.length+1))-1;redraw()};
- get('Copy').onclick=()=>{b.index=b.plans.push({name:plan().name.slice(0,44)+' (2)',picks:[...plan().picks]})-1;redraw()};
+ get('New').onclick=()=>{builds(el,'new');el.scrollIntoView({block:'start'})};
+ get('Copy').onclick=()=>{b.index=b.plans.push({name:plan().name.slice(0,44)+' (2)',picks:[...plan().picks],sockets:structuredClone(plan().sockets||{})})-1;redraw()};
  get('Delete').onclick=()=>{if(!confirm(t('Delete this build? ','Apagar esta build? ')+plan().name))return;b.plans.splice(b.index,1);if(!b.plans.length)b.plans.push(blank(1));b.index=0;redraw()};
+ body.onchange=e=>{
+  const target=e.target,box=target.closest('.bp-sockets');if(!box)return;
+  const r=lookup.get(box.dataset.sockets);if(!r)return;
+  const {slots,choices,custom,count}=socketState(r);
+  let cap=custom?count:null;
+  if(target.hasAttribute('data-cap')){
+   if(!target.validity.valid){target.reportValidity();return}
+   cap=target.value===''?null:target.valueAsNumber;
+   if(slots.slice(cap??r.minimum).some(Boolean)&&!confirm(t('Remove augments above this limit?','Remover os augments acima deste limite?'))){target.value=custom?count:'';return}
+   slots.length=Math.min(slots.length,cap??r.minimum);
+  }else if(target.hasAttribute('data-slot')){
+   const i=Number(target.dataset.slot);
+   if(i>=slots.length||target.value&&!choices.some(c=>c.id===target.value))return;
+   slots[i]=target.value;
+  }else return;
+  (plan().sockets??={})[r.id]={count:cap,slots};
+  saveBuild();paint();
+  get('List').querySelector('[data-sockets="'+r.id+'"] '+(target.hasAttribute('data-cap')?'input':'[data-slot="'+target.dataset.slot+'"]'))?.focus({preventScroll:true});
+ };
  get('Search').oninput=e=>{search=e.target.value;paint()};
  body.onclick=e=>{
   const btn=e.target.closest('button');if(!btn)return;
@@ -130,6 +195,7 @@ function builds(el){
   else if(i>=0){
    const linked=p.filter(k=>lookup.get(k)?.parent===id);
    if(linked.length&&!confirm(t('Remove the associated augments too?','Remover também os Augments associados?')))return;
+   if(plan().sockets)delete plan().sockets[id];
    plan().picks=p.filter(k=>k!==id&&!linked.includes(k));
   }else{if(r.parent&&!p.includes(r.parent))p.push(r.parent);p.push(id)}
   saveBuild();paint();
