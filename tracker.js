@@ -517,6 +517,24 @@ async function stopReplayWatch(w){
  try{await queueWrite(w,[])}catch{}
  render();
 }
+async function replayFeedback(w,ids){
+ if(!ids.length)return '';
+ const unknown=t('Downloader not detected. Check PowerShell.','Programa de downloads não detetado. Verifica o PowerShell.');
+ try{
+  const f=await (await w.dir.getFileHandle('status.json')).getFile();
+  if(f.size>8192)return unknown;
+  const x=JSON.parse(await f.text()),age=Date.now()-x.at;
+  if(x.account!==w.account||!Number.isSafeInteger(x.at)||age<0)return unknown;
+  if(x.phase==='cooldown'&&age<3600000)return t('OpenDota rate limit. Waiting one hour.','Limite do OpenDota. Pausa de uma hora.');
+  if(x.phase==='full')return t('20 files in Midway-Recovery. Move old downloads first.','20 ficheiros em Midway-Recovery. Move primeiro os downloads antigos.');
+  if(x.phase==='limit')return t('30 lookups reached. Downloader stopped.','30 consultas atingidas. Programa parado.');
+  if(age>(x.phase==='fetching'?240000:50000))return unknown;
+  const results=ids.map(id=>x.results?.[id]).filter(v=>typeof v==='string');
+  const absent=results.filter(v=>['no-locator','stratz-no-locator','stratz-not-found'].includes(v)).length;
+  const errors=results.filter(v=>!v.startsWith('downloaded-')).length-absent;
+  return [x.phase==='fetching'?t('Checking replay','A verificar replay'):t('Downloader active','Programa ativo'),x.stratz?'OpenDota + STRATZ':'OpenDota',absent+' '+t('without address','sem endereço'),errors+' '+t('errors','erros')].join(' · ');
+ }catch{return unknown}
+}
 async function scanReplays(w){
  if(replayWatch!==w)return;
  if(!privateMode||!window.MidwayPrivateAdmin||store.account!==w.account)return stopReplayWatch(w);
@@ -544,6 +562,9 @@ async function scanReplays(w){
    else w.retry.set(next.id,Date.now()+600000);
   }
   w.summary=t('Files checked successfully','Ficheiros validados')+' · '+w.done.size+' · '+t('waiting for files','à espera de ficheiro')+' · '+missing.length+' · '+t('retry','repetir')+' · '+w.retry.size;
+  const feedback=await replayFeedback(w,missing);
+  if(replayWatch!==w)return;
+  if(feedback)w.summary+=' · '+feedback;
   const el=document.getElementById('watchSummary');if(el)el.textContent=w.summary;
  }catch{
   partyReplayStatus=t('Recovery paused. Check folder access.','Recuperação interrompida. Verifica o acesso à pasta.');
