@@ -107,7 +107,7 @@ export class FreeMetadataEngine{
        outcome.result!=='unknown'&&outcome.result!==run.result||outcome.difficulty!=null&&outcome.difficulty!==run.difficulty||
        [e,prior].some(v=>v&&(v.hero!==run.hero||Date.parse(v.date)!==start*1000||v.duration!=null&&v.duration!==duration||
          v.result!=='unknown'&&v.result!==run.result||v.difficulty!=null&&v.difficulty!==run.difficulty||
-         v.deaths!=null&&v.deaths!==run.deaths||metrics.some(k=>v.stats?.[k]!=null&&v.stats[k]!==run.stats[k]))))
+         v.deaths!=null&&v.deaths!==run.deaths||v.archivedDamage!=null&&v.archivedDamage!==run.stats.damage||metrics.some(k=>v.stats?.[k]!=null&&v.stats[k]!==run.stats[k]))))
       return {error:'conflicting-record'};
     if(e.decoded&&e.collection&&prior&&['midway-public-metadata','midway-replay'].includes(prior.source)&&
        !metrics.some(k=>run.stats[k]!=null&&(e.stats?.[k]==null||prior.stats?.[k]==null))&&
