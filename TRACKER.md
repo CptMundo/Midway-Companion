@@ -382,3 +382,5 @@ Live Run and Build Planner remain separate. Party, Library and Guides group exis
 
 ## Item capacity update · 18 December
 Supersedes replay minimums. All 38 regular shop items use the sockets field of https://midwaywiki.com/data/items.json, cross-checked against the number of base components in that snapshot (exclude recipe scrolls, count repeated components). Shard has zero. The 26 Antique counts also match. This is community data. Shop overrides still work per plan. Clear a manual count to restore the default. Rarity uses color and text.
+
+The event's support_all (Augment Amplifier) has 0/15/25/35 in npc_items_affixes.txt. Offer the three positive tiers on both passive and active items. A single amplifier previews relative increases for stat and active bonuses only. Combined stacking is not assumed. The separate support_adjacent entry has AffixDropDisabled=1.
