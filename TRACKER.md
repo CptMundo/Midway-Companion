@@ -379,3 +379,11 @@ The soft target uses the current profile's median recorded gold earned across co
 
 ## Planner · navigation, rarity comparisons and socket plans
 Live Run and Build Planner remain separate. Party, Library and Guides group existing routes. Change hero resumes the last plan, New opens the gallery for a fresh build. Item sockets belong to each locally saved plan. Antique counts use the existing 26 catalog entries. Regular shop cards show lower bounds from occupied affix lists in four sample replays and the current profile, or unknown. Enter the in-game count per plan when known. The editor supports up to 32 entries per item, a UI limit only. It does not simulate all stacking or game eligibility rules. Values for item stats/passives (25/50/75/100%), actives (30/55/80/105%) and extra charge (legendary only) follow dark_carnival/scripts/npc/npc_items_affixes.txt and addon_english.txt. Skill and souvenir comparisons preserve all four source values including zero.
+
+## Item capacity update · 18 December
+Supersedes replay minimums. All 38 regular shop items use the sockets field of https://midwaywiki.com/data/items.json, cross-checked against the number of base components in that snapshot (exclude recipe scrolls, count repeated components). Shard has zero. The 26 Antique counts also match. This is community data. Shop overrides still work per plan. Clear a manual count to restore the default. Rarity uses color and text.
+
+The event's support_all (Augment Amplifier) has 0/15/25/35 in npc_items_affixes.txt. Offer the three positive tiers on both passive and active items. A single amplifier previews relative increases for stat and active bonuses only. Combined stacking is not assumed. The separate support_adjacent entry has AffixDropDisabled=1.
+
+## Per-item projection
+Show base and planned values for fields with explicit apply_stat_bonus or apply_active_bonus flags from the installed npc_items_levels_override.txt and known numeric bases in the Midway Wiki item snapshot or npc_items_custom.txt. Estimates use the sum of same-type bonuses multiplied by one amplifier. The results do not simulate game rounding, caps, multiple amplifier stacking or conditional hero states. Unknown bases are omitted. Force Boots push length and ability cast range are both 750 before active modifiers.

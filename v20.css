@@ -826,3 +826,32 @@ header .steam-identity .peer-avatar{width:36px;height:36px;flex:0 0 36px;font-si
  .bp-compare .souv-ranks{gap:3px}
  .bp-compare .souv-rank small{font-size:10px}
 }
+
+#bpCards button .bp-add{width:auto;height:auto;min-height:34px;display:inline-flex;align-items:center;justify-content:center;padding:6px 12px;border-radius:9px;background:#6046a8;color:#fff;border:1px solid #947ae0;font:inherit;font-size:13px;font-weight:700;white-space:nowrap}
+#bpCards button:hover .bp-add{background:#7959ce}
+#bpCards button[aria-pressed=true] .bp-add{background:#194b42;color:#a2f4d8;border-color:#489481}
+.bp-stats span.bp-health{color:#ffb6b9;background:#402832}
+.bp-stats span.bp-agility{color:#a7e7b2;background:#23372e}
+.bp-stats span.bp-mana{color:#a4d6ff;background:#21334d}
+.bp-stats span.bp-attack{color:#ffcf92;background:#403126}
+.bp-stats span.bp-magic{color:#d4baff;background:#35294b}
+.bp-stats span.bp-other{color:#dce0ef;background:#313344}
+.bp-adjust{margin:9px 0}
+.bp-sockets .bp-adjust summary{font-size:12px;color:#b9b6cd}
+.bp-sockets select{background:#242333;color:#ebeaf7;padding:9px 4px}
+.bp-sockets option{color:#eee;background:#232237}
+.bp-sockets [data-rank="0"]{color:#e2e2eb;background:#30303d;border-color:#737282}
+.bp-sockets [data-rank="1"]{color:#9eebc4;background:#1b392f;border-color:#458365}
+.bp-sockets [data-rank="2"]{color:#a9d6ff;background:#203852;border-color:#5388c4}
+.bp-sockets [data-rank="3"]{color:#ffda8c;background:#45351e;border-color:#b38a3d}
+@media(max-width:520px){#bpCards article>button{gap:8px;padding:11px}#bpCards button .bp-add{padding:5px 7px;font-size:12px}}
+
+.bp-amplified{background:#302941;border-left:3px solid #c1a5ff;padding:9px 12px;border-radius:6px;font-size:13px;line-height:1.6;font-variant-numeric:tabular-nums}
+.bp-amplified b{color:#d8c7ff}
+.bp-amplified small{font-size:12px;margin:3px 0}
+
+.bp-results{margin-top:10px;padding-top:10px;border-top:1px solid #49425e;font-size:13px}
+.bp-results h4{margin:10px 0 4px;font-weight:650;color:#d1bbff}
+.bp-diff{display:flex;justify-content:space-between;gap:5px;flex-wrap:wrap;padding:5px 0;color:#cdc8db;border-bottom:1px solid #ffffff0d;font-size:12px;font-variant-numeric:tabular-nums}
+.bp-diff b{color:#89e7c6;font-size:13px}
+.bp-results small{margin-top:8px;font-size:11px}
