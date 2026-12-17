@@ -101,6 +101,7 @@ try{
  for(let i=0;i<105;i++){const id=String(2000+i);engine.cloud.observeSteam('123',[{matchId:id,sequence:id,source:'steam-history',classification:'event-history-lobby-12-four-player',hero:'Axe',date:'2026-12-15T12:00:00Z',result:'unknown',itemIds:[],teammates:[{id:'200',hero:'Lina'}]}]);}
  const first=await (await call('party-activity',friend,{after:''})).json();assert.equal(first.matches.length,100);assert.ok(first.next);
  const second=await (await call('party-activity',friend,{after:first.next})).json();assert.equal(second.matches.length,8);assert.equal(second.next,null);assert.equal(new Set([...first.matches,...second.matches].map(m=>m.matchId)).size,108);
+ {
  // Partial inventory and personal damage are independent of full scorecard status.
  const baseRun={matchId:'9900',hero:'Axe',heroId:2,sequence:'9901',date:r.date,result:'win',source:'steam-sequence',classification:'event-19-lobby-12-four-player',itemIds:[12299,12422],teammates:[{id:'200',hero:'Lina'}]};
  engine.cloud.save('123',[baseRun],true);engine.cloud.observeSteam('123',[baseRun]);
@@ -119,6 +120,7 @@ try{
  assert.equal(restored().archivedDamage,0);assert.equal(restored().source,'steam-sequence');
  assert.ok(restored().archivedItems.includes('item_dark_carnival_relic_eldwurms_heart'));
  engine.cloud.save('123',[{...baseRun,itemIds:[]}],true);assert.equal(restored().archivedDamage,0);assert.deepEqual(restored().itemIds,[12299,12422]);
+ }
  // Only authenticated non-owner portal openings are counted; no auto-sync or anonymous activity.
  assert.equal((await call('portal-load','0'.repeat(64))).status,403);assert.equal((await call('portal-load',token)).status,200);
  assert.equal((await call('portal-load',friend)).status,200);assert.equal((await call('portal-load',friend)).status,200);
