@@ -520,15 +520,15 @@ try{
  const heroPanel=await overview.locator('#ptHeroStats').boundingBox(),perfPanel=await overview.locator('#ptPerformanceOverview').boundingBox();
  assert.ok(Math.abs(heroPanel.y-perfPanel.y)<3&&perfPanel.x>heroPanel.x+heroPanel.width);
  assert.ok(Math.abs(heroPanel.height-perfPanel.height)<3);
- assert.equal(await overview.locator('#ptPerformanceOverview .pt-metric-card').count(),6);
+ assert.equal(await overview.locator('#ptPerformanceOverview .pt-metric-card').count(),3);
  assert.ok(!(await overview.locator('#ptEventOverview').textContent()).includes('Tracked event matches'));
  assert.equal(await overview.locator('#ptEventOverview .pt-kpi').first().evaluate(el=>getComputedStyle(el).textAlign),'center');
  assert.ok(await overview.getByRole('heading',{name:'Best win rate',exact:true}).isVisible());
  assert.equal(await overview.locator('.beta-podiums h3').first().evaluate(el=>getComputedStyle(el).textAlign),'center');
  const cards=overview.locator('#ptPerformanceOverview .pt-metric-card');
- const first=await cards.nth(0).boundingBox(),second=await cards.nth(1).boundingBox(),third=await cards.nth(2).boundingBox(),last=await cards.nth(5).boundingBox();
+ const first=await cards.nth(0).boundingBox(),second=await cards.nth(1).boundingBox(),third=await cards.nth(2).boundingBox();
  assert.ok(Math.abs(first.y-second.y)<3&&second.x>first.x&&third.y>first.y);
- assert.ok(Math.abs(last.width-first.width)<3);
+ assert.ok(third.width>first.width*1.8);
  assert.equal(await cards.nth(0).locator('.pt-measured').count(),0);
  assert.equal(await cards.nth(0).locator('.pt-metric-heading').getAttribute('title'),'10/10 measured runs');
  assert.equal(await cards.nth(0).locator('.pt-metric-heading').evaluate(e=>getComputedStyle(e).justifyContent),'center');
@@ -538,7 +538,7 @@ try{
  assert.equal(await cards.nth(0).locator('.pt-value-avg').textContent(),'Avg450');
  assert.equal(await cards.nth(0).locator('.pt-value-best').textContent(),'Best run900');
  assert.equal(await cards.nth(0).locator('.pt-value-total').textContent(),'Total4,500');
- assert.equal(await cards.nth(5).locator('.pt-value-best').textContent(),'Most deaths3');
+ assert.equal(await cards.nth(2).locator('.pt-value-best').textContent(),'Most deaths3');
  assert.ok(!(await cards.allTextContents()).join('').includes('—'));
  const valueBounds=await cards.nth(0).locator('.pt-metric-details span').evaluateAll(nodes=>nodes.map(n=>({x:n.offsetLeft,y:n.offsetTop})));
  assert.ok(valueBounds.every(v=>v.y===valueBounds[0].y)&&valueBounds[0].x<valueBounds[1].x&&valueBounds[1].x<valueBounds[2].x);
