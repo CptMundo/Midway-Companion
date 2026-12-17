@@ -292,13 +292,22 @@ try{
   assert.equal(await page.locator('.bp-pick').count(),5);
   assert.equal(await page.locator('#bpName').inputValue(),'Axe <test>');
   assert.equal(await page.evaluate(()=>JSON.stringify([state.hero,state.pins,state.runAugments,state.runSouvenirs])),runsBefore);
-  const reopened=await page.context().newPage();
+  const restored=await browser.newContext({storageState:await page.context().storageState(),viewport:{width:390,height:844}});
+  const reopened=await restored.newPage();
+  await reopened.route('**/*',route=>route.request().url().startsWith(url)?route.continue():route.abort());
   try{
-   await reopened.goto(page.url());
+   await reopened.goto(url);
    await reopened.locator('[data-v16-page=builds]').click();
    assert.equal(await reopened.locator('#bpName').inputValue(),'Axe <test>');
    assert.equal(await reopened.locator('.bp-pick').count(),5);
-  }finally{await reopened.close()}
+    const allHeroes=await reopened.locator('#bpHero option:not([disabled])').evaluateAll(options=>options.map(o=>o.value));
+   for(const h of allHeroes){
+    await reopened.locator('#bpHero').selectOption(h);
+    const counts=await reopened.locator('#bpTabs button').allTextContents();
+    assert.equal(counts.length,5);
+    assert.ok(counts.every(text=>Number(text.split(' · ').pop())>0),h+' '+counts);
+   }
+  }finally{await restored.close()}
  }
  await page.locator('[data-v16-page=augments]').click();
  assert.ok(await page.locator('.beta-augment .skill-art[data-skill-id]').count()>=36);
