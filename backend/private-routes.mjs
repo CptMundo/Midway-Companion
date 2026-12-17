@@ -217,12 +217,13 @@ export async function privateRoute(request,env,profileProvider){
     return json({account:member.account,name:p?.name??null,avatar:p?.avatar??null});
    }catch{return json({error:'Profile unavailable'},502)}
   }
-  if(['/api/cloud-save','/api/cloud-restore','/api/party-activity','/api/auto-preference','/api/auto-delta'].includes(path)){
+  if(path==='/api/owner-replay'&&!member.admin)return json({error:'Forbidden'},403);
+  if(['/api/owner-replay','/api/cloud-save','/api/cloud-restore','/api/party-activity','/api/auto-preference','/api/auto-delta'].includes(path)){
    if(request.method!=='POST'||!request.headers.get('Content-Type')?.startsWith('application/json'))return json({error:'Use JSON POST'},405);
    const ip=request.headers.get('CF-Connecting-IP'),limiter=env.PAID_METADATA_LIMITER||env.METADATA_LIMITER;
    if(!ip||!limiter)return json({error:'Storage protection unavailable'},503);
    // Read-only party archive must not compete with multi-batch backups/restores.
-   const scope=path==='/api/party-activity'?'party-archive':path==='/api/auto-delta'?'cloud-delta':path==='/api/cloud-save'?'backup-write':'cloud';
+   const scope=path==='/api/owner-replay'?'owner-replay':path==='/api/party-activity'?'party-archive':path==='/api/auto-delta'?'cloud-delta':path==='/api/cloud-save'?'backup-write':'cloud';
    const checks=await Promise.all([limiter.limit({key:scope+'-ip:'+ip}),limiter.limit({key:scope+'-account:'+member.account})]);
    if(checks.some(x=>!x.success))return json({error:'Storage rate limit'},429);
    const reader=request.body?.getReader();if(!reader)return json({error:'Invalid request'},400);
@@ -230,6 +231,10 @@ export async function privateRoute(request,env,profileProvider){
    try{for(;;){const {done,value}=await reader.read();if(done)break;bytes+=value.byteLength;if(bytes>1048576)return json({error:'Backup batch too large'},413);raw+=decoder.decode(value,{stream:true})}raw+=decoder.decode()}finally{try{await reader.cancel()}catch{}reader.releaseLock()}
    let data;try{data=JSON.parse(raw)}catch{return json({error:'Invalid request'},400)}
    if(!data||typeof data!=='object'||Array.isArray(data)||Object.hasOwn(data,'account')||Object.hasOwn(data,'token'))return json({error:'Invalid request'},400);
+   if(path==='/api/owner-replay'){
+    const {preview,matchId,start,duration,players,table}=data;
+    return json(await privateRPC(env,'owner-replay',{token,preview,matchId,start,duration,players,table}));
+   }
    return json(await privateRPC(env,path.slice(5),{token,...(path==='/api/cloud-save'?{runs:data.runs}:path==='/api/auto-preference'?{enabled:data.enabled}:path==='/api/auto-delta'?{after:data.after??0}:{after:data.after??''})}));
   }
   if(path==='/api/party-compare'){

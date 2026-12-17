@@ -128,6 +128,24 @@ try{
  assert.ok(restored().archivedItems.includes('item_dark_carnival_relic_eldwurms_heart'));
  engine.cloud.save('123',[{...baseRun,itemIds:[]}],true);assert.equal(restored().archivedDamage,0);assert.deepEqual(restored().itemIds,[12299,12422]);
  }
+ {
+  const {partyFixture}=await import('./replay-test.mjs');
+  const packet={...partyFixture,players:[{account:'123',slot:0,heroId:135,deaths:3},{account:'200',slot:1,heroId:135,deaths:3}]};
+  const m=packet.matchId;
+  const base={matchId:m,result:'win',date:new Date(packet.start*1000).toISOString(),duration:1200,hero:'Dawnbreaker',heroId:135,source:'steam-sequence',classification:'event-19-lobby-12-four-player',itemIds:[],deaths:3};
+  for(const id of ['123','200']){engine.auto.setPlayer(id,true);engine.cloud.observeSteam(id,[base]);engine.cloud.save(id,[base],true)}
+  const submit=async changes=>(await call('owner-replay',token,{...packet,...changes})).json();
+  assert.equal((await call('owner-replay',friend,packet)).status,403);
+  assert.equal((await submit({preview:true})).accounts.length,2);
+  assert.equal((await submit({start:packet.start+1})).error,'owner-match-unavailable');
+  assert.equal((await submit({players:[packet.players[0],{...packet.players[1],slot:0}]})).error,'invalid-replay');
+  assert.equal((await submit({players:[packet.players[0],{...packet.players[1],heroId:2}]})).error,'conflicting-record');
+  assert.ok(engine.cloud.archived(m).every(s=>!s.decoded));
+  const result=await submit({});assert.equal(result.updated,2);assert.equal(result.failed,0);
+  assert.equal(engine.cloud.archived(m).find(s=>s.account==='200').stats.damage,2222);
+  assert.equal(engine.cloud.archived(m).find(s=>s.account==='123').stats.damage,1234);
+  assert.equal((await submit({})).unchanged,2);
+ }
  // Only authenticated non-owner portal openings are counted; no auto-sync or anonymous activity.
  assert.equal((await call('portal-load','0'.repeat(64))).status,403);assert.equal((await call('portal-load',token)).status,200);
  assert.equal((await call('portal-load',friend)).status,200);assert.equal((await call('portal-load',friend)).status,200);

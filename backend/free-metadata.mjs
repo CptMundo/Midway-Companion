@@ -34,7 +34,7 @@ const missingLevel=column=>`(COALESCE(json_type(${column},'$.difficulty'),'null'
 const missingItems=column=>['items','souvenirs','augments'].map(k=>`COALESCE(json_type(${column},'$.${k}'),'null')!='array'`).join(' OR ');
 const incomplete=v=>v.levels!==1||v.difficulty_missing===1||v.items_missing===1||v.stats_missing===1||v.publication_missing===1;
 const diagnosticFields=v=>[...metrics.filter(k=>v['archive_'+k]||v['cloud_'+k]),...(v.levels!==1||v.difficulty_missing||v.cloud_difficulty?['difficulty']:[]),...(v.archive_collection?['collection']:[]),...['items','souvenirs','augments'].filter(k=>v['cloud_'+k]),...(v.cloud_source?['advancedSource']:[]),...(v.cloud_result?['result']:[]),...(v.cloud_duration?['duration']:[])];
-const RELEASE='collections-only-v12'; // Admin-only report for the latest hourly or forced cycle.
+const RELEASE='party-replay-v13'; // Admin-only report for the latest hourly or forced cycle.
 const RECENT_PAID_RESERVE=20,CACHE_REPAIR_INTERVAL=30*MINUTE;
 const LOOKUP_INTERVAL=15*MINUTE,LOOKUP_MAX=2;
 // Only recent locator failures qualify for early read-only checks. Never retry rejected POSTs early.
@@ -77,6 +77,53 @@ export class FreeMetadataEngine{
   return this.env.PRIVATE_BETA==='1'&&this.metadataEnabled()&&this.auto.enabled()&&autoWindow(now)&&this.access.member(account)&&this.auto.status(account,now).optedIn&&!!this.sql.exec('SELECT account FROM party_archive WHERE match_id=? AND account=?',matchId,account).toArray()[0];
  }
  metadataAdmin(now=Date.now()){const day=Math.floor(now/DAY),jobs=this.sql.exec("SELECT status,COUNT(*) AS n FROM auto_metadata_jobs GROUP BY status").toArray();const hourly=this.sql.exec('SELECT at,payload FROM auto_metadata_hourly WHERE id=1').toArray()[0];return {hourly:hourly?{at:hourly.at,...JSON.parse(hourly.payload)}:null,enabled:this.metadataEnabled(),callsToday:this.sql.exec('SELECT calls FROM auto_metadata_usage WHERE day=?',day).toArray()[0]?.calls||0,limit:AUTO_META_DAILY,recovered:jobs.find(j=>j.status==='done')?.n||0,pending:jobs.find(j=>j.status==='pending')?.n||0,unavailable:jobs.find(j=>j.status==='unavailable')?.n||0};}
+ // A signed-in owner explicitly imports a recording. Decode the event table here, never accept client stats.
+ ownerReplay(data){
+  const {matchId,start,duration,players,table}=data,owner=this.access.owner();
+  if(!validMetadataId(matchId)||!Number.isSafeInteger(start)||start<=0||!Number.isSafeInteger(duration)||duration<1)return {error:'invalid-match'};
+  const archive=this.cloud.archived(matchId),outcome=this.cloud.outcome(matchId,archive);
+  const eligible=archive.filter(s=>this.auto.status(s.account).optedIn&&Date.parse(s.date)===start*1000&&
+    (s.duration==null||s.duration===duration));
+  if(!eligible.some(s=>s.account===owner))return {error:'owner-match-unavailable'};
+  if(data.preview===true)return {accounts:eligible.map(s=>s.account)};
+  if(!Array.isArray(players)||!players.length||players.length>4||!players.some(p=>p?.account===owner)||
+    new Set(players.map(p=>p?.account)).size!==players.length||new Set(players.map(p=>p?.slot)).size!==players.length||
+    typeof table!=='string'||table.length>266668||!table.startsWith('VkJLV'))return {error:'invalid-replay'};
+  const seats=Array.from({length:4},(_,player_slot)=>({player_slot}));
+  for(const p of players){
+   if(!eligible.some(s=>s.account===p.account)||!Number.isInteger(p.slot)||p.slot<0||p.slot>3||!Number.isSafeInteger(p.heroId)||!Number.isSafeInteger(p.deaths)||p.deaths<0)return {error:'invalid-player'};
+   seats[p.slot]={player_slot:p.slot,account_id:Number(p.account),hero_id:p.heroId,deaths:p.deaths};
+  }
+  const match={match_id:matchId,start_time:start,duration,players:seats,game_mode:19,lobby_type:12};
+  const runs=Object.create(null);let bytes;
+  try{
+   bytes=Uint8Array.from(atob(table),c=>c.charCodeAt(0));
+   for(const p of players){
+    const id=p.account,e=eligible.find(s=>s.account===id);
+    const run=globalThis.MidwayReplay.parseEventTable(bytes,match,id,matchId);
+    const saved=this.sql.exec('SELECT payload FROM cloud_runs WHERE account=? AND match_id=?',id,matchId).toArray()[0];
+    const prior=saved?JSON.parse(saved.payload):null;
+    if(run.hero!==e.hero||!validDifficulty(run.difficulty)||!Array.isArray(run.items)||
+       outcome.result!=='unknown'&&outcome.result!==run.result||outcome.difficulty!=null&&outcome.difficulty!==run.difficulty||
+       [e,prior].some(v=>v&&(v.hero!==run.hero||Date.parse(v.date)!==start*1000||v.duration!=null&&v.duration!==duration||
+         v.result!=='unknown'&&v.result!==run.result||v.difficulty!=null&&v.difficulty!==run.difficulty||
+         v.deaths!=null&&v.deaths!==run.deaths||v.archivedDamage!=null&&v.archivedDamage!==run.stats.damage||metrics.some(k=>v.stats?.[k]!=null&&v.stats[k]!==run.stats[k]))))
+      return {error:'conflicting-record'};
+    if(e.decoded&&e.collection&&prior&&['midway-public-metadata','midway-replay'].includes(prior.source)&&
+       !metrics.some(k=>run.stats[k]!=null&&(e.stats?.[k]==null||prior.stats?.[k]==null))&&
+       ['items','souvenirs','augments'].every(k=>Array.isArray(prior[k]))&&prior.difficulty===run.difficulty)continue;
+    const row={...run,itemIds:[],metadataOrigin:'owner-replay',metadataTransport:'https',metadataIntegrity:'provisional'};
+    if(!validBackupRun(row))return {error:'invalid-scorecard'};
+    runs[id]=row;
+   }
+  }catch{return {error:'invalid-event-table'}}
+  // Membership cannot change during synchronous validation and storage. Each cloud save has its own transaction.
+  const ids=Object.keys(runs);
+  if(ids.length)this.ctx.storage.transactionSync(()=>this.cloud.observe({matchId,runs}));
+  let updated=0;
+  for(const id of ids){try{this.cloud.save(id,[runs[id]],true);updated++}catch{/* Report partial writes for retry. */}}
+  return {matchId,updated,unchanged:players.length-ids.length,failed:ids.length-updated};
+ }
  publishScheduledGroup(group){
   if(!group?.runs||!validMetadataId(group.matchId))return;
   this.ctx.storage.transactionSync(()=>this.cloud.observe(group));
@@ -340,6 +387,11 @@ export class FreeMetadataEngine{
     if(op==='portal-load'){const member=await a.info(data.token);if(!member)return new Response(null,{status:403});this.recordUsage(member);return send({ok:true})}
     if(op==='logout'){await a.logout(data.token);return send({ok:true})}
     if(op==='grant'){const grant=await a.grant(data.token,data.run,data.account);return send({...grant,metadataMode:a.paidReady(await a.keyHash())?'paid':'free'})}
+    if(op==='owner-replay'){
+     const member=await a.info(data.token);
+     if(!member?.admin||member.account!==a.owner())return new Response(null,{status:403});
+     return send(this.ownerReplay(data));
+    }
     if(op==='investigate-match'){await a.admin(data.token,'view');return send(await this.investigateMatch(data.matchId));}
     if(op==='admin'){const action=data.action;const d=await a.admin(data.token,['auto-settings','auto-player','auto-metadata-settings','history-recovery-start','history-recovery-pause','auto-force'].includes(action)?'view':action,data.data);if(action==='auto-force')return send(await this.forceAutoCycle());if(action==='history-recovery-start'||action==='history-recovery-pause')this.setHistoryRecovery(action==='history-recovery-start');if(action==='auto-settings')this.auto.setEnabled(data.data?.enabled===true);if(action==='auto-metadata-settings')this.sql.exec('INSERT INTO auto_metadata_settings VALUES(1,?) ON CONFLICT(id) DO UPDATE SET enabled=excluded.enabled',data.data?.enabled===true?1:0);if(action==='auto-player'){if(typeof data.data?.enabled!=='boolean')throw Error('invalid-auto-player');this.auto.setPlayer(data.data.account,data.data.enabled,'admin',data.data.confirmed===true)}if(action==='remove'){this.auto.remove(data.data.account);this.sql.exec('DELETE FROM auto_player_summary WHERE account=?',data.data.account);this.sql.exec('DELETE FROM portal_usage WHERE account=?',data.data.account)}const day=Math.floor(Date.now()/DAY);const paidDaily=this.sql.exec('SELECT day,SUM(count) AS calls FROM paid_calls WHERE day>=? GROUP BY day ORDER BY day',day-13).toArray();return send({...d,release:RELEASE,frontendRef:this.env.PRIVATE_ASSET_REF||null,paidDaily,usage:this.usageReport(),auto:{...this.auto.admin(),progress:this.cycleProgress(),metadata:this.metadataAdmin(),historyRecovery:this.historyRecoveryReport()},freePausedUntil:Number(this.state(1).until)||0,paidPausedUntil:Number(this.state(2).until)||0})}
     if(op==='auto-preference'||op==='auto-delta'){const member=await a.info(data.token);if(!member)return new Response(null,{status:403});if(op==='auto-preference'){const current=this.auto.status(member.account);if(data.enabled!==true||current.source!=='player-off')return new Response(null,{status:403});this.auto.setPlayer(member.account,true);return send(this.playerAutoStatus(member.account))}return send({...this.cloud.delta(member.account,data.after),auto:this.playerAutoStatus(member.account)});}
