@@ -259,6 +259,56 @@ try{
   assert.equal(saved.find(r=>r.matchId==='201').source,'steam-sequence');
   assert.ok(!saved.some(r=>r.matchId==='999'));
  }finally{await fs.rm(folder,{recursive:true,force:true});}
+ {
+  const runsBefore=await page.evaluate(()=>JSON.stringify([state.hero,state.pins,state.runAugments,state.runSouvenirs]));
+  await page.locator('[data-v16-page=builds]').click();
+  const bp=page.locator('#bpHero');
+  assert.equal(await bp.locator('option').count(),32);
+  await bp.selectOption('Axe');
+  assert.equal(await page.locator('[data-build-id]').count(),12);
+  await page.locator('#bpName').fill('Axe <test>');
+  await page.locator('[data-build-id="i:assault"]').click();
+  await page.locator('[data-pool="1"]').click();
+  await page.locator('[data-build-id="a:vambrace"]').click();
+  assert.equal((await page.locator('.bp-total strong').innerText()).replace(/\D/g,''),'7125');
+  await page.locator('[data-move="a:vambrace"]').click();
+  assert.match(await page.locator('.bp-pick').first().innerText(),/Vambrace/);
+  await page.locator('[data-pool="2"]').click();
+  assert.equal(await page.locator('[data-build-id]').count(),35);
+  await page.locator('[data-pool="3"]').click();
+  assert.equal(await page.locator('[data-build-id]').count(),17);
+  await page.locator('[data-build-id]').first().click();
+  await page.locator('[data-pool="4"]').click();
+  await page.locator('[data-build-id]').first().click();
+  assert.equal(await page.locator('.bp-pick').count(),5);
+  await page.locator('#bpCopy').click();
+  await page.locator('[data-remove="i:assault"]').click();
+  await bp.selectOption('Lina');
+  assert.equal(await page.locator('.bp-pick').count(),0);
+  assert.equal(await page.locator('[data-build-id="i:assault"]').count(),0);
+  await bp.selectOption('Axe');
+  assert.equal(await page.locator('.bp-pick').count(),4);
+  await page.locator('#bpPlans').selectOption('0');
+  assert.equal(await page.locator('.bp-pick').count(),5);
+  assert.equal(await page.locator('#bpName').inputValue(),'Axe <test>');
+  assert.equal(await page.evaluate(()=>JSON.stringify([state.hero,state.pins,state.runAugments,state.runSouvenirs])),runsBefore);
+  const restored=await browser.newContext({storageState:await page.context().storageState(),viewport:{width:390,height:844}});
+  const reopened=await restored.newPage();
+  await reopened.route('**/*',route=>route.request().url().startsWith(url)?route.continue():route.abort());
+  try{
+   await reopened.goto(url);
+   await reopened.locator('[data-v16-page=builds]').click();
+   assert.equal(await reopened.locator('#bpName').inputValue(),'Axe <test>');
+   assert.equal(await reopened.locator('.bp-pick').count(),5);
+    const allHeroes=await reopened.locator('#bpHero option:not([disabled])').evaluateAll(options=>options.map(o=>o.value));
+   for(const h of allHeroes){
+    await reopened.locator('#bpHero').selectOption(h);
+    const counts=await reopened.locator('#bpTabs button').allTextContents();
+    assert.equal(counts.length,5);
+    assert.ok(counts.every(text=>Number(text.split(' · ').pop())>0),h+' '+counts);
+   }
+  }finally{await restored.close()}
+ }
  await page.locator('[data-v16-page=augments]').click();
  assert.ok(await page.locator('.beta-augment .skill-art[data-skill-id]').count()>=36);
  assert.equal(await page.locator('.beta-augment').first().locator('[data-skill-id]').first().getAttribute('data-skill-id'),'hoodwink_acorn_shot');
@@ -451,7 +501,7 @@ try{
  assert.equal(await page.locator('#versusRight').count(),0);
  assert.equal(await page.locator('.party-ranking-info').count(),0);
  assert.equal(await page.locator('.party-leaderboard,.party-member-chip,.party-ranking-coverage,#partyRankLoad').count(),0);
- assert.equal(await page.locator('#navPlanner + #navParty').count(),1);
+ assert.equal(await page.locator('#navPlanner + [data-v16-page="builds"] + #navParty').count(),1);
  assert.equal(await page.locator('#navParty').textContent(),'Friends Scoreboard');
  assert.equal(await page.locator('#navParty + #navActivity + [data-v16-page="souvenirs"]').count(),1);
  assert.equal(await page.evaluate(()=>localStorage.getItem('midway-steam-tracker-v1')),beforeParty);

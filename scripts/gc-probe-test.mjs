@@ -82,3 +82,22 @@ assert.equal(inspectMatchResponse(response(match(3)),'12345').reason,'unknown-st
  m.replay_url='https://example.org/570/'+id+'_5.dem.bz2';
  await assert.rejects(retrieve(id,account,options),/invalid-locator/);
 }
+
+{
+ const {retrieve}=await import('./replay-watch.mjs');
+ const players=[0,1,2,3].map(i=>({hero_id:10+i,player_slot:i,account_id:42+i}));
+ const m={match_id:12345,game_mode:19,lobby_type:12,cluster:189,start_time:1234,duration:60,players};
+ const alt={id:12345,gameMode:'EVENT',startDateTime:1234,durationSeconds:60,clusterId:189,replaySalt:'555',players:players.map(p=>({heroId:p.hero_id,playerSlot:p.player_slot,steamAccountId:p.account_id}))};
+ const request=async(url,opts)=>{
+  if(url.startsWith('https://api.opendota.com/')){assert.equal(opts.headers,undefined);return Response.json(m)}
+  assert.equal(url,'https://api.stratz.com/graphql');
+  assert.equal(opts.headers.Authorization,'Bearer fixture');
+  return Response.json({data:{match:alt}});
+ };
+ const opts={request,stratzToken:'fixture',download:async loc=>{assert.equal(loc.salt,555);return 'ok'},parse:async()=>({matchId:'12345',start:1234,duration:60,players:[{account:'42'}]})};
+ assert.equal((await retrieve('12345','42',opts)).bytes,'ok');
+ alt.clusterId=190;
+ await assert.rejects(retrieve('12345','42',opts),/stratz-conflict/);
+ alt.clusterId=189;alt.replaySalt=null;
+ await assert.rejects(retrieve('12345','42',opts),/stratz-no-locator/);
+}
