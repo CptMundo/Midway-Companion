@@ -48,6 +48,10 @@ for(const enabled of [true,false]){
 const live=await adminPage(null,{...syncFixture,auto:{...syncFixture.auto,progress:{...syncFixture.auto.progress,status:'running',phase:'advanced',percent:65}}},null,'sync').text();assert.ok(live.includes('Syncing…'));assert.ok(live.includes('value="65"'));
 assert.ok((await adminPage(null,fixture,null,'<bad>').text()).includes('data-tab="overview"'));
 assert.ok((await adminPage(null,fixture,{status:'decoded'},'overview').text()).includes('data-tab="system"'));
+const reportFixture={before:{total:104,complete:44},after:{total:104,complete:44},counts:{complete:0,partial:1,unchanged:0},waiting:56,blocked:0,total:1,rows:[{id:'9130687828',state:'partial',paid:2,reason:'parse-rejected-unclassified-http-400',gained:['duration'],missing:['goldEarned'],retry:Date.now()+60000}]};
+const reportHtml=await adminPage(null,{...syncFixture,auto:{...syncFixture.auto,progress:{...syncFixture.auto.progress,forced:true,ended:Date.now(),report:reportFixture}}},null,'sync').text();
+for(const part of ['Manual sync report','HTTP 400','Recovered: Duration','Missing: Gold','Eligible:','0.0002 CHF','44/104 → 44/104'])assert.ok(reportHtml.includes(part),part);
+assert.ok(live.includes('Refreshes every 5s'));
 const adminRPCs=[];const adminEnv={PRIVATE_ORIGIN:origin,PRIVATE_BETA:'1',FREE_METADATA:{idFromName:x=>x,get:()=>({fetch:async(url,options)=>{const data=JSON.parse(options.body);adminRPCs.push(data);return Response.json(url.endsWith('/info')?{member:{admin:true,account:'123'}}:fixture)}})}};
 const cookieHeader={'Cookie':'__Host-midway_session='+state};
 const adminGet=await privateRoute(new Request(origin+'/admin?tab=budget',{headers:cookieHeader}),adminEnv);assert.ok((await adminGet.text()).includes('data-tab="budget"'));
