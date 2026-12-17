@@ -16,12 +16,16 @@ function matchId(x){const s=id(x);return /^\d{1,20}$/.test(s)?s:null;}
 // Only IDs already visible in public match data; omit anonymous/private sentinel IDs.
 const teamHeroes=m=>m.players.map(p=>HEROES[p.hero_id]??null);
 const teammates=(m,account)=>[...new Map(m.players.filter(p=>Number.isInteger(p.account_id)&&p.account_id>0&&p.account_id<4294967295&&id(p.account_id)!==account).map(p=>[id(p.account_id),{id:id(p.account_id),hero:HEROES[p.hero_id]??null}])).values()].slice(0,3);
+export function finalInventory(p){
+ const keys=['item_0','item_1','item_2','item_3','item_4','item_5','backpack_0','backpack_1','backpack_2'];
+ return keys.map(k=>integer(p[k])).filter(x=>x!==null&&x>0);
+}
 export function normalizeMatch(m,account){
  if(m.game_mode!==19||m.lobby_type!==12||!Number.isFinite(m.start_time)||m.start_time<EVENT_START)return null;
  if(!Array.isArray(m.players)||m.players.length!==4)return null;
  const p=m.players.find(x=>id(x.account_id)===account);if(!p||!matchId(m.match_id)||!HEROES[p.hero_id])return null;
  const team=integer(p.player_slot),win=typeof m.radiant_win==='boolean'&&team!==null&&team<=255?(m.radiant_win===(team<128)?'win':'loss'):'unknown';
- return {matchId:matchId(m.match_id),sequence:matchId(m.match_seq_num),date:new Date(m.start_time*1000).toISOString(),hero:HEROES[p.hero_id],heroId:p.hero_id,teamHeroes:teamHeroes(m),teammates:teammates(m,account),result:win,duration:integer(m.duration),deaths:integer(p.deaths),itemIds:Array.from({length:6},(_,i)=>integer(p['item_'+i])).filter(x=>x!==null&&x>0),difficulty:null,souvenirs:null,augments:null,source:'steam-sequence',classification:'event-19-lobby-12-four-player',resultBasis:win==='unknown'?null:'team win flag'};
+ return {matchId:matchId(m.match_id),sequence:matchId(m.match_seq_num),date:new Date(m.start_time*1000).toISOString(),hero:HEROES[p.hero_id],heroId:p.hero_id,teamHeroes:teamHeroes(m),teammates:teammates(m,account),result:win,duration:integer(m.duration),deaths:integer(p.deaths),itemIds:finalInventory(p),difficulty:null,souvenirs:null,augments:null,source:'steam-sequence',classification:'event-19-lobby-12-four-player',resultBasis:win==='unknown'?null:'team win flag'};
 }
 // GetMatchHistory is already sufficient for a provisional event record.
 // Its game_mode filter is supplied by the caller, not necessarily echoed in each row.
