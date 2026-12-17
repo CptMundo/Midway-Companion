@@ -1,5 +1,5 @@
 // Server-owned Steam-only hourly import; no session grants or OpenDota.
-import {syncSteam} from '../scripts/steam-core.mjs';
+import {syncSteam,safeSteamError} from '../scripts/steam-core.mjs';
 import {MAX_USERS} from './private-auth.mjs';
 import {validBackupRun} from './cloud-history.mjs';
 const HOUR=3600000,DAY=86400000;
@@ -82,16 +82,17 @@ export class AutoSync{
  progress({users,total:users.length,processed,matches,calls,errors});
  const update=()=>this.sql.exec('UPDATE '+table+' SET checks=?,matches=?,calls=?,reused=?,errors=? WHERE slot=?',checks,matches,calls,reused,errors,slot);
  const active=()=>!paused&&this.enabled()&&autoWindow(clock());
+ let issue='';
  const request=async(url,opts)=>{
  if(!active())throw Error('auto-stopped');const u=new URL(url);if(u.origin!=='https://api.steampowered.com'||!/^\/IDOTA2Match_570\/(GetMatchHistory|GetMatchHistoryBySequenceNum)\/v1\/$/.test(u.pathname))throw Error('auto-provider-denied');
  const key=u.pathname.includes('BySequenceNum')?u.searchParams.get('start_at_match_seq_num'):null;
  if(key&&memo.has(key)){reused++;update();return new Response(memo.get(key),{status:200})}
- if(calls>=MAX_USERS*3||this.dailyCalls(clock())>=AUTO_MAX_CALLS)throw Error('auto-cap');
- calls++;update();const response=await fetchImpl(url,opts);if(response.status===429){paused=true;throw Error('auto-rate-limit')}
+ if(calls>=MAX_USERS*3||this.dailyCalls(clock())>=AUTO_MAX_CALLS){issue='steam-limit';throw Error('auto-cap')}
+ calls++;update();const response=await fetchImpl(url,opts);if(!response.ok)issue='steam-http-'+response.status;if(response.status===429){paused=true;throw Error('auto-rate-limit')}
  if(!key||!response.ok)return response;const raw=await response.text();if(raw.length>1000000)throw Error('auto-size');memo.set(key,raw);return new Response(raw,{status:200});
  };
  try{for(const account of users){if(!active())break;if(!this.access.member(account)||!this.status(account).optedIn)continue;
- checks++;update();progress({account,total:users.length,processed,matches,calls,errors});let state='ok';
+ checks++;update();progress({account,total:users.length,processed,matches,calls,errors});let state='ok';issue='';
  try{
  const seen=this.sql.exec('SELECT match_id FROM auto_seen WHERE account=? ORDER BY LENGTH(match_id) DESC,match_id DESC LIMIT 2000',account).toArray().map(r=>r.match_id);
  const out=await syncSteam({account,apiKey:this.env.STEAM_API_KEY,known:seen,maxLookups:0,fetchImpl:request});
@@ -102,12 +103,12 @@ export class AutoSync{
  let older=[],detailLimit=2,nextCursor=pendingCursor??null;
  if(pendingCursor&&active()){
   detailLimit=1;
-  try{const backfill=await syncSteam({account,apiKey:this.env.STEAM_API_KEY,cursor:pendingCursor,known:[...new Set([...seen,...fresh.map(r=>r.matchId)])],maxLookups:0,fetchImpl:request});older=backfill.runs.filter(validBackupRun);nextCursor=backfill.nextCursor===pendingCursor?null:backfill.nextCursor;}catch{state='partial';}
+  try{const backfill=await syncSteam({account,apiKey:this.env.STEAM_API_KEY,cursor:pendingCursor,known:[...new Set([...seen,...fresh.map(r=>r.matchId)])],maxLookups:0,fetchImpl:request});older=backfill.runs.filter(validBackupRun);nextCursor=backfill.nextCursor===pendingCursor?null:backfill.nextCursor;}catch{issue||='history-backfill-failed';state='partial';}
  }
  const discovered=[...new Map([...older,...fresh].map(r=>[r.matchId,r])).values()];
  this.cloud.reconcileBasic(account);
  const targets=this.recoveryTargets(account,discovered,clock()).map(({matchId,sequence})=>({matchId,sequence})).slice(0,detailLimit);
- let details=[],attempted=[];if(targets.length&&active()){try{const d=await syncSteam({account,apiKey:this.env.STEAM_API_KEY,details:targets,maxLookups:detailLimit,fetchImpl:request});details=d.runs.filter(validBackupRun);attempted=d.attempted||[];if(d.retryable)state='partial'}catch{state='partial'}}
+ let details=[],attempted=[];if(targets.length&&active()){try{const d=await syncSteam({account,apiKey:this.env.STEAM_API_KEY,details:targets,maxLookups:detailLimit,fetchImpl:request});details=d.runs.filter(validBackupRun);attempted=d.attempted||[];if(d.retryable){issue||='details-delayed';state='partial'}}catch{issue||='details-failed';state='partial'}}
  if(!this.access.member(account)||!this.status(account).optedIn)continue;
  const combined=[...new Map([...discovered,...details].map(r=>[r.matchId,r])).values()];
  for(let i=0;i<combined.length;i+=10)this.cloud.save(account,combined.slice(i,i+10),true);
@@ -117,8 +118,8 @@ export class AutoSync{
  this.ctx.storage.transactionSync(()=>{this.sql.exec('INSERT INTO auto_history_cursor VALUES(?,?) ON CONFLICT(account) DO UPDATE SET cursor=excluded.cursor',account,nextCursor);for(const run of combined)this.sql.exec('INSERT INTO auto_seen VALUES(?,?,?,?,0) ON CONFLICT(account,match_id) DO UPDATE SET sequence=COALESCE(excluded.sequence,auto_seen.sequence),detailed=MAX(auto_seen.detailed,excluded.detailed)',account,run.matchId,run.sequence||null,run.source==='steam-sequence'?1:0);for(const id of attempted)this.sql.exec('UPDATE auto_seen SET attempts=attempts+1 WHERE account=? AND match_id=? AND detailed=0',account,id)});
  for(const run of discovered)if(!tickIds.has(run.matchId)){tickIds.add(run.matchId);matches++}
  if(!out.discovered&&state==='ok')state='no-public-history';if(state==='partial')partial=true;
- }catch{errors++;state='temporarily-unavailable'}
- this.sql.exec('UPDATE auto_players SET last_at=?,status=? WHERE account=?',clock(),state,account);update();processed++;progress({account,done:true,total:users.length,processed,matches,calls,errors});
+ }catch(e){issue||=safeSteamError(e)?.reason||'temporarily-unavailable';errors++;state='temporarily-unavailable'}
+ this.sql.exec('UPDATE auto_players SET last_at=?,status=? WHERE account=?',clock(),state,account);update();processed++;progress({account,done:true,state,reason:issue,total:users.length,processed,matches,calls,errors});
  }
  // A later teammate's exact Steam details can fill gaps for an account checked earlier in this cycle.
  for(const account of users)if(this.access.member(account)&&this.status(account).optedIn){try{this.cloud.reconcileBasic(account)}catch{partial=true}}

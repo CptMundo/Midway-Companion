@@ -145,6 +145,7 @@ try{
  const admin=await browser.newPage({viewport:{width:1440,height:900}});
  const day=Math.floor(Date.now()/86400000),fixture={members:[{account:'123',label:'Owner',admin:true,syncs:2,daily:15,calls:262},{account:'456',label:'Friend',admin:false,syncs:1,daily:15,calls:20}],cap:15000,used:282,enabled:true,keyConfigured:true,cacheHits:39,paidDaily:[{day:day-1,calls:220},{day,calls:62}],auto:{enabled:true,players:[{account:'123',enabled:1,source:'admin-on',status:'ok',last_at:Date.now()}],totals:{calls:3},limit:510,cycles:[],usage:[{day,calls:3}],recovery:{pending:9,recovered:4,unavailable:1},nextAt:Date.now()+3600000}};
  try{
+  fixture.auto.progress={status:'partial',forced:true,started:Date.now()-12000,ended:Date.now(),percent:100,steam:{total:1,processed:1,calls:1},advanced:{total:1,processed:1,paidRequests:2},report:{before:{complete:44,total:104},after:{complete:44,total:104},counts:{complete:0,partial:1,unchanged:0},waiting:56,blocked:0,total:1,rows:[{id:'9130687828',reason:'parse-rejected-unclassified-http-400',gained:['duration'],missing:['goldEarned','advancedSource'],paid:2,retry:Date.now()+60000,state:'partial'}]}};
   await admin.route('**/admin?*',async route=>{const res=adminPage(null,fixture,null,new URL(route.request().url()).searchParams.get('tab'));return route.fulfill({status:200,headers:Object.fromEntries(res.headers),body:await res.text()})});
   await admin.goto(origin+'/admin?tab=overview');
   assert.equal(await admin.locator('.admin-nav a').count(),6);assert.equal(await admin.locator('.admin-nav [aria-current=page]').count(),1);assert.equal(await admin.locator('.admin-chart .day').count(),14);
@@ -155,6 +156,9 @@ try{
   for(const tab of ['overview','players','access','sync','budget','system']){
    await admin.locator('.admin-nav a[href="/admin?tab='+tab+'"]').click();assert.equal(await admin.locator('#admin-content').getAttribute('data-tab'),tab);
    if(tab==='sync'){
+    await admin.locator('.cycle-report summary').click();
+    assert.ok(await admin.locator('.cycle-entry').isVisible());
+    assert.match(await admin.locator('.cycle-entry').innerText(),/Recovered: Duration/);
     assert.equal(await admin.getByRole('switch').count(),3);
     const history=admin.getByRole('switch',{name:'Full History Recovery'});
     assert.ok(await history.isVisible());assert.equal(await history.getAttribute('aria-checked'),'false');
