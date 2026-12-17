@@ -396,6 +396,28 @@ console.log('Durable automatic history cursor resumes after a failed page.');
  const recovered=await engine.historyRecoveryTick(now,now);assert.equal(recovered.recovered,1);assert.equal(recovered.paidRequests,1);assert.equal(posts,0);assert.equal(gets,3);assert.equal(downloads,1);assert.equal(job().attempts,1);assert.equal(job().status,'done');
  assert.equal(engine.cloud.delta(owner,0).runs[0].stats.goldEarned,1000);
  assert.equal(engine.metadataAdmin().callsToday,3);assert.equal(engine.metadataTargets().length,0);
+ const altId=String(Number(id)+50),alt={...match,match_id:Number(altId),match_seq_num:Number(altId)+1};
+ engine.cloud.observeSteam(owner,[normalizeHistory(alt,owner)]);
+ engine.env.STRATZ_API_TOKEN='alternate-fixture';
+ let lookups=0;
+ globalThis.fetch=async(url,opts)=>{
+  if(url==='https://api.stratz.com/graphql'){
+   lookups++;assert.equal(opts.redirect,'error');assert.equal(opts.headers.Authorization,'Bearer alternate-fixture');
+   assert.deepEqual(JSON.parse(opts.body).variables,{id:Number(altId)});
+   return Response.json({data:{match:{id:Number(altId),gameMode:'EVENT',startDateTime:alt.start_time,durationSeconds:alt.duration,clusterId:193,replaySalt:456,
+    players:alt.players.map(p=>({heroId:p.hero_id,playerSlot:p.player_slot,steamAccountId:p.account_id,deaths:p.deaths}))}}});
+  }
+  assert.ok(!JSON.stringify(opts).includes('alternate-fixture'));
+  if(url.startsWith('https://api.opendota.com/'))return Response.json({...alt,players:alt.players.map(p=>({...p,account_id:null}))});
+  assert.equal(url,'https://replay193.valve.net/570/'+altId+'_456.meta.bz2');
+  assert.equal(opts.headers,undefined);return new Response(null,{status:410});
+ };
+ const expired=await engine.score({account:owner,matchId:altId},v=>v,true);
+ assert.equal(expired.reason,'valve-http-410');assert.equal(expired.paidRequests,1);assert.equal(lookups,1);
+ for(let i=0;i<4;i++)await engine.alternateLocator(owner,altId,alt,new Set([owner]));
+ assert.equal((await engine.alternateLocator(owner,altId,alt,new Set([owner]))).reason,'stratz-paused');
+ assert.equal(lookups,5);assert.equal(engine.state(3).dayUsed,5);
+ assert.equal(engine.metadataAdmin().callsToday,4);
  }finally{Date.now=originalNow;globalThis.fetch=originalFetch;db.close()}
  }
  console.log('Read-only early lookup respects parse backoff and restores real fixture scorecard.');
