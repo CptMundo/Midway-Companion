@@ -259,6 +259,47 @@ try{
   assert.equal(saved.find(r=>r.matchId==='201').source,'steam-sequence');
   assert.ok(!saved.some(r=>r.matchId==='999'));
  }finally{await fs.rm(folder,{recursive:true,force:true});}
+ {
+  const runsBefore=await page.evaluate(()=>JSON.stringify([state.hero,state.pins,state.runAugments,state.runSouvenirs]));
+  await page.locator('[data-v16-page=builds]').click();
+  const bp=page.locator('#bpHero');
+  assert.equal(await bp.locator('option').count(),32);
+  await bp.selectOption('Axe');
+  assert.equal(await page.locator('[data-build-id]').count(),12);
+  await page.locator('#bpName').fill('Axe <test>');
+  await page.locator('[data-build-id="i:assault"]').click();
+  await page.locator('[data-pool="1"]').click();
+  await page.locator('[data-build-id="a:vambrace"]').click();
+  assert.equal((await page.locator('.bp-total strong').innerText()).replace(/\D/g,''),'7125');
+  await page.locator('[data-move="a:vambrace"]').click();
+  assert.match(await page.locator('.bp-pick').first().innerText(),/Vambrace/);
+  await page.locator('[data-pool="2"]').click();
+  assert.equal(await page.locator('[data-build-id]').count(),35);
+  await page.locator('[data-pool="3"]').click();
+  assert.equal(await page.locator('[data-build-id]').count(),17);
+  await page.locator('[data-build-id]').first().click();
+  await page.locator('[data-pool="4"]').click();
+  await page.locator('[data-build-id]').first().click();
+  assert.equal(await page.locator('.bp-pick').count(),5);
+  await page.locator('#bpCopy').click();
+  await page.locator('[data-remove="i:assault"]').click();
+  await bp.selectOption('Lina');
+  assert.equal(await page.locator('.bp-pick').count(),0);
+  assert.equal(await page.locator('[data-build-id="i:assault"]').count(),0);
+  await bp.selectOption('Axe');
+  assert.equal(await page.locator('.bp-pick').count(),4);
+  await page.locator('#bpPlans').selectOption('0');
+  assert.equal(await page.locator('.bp-pick').count(),5);
+  assert.equal(await page.locator('#bpName').inputValue(),'Axe <test>');
+  assert.equal(await page.evaluate(()=>JSON.stringify([state.hero,state.pins,state.runAugments,state.runSouvenirs])),runsBefore);
+  const reopened=await page.context().newPage();
+  try{
+   await reopened.goto(page.url());
+   await reopened.locator('[data-v16-page=builds]').click();
+   assert.equal(await reopened.locator('#bpName').inputValue(),'Axe <test>');
+   assert.equal(await reopened.locator('.bp-pick').count(),5);
+  }finally{await reopened.close()}
+ }
  await page.locator('[data-v16-page=augments]').click();
  assert.ok(await page.locator('.beta-augment .skill-art[data-skill-id]').count()>=36);
  assert.equal(await page.locator('.beta-augment').first().locator('[data-skill-id]').first().getAttribute('data-skill-id'),'hoodwink_acorn_shot');
