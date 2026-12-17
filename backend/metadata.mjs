@@ -1,3 +1,4 @@
+import {finalInventory} from '../scripts/steam-core.mjs';
 // Experimental public Midway scorecards. HTTP CDN data is explicitly provisional.
 import {Buffer} from 'node:buffer';
 import {Readable,Writable} from 'node:stream';
@@ -39,7 +40,7 @@ const cacheRequest=(base,path)=>new Request(new URL('/__midway_metadata_beta/v1/
 async function cached(cache,key){try{const r=await cache?.match(key);return r?await r.json():null}catch{return null}}
 async function put(cache,key,value,ttl){try{await cache?.put(key,new Response(JSON.stringify(value),{headers:{'Content-Type':'application/json','Cache-Control':'public, max-age='+ttl}}));return !!cache}catch{return false}}
 async function jsonFetch(url,opts,fetchImpl,signal,diagnostic){const r=await fetchImpl(url,{...opts,redirect:'manual',signal});if(!r.ok){if(r.status===429)fail('upstream-rate-limit');fail('upstream-http-'+r.status)}try{return JSON.parse((await readResponse(r,signal)).toString())}catch(e){try{diagnostic?.('json-body',e)}catch{}throw e}}
-export async function getMetadata({account,matchId,base,cache=globalThis.caches?.default,fetchImpl=(url,options)=>globalThis.fetch(url,options),parse=globalThis.MidwayReplay.parsePublicMetadata,diagnostic,sharedCache=false,observeDuration,observeGroup,alternateLookup,authorizedAccounts=[],reuseLocator=false,cacheOnly=false,redecode=false,retainRaw=false,lookupOnly=false,locatorOnly=false}){
+export async function getMetadata({account,matchId,base,cache=globalThis.caches?.default,fetchImpl=(url,options)=>globalThis.fetch(url,options),parse=globalThis.MidwayReplay.parsePublicMetadata,diagnostic,sharedCache=false,observeDuration,observeInventory,observeGroup,alternateLookup,authorizedAccounts=[],reuseLocator=false,cacheOnly=false,redecode=false,retainRaw=false,lookupOnly=false,locatorOnly=false}){
  if(!validMetadataId(matchId)||!/^[1-9]\d{0,9}$/.test(account)||!publicId(Number(account)))fail('invalid-request');
  const key=cacheRequest(base,'score/'+matchId+'/'+account);
  const matchKey=cacheRequest(base,'match/'+matchId),locatorKey=cacheRequest(base,'locator/'+matchId),rawKey=cacheRequest(base,'raw/'+matchId);
@@ -82,10 +83,17 @@ export async function getMetadata({account,matchId,base,cache=globalThis.caches?
   }
  }
  if(!eligible(match).length)return {status:'public-account-unavailable',reason:alternateReason||(match.players.some(p=>publicId(p.account_id))?'no-eligible-public-player':!url&&match.od_data?.has_gcdata===false?'no-public-ids-no-gcdata':'no-public-player-ids')};
+ // Inventory is public even when the event file has expired. Never treat generic hero_damage as event damage.
+ if(observeInventory&&!fromLocatorCache&&Number.isSafeInteger(match.start_time)&&match.start_time>0){
+  for(const p of eligible(match)){
+   const itemIds=finalInventory(p);
+   if(itemIds.length)observeInventory({matchId,account:String(p.account_id),start:match.start_time,heroId:p.hero_id,sequence:match.match_seq_num==null?null:String(match.match_seq_num),itemIds});
+  }
+ }
  // Reuse only the validated public locator and fields needed for identity/decoding. No credentials or arbitrary upstream response are stored.
- const cleanLocator=()=>({match_id:match.match_id,game_mode:match.game_mode,lobby_type:match.lobby_type,start_time:match.start_time,duration:match.duration,replay_url:url.replace(/\.meta\.bz2$/,'.dem.bz2'),players:match.players.map(p=>({account_id:p.account_id,player_slot:p.player_slot,hero_id:p.hero_id,deaths:p.deaths,...Object.fromEntries(Array.from({length:6},(_,i)=>['item_'+i,p['item_'+i]]))}))});
+ const cleanLocator=()=>({match_id:match.match_id,game_mode:match.game_mode,lobby_type:match.lobby_type,start_time:match.start_time,duration:match.duration,replay_url:url.replace(/\.meta\.bz2$/,'.dem.bz2'),players:match.players.map(p=>({account_id:p.account_id,player_slot:p.player_slot,hero_id:p.hero_id,deaths:p.deaths,...Object.fromEntries(Array.from({length:9},(_,i)=>{const k=i<6?'item_'+i:'backpack_'+(i-6);return [k,p[k]]}))}))});
  if(reuseLocator&&url&&!fromLocatorCache)await put(cache,locatorKey,cleanLocator(),86400);
- const finishRun=(run,id,transportUrl)=>{if(run.matchId!==matchId||run.source!=='midway-public-metadata')fail('decoded-identity-mismatch');const self=match.players.find(p=>String(p.account_id)===id);const itemIds=Array.from({length:6},(_,i)=>self['item_'+i]).filter(x=>Number.isSafeInteger(x)&&x>0);const out={...run,itemIds,...(alternateUsed?{metadataOrigin:'stratz-valve'}:{}),metadataTransport:new URL(transportUrl).protocol==='http:'?'http':'https',metadataIntegrity:'provisional',metadataVersion:2};if(JSON.stringify(out).length>512000)fail('scorecard-too-large');return out};
+ const finishRun=(run,id,transportUrl)=>{if(run.matchId!==matchId||run.source!=='midway-public-metadata')fail('decoded-identity-mismatch');const self=match.players.find(p=>String(p.account_id)===id);const itemIds=finalInventory(self);const out={...run,itemIds,...(alternateUsed?{metadataOrigin:'stratz-valve'}:{}),metadataTransport:new URL(transportUrl).protocol==='http:'?'http':'https',metadataIntegrity:'provisional',metadataVersion:2};if(JSON.stringify(out).length>512000)fail('scorecard-too-large');return out};
  // OpenDota can include the actual VBKV event payload in the existing HTTPS GET.
  // A public slot is only decoded for its own unique ID. Never infer a hidden identity.
  const inline=match.metadata?.data,encoded=inline?.metadata?.event_game_custom_table;
