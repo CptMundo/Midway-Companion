@@ -62,7 +62,7 @@ try{
   const x=route.request().postDataJSON();replayCalls.push(x);
   return route.fulfill({json:x.preview?{accounts:['123']}:{matchId:'777',updated:1,unchanged:0,failed:0}});
  });
- await page.evaluate(()=>{window.MidwayReplay.parseParty=async()=>({matchId:'777',start:123,duration:100,players:[{account:'123'},{account:'999'}],table:'fixture'})});
+ await page.evaluate(()=>{window.MidwayReplay.parseGroup=async()=>({matchId:'777',start:123,duration:100,players:[{account:'123'},{account:'999'}],table:'fixture'})});
  const selectDemo=()=>page.locator('#partyReplayFile').setInputFiles({name:'777.dem',mimeType:'application/octet-stream',buffer:Buffer.from('local only')});
  page.once('dialog',d=>d.dismiss());await selectDemo();
  await page.waitForFunction(()=>document.querySelector('#partyReplayStatus')?.textContent.includes('Cancelled'));

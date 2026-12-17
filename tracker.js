@@ -591,7 +591,7 @@ function partyReplayPanel(){
  const priority=r=>!knownNumber(r.stats?.damage??r.archivedDamage)||!r.difficulty||!Array.isArray(r.souvenirs);
  const targets=gaps.sort((a,b)=>Number(priority(b))-Number(priority(a))||Date.parse(b.date)-Date.parse(a.date)).slice(0,5);
  const list=targets.length?'<p><b>'+t('Suggested replay IDs','IDs de replay sugeridos')+'</b></p>'+targets.map(r=>'<p><code>'+esc(r.matchId)+'</code> · '+esc(r.hero)+' · '+esc(new Date(r.date).toLocaleDateString(pt()?'pt-PT':'en-GB'))+'</p>').join(''):'';
- return '<details id="partyReplayPanel" '+(partyReplayStatus?'open':'')+'><summary>'+t('Recover a match from Dota replay · Owner','Recuperar partida por replay do Dota · Admin')+'</summary><p class="notice">'+t('Download the replay in Dota, then choose its .dem file under game/dota/replays. Only matches you played are supported. The file stays here. Confirm before sharing the event table with the private server.','Transfere o replay no Dota e escolhe o ficheiro .dem em game/dota/replays. Só funciona em partidas em que jogaste. O ficheiro fica neste computador. Confirma antes de partilhar a tabela do evento com o servidor privado.')+'</p>'+watchControls()+list+'<button id="pickPartyReplay" type="button" '+(partyReplayBusy||busy||autoDetail?'disabled':'')+'>'+t('Choose replay','Escolher replay')+'</button><input hidden type="file" id="partyReplayFile" accept=".dem"><p id="partyReplayStatus" role="status">'+esc(partyReplayStatus)+'</p></details>';
+ return '<details id="partyReplayPanel" '+(partyReplayStatus?'open':'')+'><summary>'+t('Recover a match from Dota replay · Owner','Recuperar partida por replay do Dota · Admin')+'</summary><p class="notice">'+t('Download the replay in Dota, then choose its .dem file under game/dota/replays. Choose a group replay even if you did not play. Local automatic scanning uses your history. The file stays here. Confirm before sharing the event table with the private server.','Transfere o replay no Dota e escolhe o ficheiro .dem em game/dota/replays. Podes escolher um replay do grupo mesmo sem teres jogado. A leitura automática local usa o teu histórico. O ficheiro fica neste computador. Confirma antes de partilhar a tabela do evento com o servidor privado.')+'</p>'+watchControls()+list+'<button id="pickPartyReplay" type="button" '+(partyReplayBusy||busy||autoDetail?'disabled':'')+'>'+t('Choose replay','Escolher replay')+'</button><input hidden type="file" id="partyReplayFile" accept=".dem"><p id="partyReplayStatus" role="status">'+esc(partyReplayStatus)+'</p></details>';
 }
 async function recoverPartyReplay(file,watch=null,expected=null){
  if(!file||partyReplayBusy||busy||autoDetail||!privateMode||!window.MidwayPrivateAdmin)return;
@@ -601,14 +601,14 @@ async function recoverPartyReplay(file,watch=null,expected=null){
  try{
   if(!/\.dem$/i.test(file.name)||file.size>256*1024*1024)throw Error('file');
   report(t('Reading replay locally…','A ler o replay localmente…'));
-  const packet=await window.MidwayReplay.parseParty(await file.arrayBuffer(),selected);
+  const packet=watch?await window.MidwayReplay.parseParty(await file.arrayBuffer(),selected):await window.MidwayReplay.parseGroup(await file.arrayBuffer());
   if(selected!==store.account)throw Error('account');
   const {matchId,start,duration}=packet;
   if(watch&&(watch!==replayWatch||watch.account!==selected||matchId!==expected))throw Error('account');
   const preview=await cloudRequest('owner-replay',{preview:true,matchId,start,duration});
-  if(!Array.isArray(preview.accounts)||!preview.accounts.includes(selected))throw Error('owner-match-unavailable');
+  if(!Array.isArray(preview.accounts)||!preview.accounts.length||(watch&&!preview.accounts.includes(selected)))throw Error('owner-match-unavailable');
   const players=packet.players.filter(p=>preview.accounts.includes(p.account));
-  if(!players.some(p=>p.account===selected))throw Error('account');
+  if(!players.length||(watch&&!players.some(p=>p.account===selected)))throw Error('account');
   if(!watch&&!window.confirm('#'+matchId+' · '+players.length+' '+t('eligible player(s). Send the match event table for all four slots and eligible player IDs to the private server? Only matching Auto Sync members will be updated.','jogador(es) elegíveis. Enviar a tabela do evento dos quatro lugares e os IDs elegíveis ao servidor privado? Só os membros correspondentes com Auto Sync serão atualizados.'))){
    report(t('Cancelled. No scores sent.','Cancelado. Nenhum resultado enviado.'));return;
   }
@@ -620,7 +620,7 @@ async function recoverPartyReplay(file,watch=null,expected=null){
   if(result.updated)await refreshAutoCloud();
   return result.failed===0;
  }catch(err){
-  const reasons={'owner-match-unavailable':t('Check Auto Sync and confirm this match is in your history.','Confirma o Auto Sync e a presença desta partida no teu histórico.'),'conflicting-record':t('Replay conflicts with saved results. No change.','O replay contradiz o histórico. Nada alterado.'),'cloud-429':t('Rate limit. Try again later.','Limite de pedidos. Tenta mais tarde.'),'file':t('Choose an uncompressed .dem up to 256 MB.','Escolhe um .dem descomprimido até 256 MB.')};
+  const reasons={'owner-match-unavailable':t('Check Auto Sync and the participants’ archived match.','Confirma o Auto Sync e o histórico dos participantes.'),'conflicting-record':t('Replay conflicts with saved results. No change.','O replay contradiz o histórico. Nada alterado.'),'cloud-429':t('Rate limit. Try again later.','Limite de pedidos. Tenta mais tarde.'),'file':t('Choose an uncompressed .dem up to 256 MB.','Escolhe um .dem descomprimido até 256 MB.')};
   report(reasons[err.message]||t('Could not validate the replay or save the results. Check the match and session.','Não foi possível validar o replay ou guardar os resultados. Confirma a partida e a sessão.'));
  }finally{partyReplayBusy=false;render()}
 }

@@ -58,7 +58,19 @@ export function adminPage(info,d,test=null,tab='overview',forceResult='',investi
  section('Match recovery',recovery+'<small>Basic result recovery uses Steam. Advanced recovery uses the protected OpenDota budget.</small>'+link('sync','View recovery'))+
  section('Player access',metrics(metric('Invited',d.members.length+'/10'),metric('Auto Sync active',enabled+'/'+d.members.length))+link('players','Manage players'))+'</div>'+
  section('Usage trend',chart('paid','Paid OpenDota')+'<p class="muted">Estimated 30-day spend: <b>'+money(estimate)+'</b> · based on seven completed UTC dates.</p>'+link('budget','View usage & costs'));
- const playersPage=()=>section('Player management · '+d.members.length+'/10','<p class="admin-sub">Manage access, individual Auto Sync and manual Resync quotas in one place.</p>'+d.members.map(m=>{const p=auto.players.find(p=>p.account===m.account);return '<div class="admin-player"><div><b>'+esc(m.label)+'</b> '+(m.admin?pill('Owner'):'')+'<br><small>Friend ID '+esc(m.account)+'</small></div><div>'+pill(p?.enabled?'Auto Sync on':'Auto Sync off',p?.enabled?'good':'')+'<br><small>'+esc(statusText(p?.source))+'</small></div><div><b>'+m.syncs+'/'+m.daily+'</b> <small>Resyncs today</small><div class="admin-meter-label"><span>'+m.calls+' paid calls</span><span>'+money(m.calls)+'</span></div></div><div>'+(p?.source==='player-off'?'<small>Player opted out · only they can reauthorize</small>':'<form method="post" action="/admin"><input type="hidden" name="action" value="auto-player"><input type="hidden" name="account" value="'+esc(m.account)+'">'+(p?.enabled?'':'<input type="hidden" name="enabled" value="yes"><label><input name="confirmed" value="yes" type="checkbox" required> Player agreed</label>')+'<button>'+ (p?.enabled?'Disable Auto Sync':'Enable Auto Sync')+'</button></form>')+'<small>Last check: '+esc(at(p?.last_at))+' · '+esc(statusText(p?.status))+'</small></div></div>'}).join('')+'<small>Only enable with player permission. Players can request that collection stop. Manual Resync remains independent.</small>')+
+ const playerCoverage=()=>{
+  const columns=['result','duration','difficulty','damage','healing','bossDamage','damageTaken','kills','deaths','goldEarned','items','souvenirs','augments'];
+  const rows=auto.playerCoverage||[],r=auto.runner||{};
+  const entries=d.members.filter(m=>auto.players.some(p=>p.account===m.account&&p.enabled)).map(m=>{
+   const x=rows.find(row=>row.account===m.account)||{total:0,complete:0};
+   return '<details class="admin-diagnostics"><summary>'+esc(m.label)+' · '+x.complete+' / '+x.total+' complete · '+(x.total-x.complete)+' pending</summary>'+
+    '<div class="table-wrap"><table><thead><tr><th>Field</th><th>Available</th><th>Missing</th></tr></thead><tbody>'+
+    columns.map(k=>'<tr><td>'+esc(fieldLabels[k])+'</td><td>'+(x[k]||0)+' / '+x.total+'</td><td>'+(x.total-(x[k]||0))+'</td></tr>').join('')+'</tbody></table></div></details>';
+  }).join('');
+  return section('Match coverage by player','<p class="admin-sub">Published fields for each enabled player’s archived matches. Zero counts as recorded. Empty item lists count as known. Results and durations can be available before advanced stats.</p>'+(entries||'<small>No enabled players.</small>'))+
+   section('Server replay downloads','<p>'+(!r.enabled?'Disabled':r.last?'Last check · '+esc(at(r.last)):'Waiting for first GitHub Actions check')+'</p><small>'+esc((r.counts||[]).map(x=>x.n+' × '+x.status).join(' · '))+'</small>');
+ };
+ const playersPage=()=>playerCoverage()+section('Player management · '+d.members.length+'/10','<p class="admin-sub">Manage access, individual Auto Sync and manual Resync quotas in one place.</p>'+d.members.map(m=>{const p=auto.players.find(p=>p.account===m.account);return '<div class="admin-player"><div><b>'+esc(m.label)+'</b> '+(m.admin?pill('Owner'):'')+'<br><small>Friend ID '+esc(m.account)+'</small></div><div>'+pill(p?.enabled?'Auto Sync on':'Auto Sync off',p?.enabled?'good':'')+'<br><small>'+esc(statusText(p?.source))+'</small></div><div><b>'+m.syncs+'/'+m.daily+'</b> <small>Resyncs today</small><div class="admin-meter-label"><span>'+m.calls+' paid calls</span><span>'+money(m.calls)+'</span></div></div><div>'+(p?.source==='player-off'?'<small>Player opted out · only they can reauthorize</small>':'<form method="post" action="/admin"><input type="hidden" name="action" value="auto-player"><input type="hidden" name="account" value="'+esc(m.account)+'">'+(p?.enabled?'':'<input type="hidden" name="enabled" value="yes"><label><input name="confirmed" value="yes" type="checkbox" required> Player agreed</label>')+'<button>'+ (p?.enabled?'Disable Auto Sync':'Enable Auto Sync')+'</button></form>')+'<small>Last check: '+esc(at(p?.last_at))+' · '+esc(statusText(p?.status))+'</small></div></div>'}).join('')+'<small>Only enable with player permission. Players can request that collection stop. Manual Resync remains independent.</small>')+
  section('Invite or update a player','<form method="post" action="/admin" class="controls"><input type="hidden" name="action" value="add"><label>Dota Friend ID<input name="account" inputmode="numeric" pattern="[0-9]{1,10}" required></label><label>Name<input name="label" maxlength="40" required></label><label>Daily Resyncs<input name="daily" type="number" min="1" max="15" value="15" required></label><button class="primary">Add / update</button></form><small>Verified Steam accounts only. Up to 10 invited players including owner.</small>')+
  section('Access removal','<details class="admin-diagnostics"><summary>Remove invited players</summary><p class="warn">Removing a player revokes access and their active session.</p>'+d.members.filter(m=>!m.admin).map(m=>'<form method="post" action="/admin" class="row"><input type="hidden" name="action" value="remove"><input type="hidden" name="account" value="'+esc(m.account)+'"><span>'+esc(m.label)+'</span><button class="admin-danger">Remove access</button></form>').join('')+'</details>');
  const fieldLabels={damage:'Damage',healing:'Healing',bossDamage:'Boss damage',damageTaken:'Damage taken',kills:'Kills',deaths:'Deaths',goldEarned:'Gold',difficulty:'Difficulty',collection:'Collection evidence',items:'Items',souvenirs:'Souvenirs',augments:'Augments',advancedSource:'Advanced scorecard',result:'Result',duration:'Duration'};
@@ -184,11 +196,56 @@ export function adminPage(info,d,test=null,tab='overview',forceResult='',investi
  return response;
 }
 
+// Only the dedicated default-branch GitHub job can request ephemeral replay work.
+// This is independent of Steam sessions and never grants admin or history access.
+export async function runnerIdentity(token,origin,fetchKeys=globalThis.fetch){
+ try{
+  if(!token||token.length>16384||!/^[\w-]+\.[\w-]+\.[\w-]+$/.test(token))return false;
+  const [h,c,s]=token.split('.');
+  const bytes=v=>Uint8Array.from(atob(v.replace(/-/g,'+').replace(/_/g,'/')),x=>x.charCodeAt(0));
+  const unpack=v=>JSON.parse(new TextDecoder().decode(bytes(v)));
+  const header=unpack(h),claims=unpack(c),now=Math.floor(Date.now()/1000);
+  const issuer='https://token.actions.githubusercontent.com',repo='CptMundo/Midway-Companion',ref='refs/heads/main';
+  const workflow=repo+'/.github/workflows/private-replay.yml@'+ref;
+  if(header.alg!=='RS256'||!header.kid||claims.iss!==issuer||claims.aud!==origin+'/api/replay-runner'||
+    claims.repository!==repo||String(claims.repository_id)!=='1495455408'||String(claims.repository_owner_id)!=='135335488'||
+    claims.ref!==ref||claims.workflow_ref!==workflow||(claims.job_workflow_ref&&claims.job_workflow_ref!==workflow)||
+    claims.runner_environment!=='github-hosted'||!['schedule','workflow_dispatch','push'].includes(claims.event_name)||
+    ![claims.nbf,claims.iat,claims.exp].every(Number.isSafeInteger)||claims.nbf>now+15||claims.iat>now+15||claims.exp<=now||claims.iat<now-600)return false;
+  const response=await fetchKeys(issuer+'/.well-known/jwks',{redirect:'error',signal:AbortSignal.timeout(5000)});
+  if(!response.ok)return false;
+  const key=(await response.json()).keys.find(k=>k.kid===header.kid&&k.kty==='RSA'&&(!k.use||k.use==='sig')&&(!k.alg||k.alg==='RS256'));
+  if(!key)return false;
+  const publicKey=await crypto.subtle.importKey('jwk',key,{name:'RSASSA-PKCS1-v1_5',hash:'SHA-256'},false,['verify']);
+  return await crypto.subtle.verify('RSASSA-PKCS1-v1_5',publicKey,bytes(s),new TextEncoder().encode(h+'.'+c));
+ }catch{return false}
+}
+async function runnerRoute(request,env,origin){
+ const deny=()=>json({error:'Forbidden'},403);
+ if(env.REPLAY_RUNNER!=='1'||request.method!=='POST'||request.headers.has('Origin')||request.headers.has('Cookie'))return deny();
+ const token=request.headers.get('Authorization')?.match(/^Bearer ([\w.-]+)$/)?.[1];
+ const ip=request.headers.get('CF-Connecting-IP');
+ if(!ip||!token||!(await env.METADATA_LIMITER?.limit({key:'runner:'+ip}))?.success||!await runnerIdentity(token,origin))return deny();
+ const reader=request.body?.getReader();
+ if(!reader)return deny();
+ let size=0,text='';const decoder=new TextDecoder();
+ try{
+  for(;;){const {done,value}=await reader.read();if(done)break;size+=value.length;if(size>280000)return deny();text+=decoder.decode(value,{stream:true})}
+ }finally{await reader.cancel().catch(()=>{})}
+ const body=JSON.parse(text+decoder.decode());
+ if(body?.action==='jobs')return json(await privateRPC(env,'runner-jobs'));
+ if(body?.action==='result'){
+  const {id,ticket,packet,status,transport}=body;
+  return json(await privateRPC(env,'runner-result',{id,ticket,packet,status,transport}));
+ }
+ return deny();
+}
 export async function privateRoute(request,env,profileProvider){
  const u=new URL(request.url),origin=privateOrigin(env),path=u.pathname;
  if(!origin||u.origin!==origin||env.PRIVATE_BETA!=='1')return json({error:'Private beta unavailable'},503);
  const token=sessionToken(request);
  try{
+  if(path==='/api/replay-runner')return await runnerRoute(request,env,origin);
   if(path==='/auth/start'&&request.method==='GET'){
    const ip=request.headers.get('CF-Connecting-IP');if(!ip||!env.SYNC_LIMITER||(await env.SYNC_LIMITER.limit({key:'login:'+ip})).success!==true)return login('Too many login attempts. Try again later.',429);
    const {state}=await privateRPC(env,'challenge');return redirect(steamLogin(origin,state),[cookie(STATE,state,300)]);
