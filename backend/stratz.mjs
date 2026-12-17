@@ -8,6 +8,15 @@ const query = `query Midway($id: Long!) {
 const uint=(value,max)=>Number.isSafeInteger(value)&&value>0&&value<=max;
 const publicId=id=>uint(id,4294967294);
 
+// Some GraphQL Long serializers return decimal text. Never guess a salt or accept partial numbers.
+function coordinate(raw,max){
+ if(raw==null)return {status:'missing'};
+ const n=typeof raw==='string'&&/^[1-9][0-9]{0,9}$/.test(raw)?Number(raw):raw;
+ if(n===0||raw==='0')return {status:'zero'};
+ if(!uint(n,max))return {status:'invalid'};
+ return {value:n,status:typeof raw==='string'?'decimal-text':'ok'};
+}
+
 export async function readStratz(id,token,fetchImpl=globalThis.fetch){
  if(!/^[1-9]\d{0,15}$/.test(id)||!uint(Number(id),Number.MAX_SAFE_INTEGER)||!token?.trim())return {reason:'stratz-disabled'};
  try{
@@ -36,8 +45,9 @@ export async function readStratz(id,token,fetchImpl=globalThis.fetch){
   if(String(m.id)!==id||m.gameMode!=='EVENT'||!uint(m.startDateTime,4294967295)||!uint(m.durationSeconds,86400)||
      !Array.isArray(m.players)||m.players.length!==4||!m.players.every(p=>Number.isInteger(p?.playerSlot)&&p.playerSlot>=0&&p.playerSlot<4&&uint(p.heroId,10000))||
      new Set(m.players.map(p=>p.playerSlot)).size!==4)return {reason:'stratz-invalid'};
-  const hasLocator=uint(m.clusterId,9999)&&uint(m.replaySalt,4294967295);
-  return {match:m,hasLocator};
+  const cluster=coordinate(m.clusterId,9999),salt=coordinate(m.replaySalt,4294967295);
+  return {match:{...m,clusterId:cluster.value,replaySalt:salt.value},
+   hasLocator:!!cluster.value&&!!salt.value,coordinates:{cluster:cluster.status,salt:salt.status}};
  }catch{return {reason:'stratz-unavailable'};}
 }
 
@@ -61,6 +71,9 @@ export function supplementMatch(base,result,allowed){
  }
  const ids=players.map(p=>p.account_id).filter(publicId);
  if(ids.length!==new Set(ids).size)return {reason:'stratz-conflict'};
- return {match:{...base,players,...(result.hasLocator?{replay_url:null,cluster:m.clusterId,replay_salt:m.replaySalt}:{})},
-  reason:result.hasLocator?'':'stratz-no-locator'};
+ // Combine only a verified salt with the cluster already supplied for this exact match.
+ const cluster=m.clusterId??(['missing','zero'].includes(result.coordinates?.cluster)?base.cluster:null);
+ const usable=uint(cluster,9999)&&uint(m.replaySalt,4294967295);
+ return {match:{...base,players,...(usable?{replay_url:null,cluster,replay_salt:m.replaySalt}:{})},
+  reason:usable?'':'stratz-no-locator'};
 }
