@@ -36,10 +36,12 @@ async function check(id,m){
  return 'Valve '+(res.url.startsWith('https:')?'HTTPS':'HTTP provisório')+' | jogadores validados '+decoded+'/4 | dificuldade '+(level??'?')+' | combate '+combat+'/4';
 }
 const token=await secret();
-if(!token)process.exit(1);
+if(!token){console.error('Token vazio. Nenhum pedido enviado.');process.exit(1);}
 for(const id of ['9148263188','9126980857','9141775582']){
  const r=await readStratz(id,token);
  if(r.reason){console.log(id,r.reason);if(['stratz-auth','stratz-limit','stratz-query-error'].includes(r.reason))break;continue}
- if(!r.hasLocator){console.log(id,'stratz-no-locator');continue}
+ const publicPlayers=r.match.players.filter(p=>Number.isSafeInteger(p.steamAccountId)&&p.steamAccountId>0&&p.steamAccountId<4294967295).length;
+ console.log(id,'cluster='+r.coordinates.cluster,'replaySalt='+r.coordinates.salt,'IDs públicos='+publicPlayers+'/4');
+ if(!r.hasLocator)continue;
  try{console.log(id,await check(id,r.match))}catch{console.log(id,'Valve download or decode failed')}
 }
