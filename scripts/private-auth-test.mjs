@@ -34,6 +34,17 @@ const simple=await adminPage(null,syncFixture,null,'sync','',{matchId:'914852049
 assert.ok(simple.includes('Cycle ended · data pending'));assert.ok(simple.includes('Daily automatic paid request limit reached.'));assert.ok(simple.includes('43 / 100'));assert.ok(simple.includes('57 missing'));assert.ok(simple.includes('170 / 170'));assert.ok(simple.includes('Recovery blocked by budget or settings'));
 assert.ok(simple.includes('Match recovery &amp; diagnostics'));assert.ok(simple.includes('Engine settings &amp; history'));assert.ok(simple.includes('Technical details'));
 assert.ok(!/<details class="sync-fold"\s+open/.test(simple));assert.ok(!simple.includes('<progress aria-label="Auto Sync cycle progress"'));assert.ok(simple.includes('name="action" value="investigate-match"')||simple.includes('No incomplete match diagnostics recorded yet.'));
+for(const enabled of [true,false]){
+ const html=await adminPage(null,{...syncFixture,auto:{...syncFixture.auto,enabled,metadata:{enabled},historyRecovery:{enabled,missing:4}}},null,'sync').text();
+ const forms=html.match(/<form [^>]*>[^]*?<\/form>/g).filter(s=>s.includes('role="switch"'));
+ assert.equal(forms.length,3);
+ for(const [i,action] of ['auto-settings','auto-metadata-settings',enabled?'history-recovery-pause':'history-recovery-start'].entries()){
+  assert.ok(forms[i].includes('name="action" value="'+action+'"'));
+  assert.ok(forms[i].includes('name="enabled" value="'+(enabled?'no':'yes')+'"'));
+  assert.ok(forms[i].includes('aria-checked="'+enabled+'"'));
+  assert.ok(forms[i].includes('<span>'+(enabled?'ON':'OFF')+'</span>'));
+ }
+}
 const live=await adminPage(null,{...syncFixture,auto:{...syncFixture.auto,progress:{...syncFixture.auto.progress,status:'running',phase:'advanced',percent:65}}},null,'sync').text();assert.ok(live.includes('Syncing…'));assert.ok(live.includes('value="65"'));
 assert.ok((await adminPage(null,fixture,null,'<bad>').text()).includes('data-tab="overview"'));
 assert.ok((await adminPage(null,fixture,{status:'decoded'},'overview').text()).includes('data-tab="system"'));
