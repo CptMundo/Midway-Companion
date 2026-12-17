@@ -855,3 +855,20 @@ header .steam-identity .peer-avatar{width:36px;height:36px;flex:0 0 36px;font-si
 .bp-diff{display:flex;justify-content:space-between;gap:5px;flex-wrap:wrap;padding:5px 0;color:#cdc8db;border-bottom:1px solid #ffffff0d;font-size:12px;font-variant-numeric:tabular-nums}
 .bp-diff b{color:#89e7c6;font-size:13px}
 .bp-results small{margin-top:8px;font-size:11px}
+
+.bp-mod{background:#151423;border:1px solid #37334d;border-radius:10px;padding:10px;margin-bottom:12px;font-size:13px}
+.bp-mod select{width:100%;min-width:0;font-size:12px;padding:8px 5px}
+.bp-mod select[data-config=tier]{flex:1.6}
+.bp-mod select[data-config=slot]{margin:7px 0 10px}
+.bp-mod select[data-rank="0"]{color:#e2e2eb;background:#30303d}
+.bp-mod select[data-rank="1"]{color:#9eebc4;background:#1b392f}
+.bp-mod select[data-rank="2"]{color:#a9d6ff;background:#203852}
+.bp-mod select[data-rank="3"]{color:#ffda8c;background:#45351e}
+.bp-mod option{color:#eee;background:#252335}
+.bp-mod small{font-size:11px;line-height:1.5;color:#c0b6da}
+.bp-field{border-top:1px solid #353149;margin-top:7px;padding-top:7px;line-height:1.6;font-variant-numeric:tabular-nums}
+.bp-field>span{color:#d0cee1;overflow-wrap:anywhere}
+.bp-field b{color:#91eaca;font-size:15px}
+.bp-field small{color:#e0c5ff}
+.bp-linked{display:flex;align-items:center;justify-content:space-between;gap:8px;border-radius:6px;background:#302743;padding:6px 8px;color:#dfceff;margin:6px 0;overflow-wrap:anywhere}
+.bp-linked button{padding:5px 8px}
