@@ -264,6 +264,13 @@ try{
   await page.locator('[data-v16-page=builds]').click();
   const bp=page.locator('#bpHero');
   assert.equal(await bp.locator('option').count(),32);
+  await bp.selectOption('Arc Warden');
+  for(const [id,count] of [['caduceus',5],['hurricane_pike',4],['aghanims_shard',0]]){
+   const button=page.locator('[data-build-id="i:'+id+'"]');
+   assert.equal(await button.locator('.bp-cap').innerText(),'Sockets · '+count);
+   assert.ok(await button.locator('.bp-add').isVisible());
+  }
+  assert.equal(await page.locator('article:has([data-build-id="i:caduceus"]) .bp-stats span').evaluateAll(nodes=>new Set(nodes.map(n=>getComputedStyle(n).color)).size),3);
   await bp.selectOption('Axe');
   assert.equal(await page.locator('[data-build-id^="i:"]').count(),12);
   assert.equal(await page.locator('[data-build-id^="a:"]').count(),13);
@@ -285,13 +292,17 @@ try{
   await page.locator('[data-pick-hero="Axe"]').click();
   await page.locator('[data-build-id="i:satanic"]').click();
   const sat=page.locator('[data-sockets="i:satanic"]');
-  await sat.locator('summary').click();
+  await sat.locator(':scope > summary').click();
+  assert.equal(await sat.locator('select').count(),3);
+  await sat.locator('.bp-adjust summary').click();
   await sat.locator('input').fill('4');
   await sat.locator('input').press('Enter');
   await sat.locator('input').blur();
   assert.equal(await sat.locator('select').count(),4);
   await sat.locator('select').first().selectOption('active3');
   assert.equal(await sat.locator('select').first().inputValue(),'active3');
+  assert.equal(await sat.locator('select').first().getAttribute('data-rank'),'3');
+  assert.equal(await sat.locator('select').first().locator('option[data-rank="2"]').count(),2);
   await page.locator('[data-build-id="i:satanic"]').click();
   for(const id of await page.locator('[data-build-id^="i:"]').evaluateAll(els=>els.map(e=>e.dataset.buildId)))await page.locator('[data-build-id="'+id+'"]').click();
   assert.equal(await page.locator('.bp-guide.over').count(),1);
@@ -348,6 +359,7 @@ try{
     const allHeroes=await reopened.locator('#bpHero option:not([disabled])').evaluateAll(options=>options.map(o=>o.value));
    for(const h of allHeroes){
     await reopened.locator('#bpHero').selectOption(h);
+    assert.ok((await reopened.locator('.bp-cap').allTextContents()).every(v=>/^Sockets · \d+$/.test(v)));
     const counts=await reopened.locator('#bpTabs button').allTextContents();
     assert.equal(counts.length,4);
     assert.ok(counts.every(text=>Number(text.split(' · ').pop())>0),h+' '+counts);
