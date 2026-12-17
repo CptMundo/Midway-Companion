@@ -64,6 +64,37 @@ export async function getMetadata({account,matchId,base,cache=globalThis.caches?
  // Reuse only the validated public locator and fields needed for identity/decoding. No credentials or arbitrary upstream response are stored.
  const cleanLocator=()=>({match_id:match.match_id,game_mode:match.game_mode,lobby_type:match.lobby_type,start_time:match.start_time,duration:match.duration,replay_url:url.replace(/\.meta\.bz2$/,'.dem.bz2'),players:match.players.map(p=>({account_id:p.account_id,player_slot:p.player_slot,hero_id:p.hero_id,deaths:p.deaths,...Object.fromEntries(Array.from({length:6},(_,i)=>['item_'+i,p['item_'+i]]))}))});
  if(reuseLocator&&url&&!fromLocatorCache)await put(cache,locatorKey,cleanLocator(),86400);
+ const finishRun=(run,id,transportUrl)=>{if(run.matchId!==matchId||run.source!=='midway-public-metadata')fail('decoded-identity-mismatch');const self=match.players.find(p=>String(p.account_id)===id);const itemIds=Array.from({length:6},(_,i)=>self['item_'+i]).filter(x=>Number.isSafeInteger(x)&&x>0);const out={...run,itemIds,metadataTransport:new URL(transportUrl).protocol==='http:'?'http':'https',metadataIntegrity:'provisional',metadataVersion:2};if(JSON.stringify(out).length>512000)fail('scorecard-too-large');return out};
+ // OpenDota can include the actual VBKV event payload in the existing HTTPS GET.
+ // A public slot is only decoded for its own unique ID. Never infer a hidden identity.
+ const inline=match.metadata?.data,encoded=inline?.metadata?.event_game_custom_table;
+ if(!packed&&String(inline?.match_id)===matchId&&typeof encoded==='string'&&encoded.length<=400000&&encoded.startsWith('VkJLV')&&encoded.length%4===0){
+  const buf=Buffer.from(encoded,'base64');
+  if(buf.toString('base64')===encoded){
+   const runs=Object.create(null);
+   for(const p of match.players){
+    if(!publicId(p.account_id)||match.players.filter(q=>q.account_id===p.account_id).length!==1)continue;
+    const id=String(p.account_id);
+    if(!sharedCache&&id!==account)continue;
+    try{
+     const run=globalThis.MidwayReplay.parseEventTable(buf,match,id,inline.match_id);
+     runs[id]={...finishRun(run,id,API),metadataOrigin:'opendota-event-table'};
+    }catch{/* A missing or conflicting player row is not evidence for another account. */}
+   }
+   const own=runs[account],ids=Object.keys(runs);
+   if(ids.some(id=>allowed.has(id))){
+    if(sharedCache&&observeGroup)await observeGroup({matchId,runs});
+    const complete=ids.filter(id=>allowed.has(id)).every(id=>{const r=runs[id];return Number.isInteger(r.difficulty)&&Array.isArray(r.items)&&['damage','healing','bossDamage','damageTaken','goldEarned','kills','deaths'].every(k=>Number.isSafeInteger(r.stats[k]))});
+    if(!url||(complete&&ids.filter(id=>allowed.has(id)).length===(sharedCache?eligible(match).length:1))){
+     if(!own)return {status:'public-account-unavailable',reason:'requested-player-not-decoded',peerRecovered:true};
+     const result={status:'decoded',run:own};
+     if(!sharedCache)await put(cache,key,result,3600);
+     else if(ids.length===match.players.filter(p=>publicId(p.account_id)).length)await put(cache,matchKey,{matchId,runs},86400);
+     return result;
+    }
+   }
+  }
+ }
  if(!url){
   // Best-effort per-location deduplication, not an atomic or worldwide quota.
   const previous=await cached(cache,queued);
@@ -89,7 +120,7 @@ export async function getMetadata({account,matchId,base,cache=globalThis.caches?
  if(!packed){const {r,url:resolved}=await stage('valve-download',()=>download(url,fetchImpl,signal),diagnostic);downloadUrl=resolved;if(!r.ok){if([403,404,410].includes(r.status)){if(reuseLocator)try{await cache?.delete?.(locatorKey)}catch{}return {status:'metadata-unavailable',reason:'valve-http-'+r.status};}fail('valve-http-'+r.status)}
  packed=await stage('valve-body',()=>readResponse(r,signal),diagnostic);}
  const bytes=await stage('decompress',()=>decodeMetadata(packed,signal),diagnostic);
- const makeRun=id=>{const run=parse(bytes,match,id);if(run.matchId!==matchId||run.source!=='midway-public-metadata')fail('decoded-identity-mismatch');const self=match.players.find(p=>String(p.account_id)===id);const itemIds=Array.from({length:6},(_,i)=>self['item_'+i]).filter(x=>Number.isSafeInteger(x)&&x>0);const out={...run,itemIds,metadataTransport:new URL(downloadUrl).protocol==='http:'?'http':'https',metadataIntegrity:'provisional',metadataVersion:2};if(JSON.stringify(out).length>512000)fail('scorecard-too-large');return out};
+ const makeRun=id=>finishRun(parse(bytes,match,id),id,downloadUrl);
  if(!sharedCache){const run=await stage('scorecard',()=>makeRun(account),diagnostic);const out={status:'decoded',run};await put(cache,key,out,3600);return out;}
  // Decode each public identity independently. A hidden/malformed requested participant must not block the others.
  const runs=Object.create(null);let requestedError;

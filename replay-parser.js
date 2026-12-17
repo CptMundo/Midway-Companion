@@ -74,14 +74,19 @@ function parsePublicMetadata(bytes,match,accountId){
  const id=account(accountId),mid=String(match?.match_id??'');
  if(!/^\d{1,20}$/.test(mid)||match.game_mode!==19||match.lobby_type!==12||!Array.isArray(match.players)||match.players.length!==4)fail('Not a supported Midway match');
  const md=pb(b);if(String(required(md,2))!==mid)fail('Metadata match ID does not agree');
+ const publicData=pb(required(md,3));
+ return parseEventTable(required(publicData,5),match,id,mid);
+}
+function parseEventTable(bytes,match,accountId,tableMatchId){
+ const id=account(accountId),mid=String(match?.match_id??'');
+ if(!/^\d{1,16}$/.test(mid)||String(tableMatchId)!==mid||match.game_mode!==19||match.lobby_type!==12||!Array.isArray(match.players)||match.players.length!==4)fail('Invalid event match identity');
  const slots=match.players.map(p=>p.player_slot);
  if(slots.some(s=>!Number.isInteger(s)||s<0||s>3)||new Set(slots).size!==4)fail('Unsupported event player slots');
  const candidates=match.players.filter(p=>String(p.account_id)===id);
  if(candidates.length!==1)fail('Public account not uniquely identified');
  const player=candidates[0],hero=heroes[player.hero_id];
  if(!hero)fail('Unsupported hero ID');
- const publicData=pb(required(md,3));
- const table=vbkv(required(publicData,5)).dark_carnival_event_metadata;
+ const table=vbkv(bytes).dark_carnival_event_metadata;
  if(table?.event_name!=='dark_carnival')fail('Public metadata does not contain Midway results');
  const row=table.player_list?.[String(player.player_slot)];
  if(!row||!Object.hasOwn(row,'deaths'))fail('Player result missing');
@@ -108,5 +113,5 @@ async function parse(bytes,accountId,onProgress=()=>{}){
  const run=decodeResult(meta,details,footer,accountId);onProgress(100);
  return {schema:'midway-steam-runs-v1',accountId:account(accountId),checkedAt:new Date().toISOString(),runs:[run],warnings:[],coverage:'confirmed single replay; no automatic history discovery'};
 }
-root.MidwayReplay={parse,parsePublicMetadata};
+root.MidwayReplay={parse,parsePublicMetadata,parseEventTable};
 })(typeof globalThis!=='undefined'?globalThis:this);
