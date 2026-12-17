@@ -34,8 +34,19 @@ export function inspectMatchResponse(payload,expected,onLocator=null){
  const mode=int(m,31),lobby=int(m,16),playerCount=(m.get(5)||[]).length;
  if(mode!==19||lobby!==12||playerCount!==4)return {status:'not-event',mode,lobby,playerCount};
  const cluster=int(m,10),salt=int(m,13),state=int(m,34);
- const locator=Number.isInteger(cluster)&&cluster>0&&cluster<=9999&&Number.isInteger(salt)&&salt>0&&(state===null||state===0);
- if(locator&&typeof onLocator==='function')onLocator({matchId:String(expected),cluster,salt});
+ const locator=Number.isInteger(cluster)&&cluster>0&&cluster<=9999&&Number.isInteger(salt)&&salt>0&&salt<=4294967295&&(state===null||state===0);
+ if(locator&&typeof onLocator==='function'){
+  // Keep the provider's public player slots in memory for the metadata identity check.
+  // Never read the private metadata key or infer an anonymous player's ID.
+  const players=m.get(5).map(buf=>{
+   if(!Buffer.isBuffer(buf))throw Error('Invalid GC player');
+   const p=fields(buf);
+   return {account_id:int(p,1),player_slot:int(p,2),hero_id:int(p,3),deaths:int(p,15)};
+  });
+  const match={match_id:String(expected),game_mode:mode,lobby_type:lobby,
+   duration:int(m,3),start_time:int(m,4),players};
+  onLocator({matchId:String(expected),cluster,salt},match);
+ }
  // Never return salt, URL, raw GC payload, private metadata key or other player IDs.
- return {status:locator?'locator-found':'locator-unavailable',mode,lobby,playerCount,replayState:state,clusterPresent:cluster!==null,saltPresent:salt!==null,locator:!!locator};
+ return {status:locator?'locator-found':'locator-unavailable',mode,lobby,playerCount,reason:locator?'available':state===1?'not-recorded':state===2?'expired':state!==null&&state!==0?'unknown-state':!cluster||cluster>9999?'invalid-cluster':'invalid-salt',replayState:state,clusterPresent:cluster!==null,saltPresent:salt!==null,locator:!!locator};
 }
