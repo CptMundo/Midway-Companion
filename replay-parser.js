@@ -335,5 +335,14 @@ function collectionItems(run){
  for(const id of Array.isArray(run?.archivedItems)?run.archivedItems:[])if(catalogue.has(id))ids.add(id);
  return [...ids].map(id=>({id,souvenir:id.startsWith('item_dark_carnival_relic_')}));
 }
-root.MidwayReplay={parse,parsePublicMetadata,parseEventTable,collectionItems};
+// Only exact catalogue identifiers are evidence. Never infer a relic from the activator or hero.
+function usedItems(run){
+ const ids=new Set(collectionItems(run).map(x=>x.id));
+ for(const i of Array.isArray(run?.items)?run.items:[]){
+  if(catalogue.has(i?.id)&&(i.id.startsWith('item_dark_carnival_relic_')||i.souvenir===false))ids.add(i.id);
+ }
+ for(const id of Array.isArray(run?.souvenirs)?run.souvenirs:[])if(catalogue.has(id)&&id.startsWith('item_dark_carnival_relic_'))ids.add(id);
+ return [...ids].map(id=>({id,souvenir:id.startsWith('item_dark_carnival_relic_')}));
+}
+root.MidwayReplay={usedItems,parse,parsePublicMetadata,parseEventTable,collectionItems};
 })(typeof globalThis!=='undefined'?globalThis:this);
