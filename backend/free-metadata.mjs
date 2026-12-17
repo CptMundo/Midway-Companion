@@ -28,7 +28,7 @@ const pause=retryAt=>({status:'metadata-paused',reason:'free-budget-paused',retr
 const CACHE_MAX=512*1024,CACHE_ROWS=1000;
 const AUTO_META_BATCH=5,AUTO_META_ATTEMPTS=3,AUTO_META_DAILY=170;
 // Static SQL fragments: absent/null values are not zeros, and both archive and published run must have the core metrics.
-const missingStat=(column,k)=>`(COALESCE(json_type(${column},'$.stats.${k}'),'null') NOT IN ('integer','real') OR json_extract(${column},'$.stats.${k}')<0)`;
+const missingStat=(column,k)=>`${column==='run'&&k==='damage'?"(COALESCE(json_type(run,'$.archivedDamage'),'null') NOT IN ('integer','real') OR json_extract(run,'$.archivedDamage')<0) AND ":''}(COALESCE(json_type(${column},'$.stats.${k}'),'null') NOT IN ('integer','real') OR json_extract(${column},'$.stats.${k}')<0)`;
 const missingStats=column=>metrics.map(k=>missingStat(column,k)).join(' OR ');
 const missingLevel=column=>`(COALESCE(json_type(${column},'$.difficulty'),'null')!='integer' OR json_extract(${column},'$.difficulty') NOT BETWEEN 1 AND 100)`;
 const missingItems=column=>['items','souvenirs','augments'].map(k=>`COALESCE(json_type(${column},'$.${k}'),'null')!='array'`).join(' OR ');
