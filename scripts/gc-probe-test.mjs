@@ -55,3 +55,30 @@ assert.equal(inspectMatchResponse(response(match(3)),'12345').reason,'unknown-st
  await assert.rejects(validateEventFile(locator,publicMatch,own,{fetchImpl:async()=>new Response(null,{status:302})}),/metadata-http-302/);
  console.log('GC public metadata fixture passed. No Steam login or external request.');
 }
+
+{
+ const {retrieve,queue}=await import('./replay-watch.mjs');
+ const id='9149937537',account='42',data={at:1,account,ids:[id,id,'../a',123]};
+ assert.deepEqual(queue(data,2),[id]);
+ assert.deepEqual(queue(data,130000),[]);
+ const m={match_id:Number(id),game_mode:19,lobby_type:12,players:[{},{},{},{}],cluster:189,duration:60,start_time:1234};
+ const request=async()=>Response.json(m);
+ await assert.rejects(retrieve(id,account,{request}),/no-locator/);
+ m.replay_url='http://replay189.valve.net/570/'+id+'_5.dem.bz2';
+ const parse=async()=>({matchId:id,start:1234,duration:60,players:[{account}]});
+ const download=async(loc,options)=>{
+  if(!options)throw TypeError('fetch failed');
+  return options.fetchImpl('',{});
+ };
+ const req=async(url,opts)=>{
+  if(url.startsWith('https:'))return request();
+  assert.equal(url,m.replay_url);assert.equal(opts.redirect,'error');assert.equal(opts.credentials,'omit');
+  return 'bytes';
+ };
+ const options={request:req,download,parse};
+ await assert.rejects(retrieve(id,account,options),/fetch failed/);
+ assert.deepEqual(await retrieve(id,account,{...options,allowHttp:true}),{transport:'http',bytes:'bytes'});
+ await assert.rejects(retrieve(id,'43',{...options,download:async()=>1}),/identity-mismatch/);
+ m.replay_url='https://example.org/570/'+id+'_5.dem.bz2';
+ await assert.rejects(retrieve(id,account,options),/invalid-locator/);
+}
