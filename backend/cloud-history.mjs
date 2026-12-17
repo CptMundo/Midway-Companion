@@ -1,3 +1,4 @@
+import '../replay-parser.js';
 // Account-bound backups and server-observed shared scorecards. No upstream requests.
 import {validAccount} from './private-auth.mjs';
 const rank={'steam-history':1,'steam-sequence':2,'midway-public-metadata':3,'midway-replay':4};
@@ -9,6 +10,10 @@ const eventSource=r=>r?.source==='midway-public-metadata'||r?.source==='midway-r
 // Preserve known values when a newer or higher-priority event scorecard is partial. Steam is not a source of event metrics.
 export function mergeEventFields(best,other){
  const fields={};
+ if(other&&other.hero===best.hero&&Date.parse(other.date)===Date.parse(best.date)){
+  if(!best.itemIds?.length&&other.itemIds?.length)fields.itemIds=other.itemIds;
+  for(const key of ['archivedItems','archivedDamage'])if(best[key]==null&&other[key]!=null)fields[key]=other[key];
+ }
  if(eventSource(best)&&eventSource(other)){
   const stats={...other.stats,...best.stats};for(const [k,v] of Object.entries(other.stats||{}))if(!knownNumber(stats[k])&&knownNumber(v))stats[k]=v;fields.stats=stats;
   for(const k of ['items','souvenirs','augments','abilities','rounds'])if(!Array.isArray(best[k])&&Array.isArray(other[k]))fields[k]=other[k];
@@ -18,6 +23,10 @@ export function mergeEventFields(best,other){
  return fields;
 }
 const collectionId=id=>typeof id==='string'&&/^item_[a-z0-9_]{1,100}$/.test(id);
+function finalItems(r,old){
+ const values=globalThis.MidwayReplay.collectionItems({itemIds:r.itemIds}).map(x=>x.id);
+ return [...new Set([...(old?.finalItems||[]),...values])];
+}
 function collectionEvidence(r,prior){
  if(!Array.isArray(r.items))return prior?.collection??null;
  const antiques=new Set(prior?.collection?.antiques||[]),souvenirs=new Set(prior?.collection?.souvenirs||[]);
@@ -73,7 +82,7 @@ export class CloudHistory{
    if(!this.access.member(account)||r?.matchId!==group.matchId||r.source!=='midway-public-metadata'||r.metadataIntegrity!=='provisional'||typeof r.hero!=='string'||!Number.isFinite(Date.parse(r.date)))continue;
    const stats={};for(const k of metrics)if(Number.isFinite(r.stats?.[k])&&r.stats[k]>=0)stats[k]=r.stats[k];
    const old=this.sql.exec('SELECT payload FROM party_archive WHERE match_id=? AND account=?',r.matchId,account).toArray()[0],prior=old?JSON.parse(old.payload):null;
-   const payload=JSON.stringify({matchId:r.matchId,account,hero:r.hero.slice(0,100),date:new Date(r.date).toISOString(),result:['win','loss'].includes(r.result)?r.result:prior?.result||'unknown',difficulty:validDifficulty(r.difficulty)?r.difficulty:prior?.difficulty??null,sequence:prior?.sequence||null,duration:knownNumber(r.duration)?r.duration:prior?.duration??null,stats:{...prior?.stats,...stats},...(knownNumber(stats.goldEarned)||knownNumber(prior?.stats?.goldEarned)?{goldEvidence:'present'}:['absent','invalid'].includes(r.goldEvidence)?{goldEvidence:r.goldEvidence}:['absent','invalid'].includes(prior?.goldEvidence)?{goldEvidence:prior.goldEvidence}:{}),...(Array.isArray(r.goldFieldNames)?{goldFieldNames:r.goldFieldNames.filter(k=>typeof k==='string'&&/^[a-zA-Z0-9_]{1,64}$/.test(k)&&/gold/i.test(k)).slice(0,12)}:Array.isArray(prior?.goldFieldNames)?{goldFieldNames:prior.goldFieldNames}:{}),collection:collectionEvidence(r,prior),decoded:true});
+   const payload=JSON.stringify({matchId:r.matchId,account,hero:r.hero.slice(0,100),date:new Date(r.date).toISOString(),result:['win','loss'].includes(r.result)?r.result:prior?.result||'unknown',difficulty:validDifficulty(r.difficulty)?r.difficulty:prior?.difficulty??null,sequence:prior?.sequence||null,duration:knownNumber(r.duration)?r.duration:prior?.duration??null,stats:{...prior?.stats,...stats},...(knownNumber(stats.goldEarned)||knownNumber(prior?.stats?.goldEarned)?{goldEvidence:'present'}:['absent','invalid'].includes(r.goldEvidence)?{goldEvidence:r.goldEvidence}:['absent','invalid'].includes(prior?.goldEvidence)?{goldEvidence:prior.goldEvidence}:{}),...(Array.isArray(r.goldFieldNames)?{goldFieldNames:r.goldFieldNames.filter(k=>typeof k==='string'&&/^[a-zA-Z0-9_]{1,64}$/.test(k)&&/gold/i.test(k)).slice(0,12)}:Array.isArray(prior?.goldFieldNames)?{goldFieldNames:prior.goldFieldNames}:{}),collection:collectionEvidence(r,prior),finalItems:finalItems(r,prior),decoded:true});
    if(old?.payload!==payload)this.sql.exec('INSERT INTO party_archive VALUES(?,?,?) ON CONFLICT(match_id,account) DO UPDATE SET payload=excluded.payload',r.matchId,account,payload);
   }
  }
@@ -88,10 +97,25 @@ export class CloudHistory{
     // A known public Steam participant is activity evidence, never a decoded ranking score.
     const duration=r.source==='steam-sequence'&&knownNumber(r.duration)?r.duration:old?.duration??null;
     const sequence=mid(r.sequence)?r.sequence:old?.sequence||null;
-    const payload=JSON.stringify(old&&old.decoded!==false?{...old,duration:knownNumber(old.duration)?old.duration:duration,sequence:old.sequence||sequence,result:old.result==='unknown'?r.result:old.result}:{matchId:r.matchId,account:p.id,hero:typeof p.hero==='string'?p.hero.slice(0,100):old?.hero||'',date:new Date(r.date).toISOString(),result:r.result==='unknown'?old?.result||'unknown':r.result,sequence,duration,stats:{},decoded:false});
+    const next=old&&old.decoded!==false?{...old,duration:knownNumber(old.duration)?old.duration:duration,sequence:old.sequence||sequence,result:old.result==='unknown'?r.result:old.result}:{matchId:r.matchId,account:p.id,hero:typeof p.hero==='string'?p.hero.slice(0,100):old?.hero||'',date:new Date(r.date).toISOString(),result:r.result==='unknown'?old?.result||'unknown':r.result,sequence,duration,stats:{},decoded:false};
+    const payload=JSON.stringify({...next,finalItems:p.id===account&&r.source==='steam-sequence'?finalItems(r,old):old?.finalItems||[]});
     if(payload!==previous?.payload)this.sql.exec('INSERT INTO party_archive VALUES(?,?,?) ON CONFLICT(match_id,account) DO UPDATE SET payload=excluded.payload',r.matchId,p.id,payload);
    }
   }});return {ok:true};
+ }
+ repairInventory({account,matchId,start,heroId,sequence,itemIds}){
+  if(!this.access.member(account)||!mid(matchId)||!Number.isSafeInteger(heroId)||heroId<=0||!Number.isSafeInteger(start)||start<=0||!Array.isArray(itemIds)||itemIds.length>9)return false;
+  const row=this.sql.exec('SELECT c.payload run,p.payload evidence FROM cloud_runs c JOIN party_archive p ON p.account=c.account AND p.match_id=c.match_id WHERE c.account=? AND c.match_id=?',account,matchId).toArray()[0];
+  if(!row)return false;
+  const run=JSON.parse(row.run),e=JSON.parse(row.evidence);
+  if(!validBackupRun(run)||e.account!==account||e.matchId!==matchId||run.matchId!==matchId||run.heroId!==heroId||run.hero!==e.hero||
+     Date.parse(e.date)!==start*1000||Date.parse(run.date)!==start*1000||new Set([run.sequence,e.sequence,sequence].filter(v=>v!=null).map(String)).size>1)return false;
+  const found=finalItems({itemIds},e);
+  if(!found.length)return false;
+  if(found.length!==(e.finalItems||[]).length)this.sql.exec('UPDATE party_archive SET payload=? WHERE match_id=? AND account=?',JSON.stringify({...e,finalItems:found}),matchId,account);
+  const ids=[...new Set([...(Array.isArray(run.archivedItems)?run.archivedItems:[]),...found])];
+  if(ids.length===(run.archivedItems||[]).length)return false;
+  this.save(account,[{...run,archivedItems:ids}],true);return true;
  }
  // This callback receives only match-level fields from a validated provider match.
  repairDuration({matchId,start,duration,sequence},allowed){
@@ -112,12 +136,18 @@ export class CloudHistory{
  // Only repair existing account-bound runs with that account's trusted server-observed evidence.
  reconcileBasic(account,limit=100){
   if(!this.access.member(account))return 0;
-  const rows=this.sql.exec("SELECT c.payload run,p.payload evidence FROM cloud_runs c JOIN party_archive p ON p.account=c.account AND p.match_id=c.match_id WHERE c.account=? AND ((COALESCE(json_extract(c.payload,'$.result'),'unknown')='unknown' AND json_extract(p.payload,'$.result') IN ('win','loss')) OR (COALESCE(json_type(c.payload,'$.duration'),'null') NOT IN ('integer','real') AND json_type(p.payload,'$.duration') IN ('integer','real')) OR (json_extract(c.payload,'$.source') IN ('midway-replay','midway-public-metadata') AND json_extract(p.payload,'$.decoded')=1 AND ("+metrics.map(k=>" (COALESCE(json_type(c.payload,'$.stats."+k+"'),'null') NOT IN ('integer','real') AND json_type(p.payload,'$.stats."+k+"') IN ('integer','real'))").join(" OR ")+"))) ORDER BY LENGTH(c.match_id) DESC,c.match_id DESC LIMIT ?",account,limit).toArray();
+  const rows=this.sql.exec("SELECT c.payload run,p.payload evidence FROM cloud_runs c JOIN party_archive p ON p.account=c.account AND p.match_id=c.match_id WHERE c.account=? AND ((json_extract(p.payload,'$.decoded')=1 AND json_extract(c.payload,'$.source') IN ('steam-history','steam-sequence') AND json_extract(c.payload,'$.hero')=json_extract(p.payload,'$.hero') AND julianday(json_extract(c.payload,'$.date'))=julianday(json_extract(p.payload,'$.date')) AND ((json_extract(c.payload,'$.archivedDamage') IS NULL AND json_type(p.payload,'$.stats.damage') IN ('integer','real')) OR EXISTS(SELECT 1 FROM json_tree(p.payload,'$.collection') it WHERE it.type='text' AND NOT EXISTS(SELECT 1 FROM json_each(c.payload,'$.archivedItems') own WHERE own.value=it.value)))) OR (COALESCE(json_extract(c.payload,'$.result'),'unknown')='unknown' AND json_extract(p.payload,'$.result') IN ('win','loss')) OR (COALESCE(json_type(c.payload,'$.duration'),'null') NOT IN ('integer','real') AND json_type(p.payload,'$.duration') IN ('integer','real')) OR (json_extract(c.payload,'$.source') IN ('midway-replay','midway-public-metadata') AND json_extract(p.payload,'$.decoded')=1 AND ("+metrics.map(k=>" (COALESCE(json_type(c.payload,'$.stats."+k+"'),'null') NOT IN ('integer','real') AND json_type(p.payload,'$.stats."+k+"') IN ('integer','real'))").join(" OR ")+"))) ORDER BY LENGTH(c.match_id) DESC,c.match_id DESC LIMIT ?",account,limit).toArray();
   const fixes=[];
   for(const row of rows){const run=JSON.parse(row.run),e=JSON.parse(row.evidence);if(!validBackupRun(run)||e.account!==account||e.matchId!==run.matchId)continue;
    const patch={};if(run.result==='unknown'&&['win','loss'].includes(e.result)&&this.outcome(run.matchId).result===e.result){patch.result=e.result;patch.resultBasis='trusted same-match archive';}
    if(!knownNumber(run.duration)&&knownNumber(e.duration))patch.duration=e.duration;
    // Personal metrics require that player's own server-decoded row, never a teammate's.
+   if(!eventSource(run)&&e.decoded===true&&run.hero===e.hero&&Date.parse(run.date)===Date.parse(e.date)&&(!run.sequence||!e.sequence||String(run.sequence)===String(e.sequence))){
+    if(!knownNumber(run.archivedDamage)&&knownNumber(e.stats?.damage))patch.archivedDamage=e.stats.damage;
+    const prior=Array.isArray(run.archivedItems)?run.archivedItems:[];
+    const ids=[...new Set([...prior,...(e.collection?.antiques||[]),...(e.collection?.souvenirs||[])].filter(collectionId))];
+    if(ids.length>prior.length)patch.archivedItems=ids;
+   }
    if(eventSource(run)&&e.decoded===true&&run.hero===e.hero&&Date.parse(run.date)===Date.parse(e.date)){
     const additions={};
     for(const k of metrics)if(!knownNumber(run.stats?.[k])&&knownNumber(e.stats?.[k]))additions[k]=e.stats[k];
@@ -142,13 +172,14 @@ export class CloudHistory{
   const page=ids.slice(0,100),matches=[],collections=new Map(),collectionMissing=[];if(!page.length)return {matches,collections:after===''?[this.access.member(this.access.owner()),...this.sql.exec('SELECT account,label FROM members').toArray()].filter(Boolean).map(m=>({account:m.account,label:m.label,tracked:0,decoded:0,antiques:[],souvenirs:[]})):[],collectionMissing,next:null};
   const owner=this.access.owner()||'',rows=this.sql.exec("SELECT p.match_id,p.account,p.payload,CASE WHEN p.account=? THEN 'Owner' ELSE m.label END AS label FROM party_archive p LEFT JOIN members m ON m.account=p.account WHERE p.match_id>? AND p.match_id<=? AND (p.account=? OR m.account IS NOT NULL) ORDER BY p.match_id,p.account",owner,after,page.at(-1).match_id,owner).toArray();
   const groups=new Map();for(const row of rows){let score;try{score=JSON.parse(row.payload)}catch{continue}if(!score||score.matchId!==row.match_id||score.account!==row.account||!Number.isFinite(Date.parse(score.date)))continue;const group=groups.get(row.match_id)||[];group.push({...score,label:row.label});groups.set(row.match_id,group)}
-  // Aggregate only server-decoded collection evidence, including solo matches, without exposing solo match histories.
+  // Aggregate server-observed final inventories and decoded collection evidence, including solo matches, without exposing solo match histories.
   for(const {match_id:id} of page){const scores=groups.get(id)||[];
    if(scores.some(s=>s.decoded!==true||!s.collection||!validDifficulty(s.difficulty)))collectionMissing.push(id);
    for(const s of scores){let v=collections.get(s.account);if(!v){v={account:s.account,label:s.label,tracked:0,decoded:0,antiques:new Set(),souvenirs:new Set()};collections.set(s.account,v)}
+    for(const item of s.finalItems||[])if(collectionId(item))v[item.startsWith('item_dark_carnival_relic_')?'souvenirs':'antiques'].add(item);
     v.tracked++;if(s.decoded===true&&s.collection){v.decoded++;for(const k of ['antiques','souvenirs'])for(const item of s.collection[k]||[])if(collectionId(item))v[k].add(item);}
    }
-   if(scores.length<2)continue;matches.push({matchId:id,date:scores[0].date,...this.outcome(id,scores),scores:scores.map(({collection,...s})=>s)});
+   if(scores.length<2)continue;matches.push({matchId:id,date:scores[0].date,...this.outcome(id,scores),scores:scores.map(({collection,finalItems,...s})=>s)});
   }
   // Include invited accounts without observed matches on the first page.
   if(after===''){for(const m of [this.access.member(owner),...this.sql.exec('SELECT account,label FROM members').toArray()].filter(Boolean)){if(!collections.has(m.account))collections.set(m.account,{account:m.account,label:m.label,tracked:0,decoded:0,antiques:new Set(),souvenirs:new Set()})}}
