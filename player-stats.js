@@ -2,7 +2,7 @@
 (function(root){
 'use strict';
 const finite=v=>typeof v==='number'&&Number.isFinite(v)&&v>=0;
-const n=(r,k)=>k==='duration'?r.duration:k==='deaths'?(r.stats?.deaths??r.deaths):r.stats?.[k];
+const n=(r,k)=>k==='damage'?(r.stats?.damage??r.archivedDamage):k==='duration'?r.duration:k==='deaths'?(r.stats?.deaths??r.deaths):r.stats?.[k];
 const keys=['damage','healing','bossDamage','damageTaken','kills','deaths','goldEarned','duration'];
 function summarize(rows){
  const runs=rows.length,wins=rows.filter(r=>r.result==='win').length,losses=rows.filter(r=>r.result==='loss').length,known=wins+losses;

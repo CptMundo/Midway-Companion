@@ -99,6 +99,17 @@ try{
  await page.locator('#ptSaveAccount').click();
  assert.ok((await page.locator('#ptStatus').textContent()).includes('sync was not enabled'));
  assert.equal(await page.locator('#replayImport').isVisible(),false);
+ // A Steam-only row can identify catalogue items without pretending to have a decoded scorecard.
+ const recoveredItems=await page.evaluate(()=>{
+  const key='midway-steam-tracker-v1',old=localStorage.getItem(key);
+  const row={matchId:'999',source:'steam-sequence',classification:'event-19-lobby-12-four-player',itemIds:[12299,12299,12422,12324,13077],archivedDamage:500};
+  try{
+   localStorage.setItem(key,JSON.stringify({account:'12345',profiles:{'12345':{runs:[row]}}}));
+   refreshHistoryCollection();
+   return [[...historyAntiques],historySouvenirs.size,MidwayStats.summarize([row]).metrics.damage.total];
+  }finally{if(old===null)localStorage.removeItem(key);else localStorage.setItem(key,old);refreshHistoryCollection()}
+ });
+ assert.deepEqual(recoveredItems,[['paladin'],1,500]);
  const tracked=(matchId,hero,result,damage,difficulty,date)=>({matchId,hero,result,difficulty,date,duration:1200,itemIds:[],source:'midway-replay',classification:'dark-carnival-metadata',stats:{damage,healing:200,deaths:3,bossDamage:0,damageTaken:50,kills:10,goldEarned:300},souvenirs:[],items:[],augments:[],rounds:[]});
  const backup={schema:'midway-steam-runs-v1',accountId:'12345',runs:[tracked('100','Axe','win',500,2,'2026-12-04T12:00:00Z'),tracked('101','Lina','loss',700,3,'2026-12-05T12:00:00Z')]};
  const importFile=()=>page.locator('#steamFile').setInputFiles({name:'fixture.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(backup))});

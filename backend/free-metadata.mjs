@@ -28,13 +28,13 @@ const pause=retryAt=>({status:'metadata-paused',reason:'free-budget-paused',retr
 const CACHE_MAX=512*1024,CACHE_ROWS=1000;
 const AUTO_META_BATCH=5,AUTO_META_ATTEMPTS=3,AUTO_META_DAILY=170;
 // Static SQL fragments: absent/null values are not zeros, and both archive and published run must have the core metrics.
-const missingStat=(column,k)=>`(COALESCE(json_type(${column},'$.stats.${k}'),'null') NOT IN ('integer','real') OR json_extract(${column},'$.stats.${k}')<0)`;
+const missingStat=(column,k)=>`${column==='run'&&k==='damage'?"(COALESCE(json_type(run,'$.archivedDamage'),'null') NOT IN ('integer','real') OR json_extract(run,'$.archivedDamage')<0) AND ":''}(COALESCE(json_type(${column},'$.stats.${k}'),'null') NOT IN ('integer','real') OR json_extract(${column},'$.stats.${k}')<0)`;
 const missingStats=column=>metrics.map(k=>missingStat(column,k)).join(' OR ');
 const missingLevel=column=>`(COALESCE(json_type(${column},'$.difficulty'),'null')!='integer' OR json_extract(${column},'$.difficulty') NOT BETWEEN 1 AND 100)`;
 const missingItems=column=>['items','souvenirs','augments'].map(k=>`COALESCE(json_type(${column},'$.${k}'),'null')!='array'`).join(' OR ');
 const incomplete=v=>v.levels!==1||v.difficulty_missing===1||v.items_missing===1||v.stats_missing===1||v.publication_missing===1;
 const diagnosticFields=v=>[...metrics.filter(k=>v['archive_'+k]||v['cloud_'+k]),...(v.levels!==1||v.difficulty_missing||v.cloud_difficulty?['difficulty']:[]),...(v.archive_collection?['collection']:[]),...['items','souvenirs','augments'].filter(k=>v['cloud_'+k]),...(v.cloud_source?['advancedSource']:[]),...(v.cloud_result?['result']:[]),...(v.cloud_duration?['duration']:[])];
-const RELEASE='stratz-locator-v9'; // Admin-only report for the latest hourly or forced cycle.
+const RELEASE='event-collections-v10'; // Admin-only report for the latest hourly or forced cycle.
 const RECENT_PAID_RESERVE=20,CACHE_REPAIR_INTERVAL=30*MINUTE;
 const LOOKUP_INTERVAL=15*MINUTE,LOOKUP_MAX=2;
 // Only recent locator failures qualify for early read-only checks. Never retry rejected POSTs early.
@@ -503,6 +503,10 @@ export class FreeMetadataEngine{
     const result=await getMetadata({account,matchId,base:'https://metadata.internal',cache,sharedCache:true,reuseLocator:scheduled,retainRaw:scheduled,lookupOnly,authorizedAccounts,
     alternateLookup:scheduled&&!lookupOnly&&this.env.STRATZ_API_TOKEN?.trim()
      ?(match,allowed)=>this.alternateLocator(account,matchId,match,allowed):undefined,
+    observeInventory:scheduled?info=>{
+     if(!authorizedAccounts.includes(info.account)||!this.metadataAllowed(info.account,matchId))return;
+     try{this.cloud.repairInventory(info)}catch{console.warn('scheduled inventory repair failed')}
+    }:undefined,
     observeDuration:scheduled?info=>{
      try{this.cloud.repairDuration(info,id=>authorizedAccounts.includes(id)&&this.metadataAllowed(id,matchId))}
      catch{console.warn('scheduled duration repair failed')}

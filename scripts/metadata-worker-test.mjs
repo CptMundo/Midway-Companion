@@ -194,3 +194,17 @@ console.log('Worker fetch compatibility and no-redirect regression passed.');
  assert.equal(calls,2);assert.equal(result.run.metadataOrigin,'stratz-valve');
  assert.equal(result.run.difficulty,2);assert.equal(result.run.stats.bossDamage,100);assert.equal(result.run.stats.healing,567);
 }
+
+{
+ const {finalInventory}=await import('./steam-core.mjs');
+ const {collectionItems}=globalThis.MidwayReplay;
+ const slots={item_0:63,item_1:154,item_2:156,item_3:139,item_4:12299,item_5:2,backpack_0:12303,item_neutral:12422};
+ assert.deepEqual(finalInventory(slots),[63,154,156,139,12299,2,12303]);
+ assert.deepEqual(collectionItems({itemIds:finalInventory(slots)}),[{id:'item_dc_paladin_sword',souvenir:false}]);
+ assert.deepEqual(collectionItems({itemIds:[12422,12324,12303,'12299',0]}),[]);
+ assert.equal(collectionItems({itemIds:[940,12322,12322,13077]}).length,3);
+ const observed=[];
+ const result=await getMetadata({account,matchId:id,base,cache:null,observeInventory:v=>observed.push(v),fetchImpl:async()=>Response.json({...match,start_time:1797000000,players:match.players.map(p=>({...p,...slots,hero_id:95,hero_damage:3838}))})});
+ assert.equal(result.reason,'event-parse-unsupported');assert.equal(observed.length,1);
+ assert.equal(observed[0].account,account);assert.deepEqual(observed[0].itemIds,finalInventory(slots));assert.equal(observed[0].hero_damage,undefined);
+}
