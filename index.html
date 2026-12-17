@@ -310,7 +310,7 @@ function matchGear(items,compact=false){
    if(item.souvenir!==souvenir)continue;
    const name=souvenir?V18_DATA.find(x=>'item_dark_carnival_relic_'+x.id===item.id)?.name:byId[ANTIQUE_HISTORY_IDS[item.id]]?.name;
    if(!name)continue;
-   const art=(souvenir?v17Art(name):icon(name,true)).replace('<img ','<img decoding="async" ').replace('alt="'+esc(name)+'"','alt=""');
+   const art=(souvenir?v17Art(name):icon(name,true)).replace('<img ','<img decoding="async" ').replace('<img decoding="async" class="icon','<img decoding="async" loading="lazy" class="icon');
    chips.push('<span class="mc-gear-item" title="'+esc(name)+'" data-no-i18n>'+art+'<span>'+esc(name)+'</span></span>');
   }
   if(chips.length)groups.push('<span class="mc-gear-set '+(souvenir?'mc-relic':'mc-antique')+'"><b>'+(souvenir?'Souvenirs':'Antiques')+'</b>'+chips.join('')+'</span>');
