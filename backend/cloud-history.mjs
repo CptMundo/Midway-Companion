@@ -93,6 +93,22 @@ export class CloudHistory{
    }
   }});return {ok:true};
  }
+ // This callback receives only match-level fields from a validated provider match.
+ repairDuration({matchId,start,duration,sequence},allowed){
+  if(!mid(matchId)||!Number.isSafeInteger(start)||start<=0||!Number.isSafeInteger(duration)||duration<=0)return 0;
+  let count=0;
+  for(const e of this.archived(matchId)){
+   if(!allowed(e.account)||e.matchId!==matchId||Date.parse(e.date)!==start*1000)continue;
+   const row=this.sql.exec('SELECT payload FROM cloud_runs WHERE account=? AND match_id=?',e.account,matchId).toArray()[0];
+   if(!row)continue;
+   const run=JSON.parse(row.payload);
+   if(!validBackupRun(run)||run.matchId!==matchId||Date.parse(run.date)!==start*1000||knownNumber(run.duration))continue;
+   if(knownNumber(e.duration)&&e.duration!==duration)continue;
+   if(new Set([e.sequence,run.sequence,sequence].filter(v=>v!=null).map(String)).size>1)continue;
+   this.save(e.account,[{...run,duration}],true);count++;
+  }
+  return count;
+ }
  // Only repair existing account-bound runs with that account's trusted server-observed evidence.
  reconcileBasic(account,limit=100){
   if(!this.access.member(account))return 0;
