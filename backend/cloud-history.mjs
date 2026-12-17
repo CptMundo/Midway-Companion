@@ -112,11 +112,18 @@ export class CloudHistory{
  // Only repair existing account-bound runs with that account's trusted server-observed evidence.
  reconcileBasic(account,limit=100){
   if(!this.access.member(account))return 0;
-  const rows=this.sql.exec("SELECT c.payload run,p.payload evidence FROM cloud_runs c JOIN party_archive p ON p.account=c.account AND p.match_id=c.match_id WHERE c.account=? AND ((COALESCE(json_extract(c.payload,'$.result'),'unknown')='unknown' AND json_extract(p.payload,'$.result') IN ('win','loss')) OR (COALESCE(json_type(c.payload,'$.duration'),'null') NOT IN ('integer','real') AND json_type(p.payload,'$.duration') IN ('integer','real'))) ORDER BY LENGTH(c.match_id) DESC,c.match_id DESC LIMIT ?",account,limit).toArray();
+  const rows=this.sql.exec("SELECT c.payload run,p.payload evidence FROM cloud_runs c JOIN party_archive p ON p.account=c.account AND p.match_id=c.match_id WHERE c.account=? AND ((COALESCE(json_extract(c.payload,'$.result'),'unknown')='unknown' AND json_extract(p.payload,'$.result') IN ('win','loss')) OR (COALESCE(json_type(c.payload,'$.duration'),'null') NOT IN ('integer','real') AND json_type(p.payload,'$.duration') IN ('integer','real')) OR (json_extract(c.payload,'$.source') IN ('midway-replay','midway-public-metadata') AND json_extract(p.payload,'$.decoded')=1 AND ("+metrics.map(k=>" (COALESCE(json_type(c.payload,'$.stats."+k+"'),'null') NOT IN ('integer','real') AND json_type(p.payload,'$.stats."+k+"') IN ('integer','real'))").join(" OR ")+"))) ORDER BY LENGTH(c.match_id) DESC,c.match_id DESC LIMIT ?",account,limit).toArray();
   const fixes=[];
   for(const row of rows){const run=JSON.parse(row.run),e=JSON.parse(row.evidence);if(!validBackupRun(run)||e.account!==account||e.matchId!==run.matchId)continue;
    const patch={};if(run.result==='unknown'&&['win','loss'].includes(e.result)&&this.outcome(run.matchId).result===e.result){patch.result=e.result;patch.resultBasis='trusted same-match archive';}
    if(!knownNumber(run.duration)&&knownNumber(e.duration))patch.duration=e.duration;
+   // Personal metrics require that player's own server-decoded row, never a teammate's.
+   if(eventSource(run)&&e.decoded===true&&run.hero===e.hero&&Date.parse(run.date)===Date.parse(e.date)){
+    const additions={};
+    for(const k of metrics)if(!knownNumber(run.stats?.[k])&&knownNumber(e.stats?.[k]))additions[k]=e.stats[k];
+    if(Object.keys(additions).length)patch.stats={...run.stats,...additions};
+    if(knownNumber(additions.goldEarned))patch.goldEvidence='present';
+   }
    if(Object.keys(patch).length)fixes.push({...run,...patch});
   }
   for(let i=0;i<fixes.length;i+=10)this.save(account,fixes.slice(i,i+10),true);
