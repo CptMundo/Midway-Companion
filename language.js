@@ -2,6 +2,7 @@
    This is an incremental dictionary; untranslated descriptions stay in the original language. */
 (()=>{
  const map=new Map(Object.entries({
+  "Run atual":"Live Run","Grupo":"Party","Biblioteca":"Library","Guias":"Guides","Mais":"More",
   "Escolhe. Planeia. Compra. Completa.": "Pick. Plan. Buy. Complete.",
   "▣ Compacto": "▣ Compact",
   "▶ Iniciar run": "▶ Start run",

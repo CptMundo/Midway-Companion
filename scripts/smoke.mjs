@@ -278,7 +278,21 @@ try{
   assert.equal(await page.locator('[data-build-id="i:harpoon"]').count(),1);
   await search.fill('');
   assert.ok(await page.locator('.bp-guide progress').isVisible());
+  await page.locator('#bpGrid').click();
+  assert.equal(await page.locator('[data-pick-hero]').count(),31);
+  await page.locator('#bpBack').click();
   await page.locator('#bpNew').click();
+  await page.locator('[data-pick-hero="Axe"]').click();
+  await page.locator('[data-build-id="i:satanic"]').click();
+  const sat=page.locator('[data-sockets="i:satanic"]');
+  await sat.locator('summary').click();
+  await sat.locator('input').fill('4');
+  await sat.locator('input').press('Enter');
+  await sat.locator('input').blur();
+  assert.equal(await sat.locator('select').count(),4);
+  await sat.locator('select').first().selectOption('active3');
+  assert.equal(await sat.locator('select').first().inputValue(),'active3');
+  await page.locator('[data-build-id="i:satanic"]').click();
   for(const id of await page.locator('[data-build-id^="i:"]').evaluateAll(els=>els.map(e=>e.dataset.buildId)))await page.locator('[data-build-id="'+id+'"]').click();
   assert.equal(await page.locator('.bp-guide.over').count(),1);
   page.once('dialog',d=>d.accept());
@@ -287,6 +301,10 @@ try{
   await page.locator('[data-build-id="i:assault"]').click();
 
   await page.locator('[data-build-id="a:vambrace"]').click();
+  const va=page.locator('[data-sockets="a:vambrace"]');
+  await va.locator('summary').click();
+  assert.equal(await va.locator('select').count(),4);
+  await va.locator('select').first().selectOption('stats2');
   assert.equal((await page.locator('.bp-total strong').innerText()).replace(/\D/g,''),'7125');
   await page.locator('[data-move="a:vambrace"]').click();
   assert.match(await page.locator('.bp-pick').first().innerText(),/Vambrace/);
@@ -298,7 +316,10 @@ try{
   await page.locator('[data-pool="4"]').click();
   await page.locator('[data-build-id]').first().click();
   assert.equal(await page.locator('.bp-pick').count(),5);
+  assert.ok(await page.locator('.bp-compare .souv-ranks').first().isVisible());
   await page.locator('#bpCopy').click();
+  await va.locator('summary').click();
+  await va.locator('select').first().selectOption('stats0');
   await page.locator('[data-remove="i:assault"]').click();
   await bp.selectOption('Lina');
   assert.equal(await page.locator('.bp-pick').count(),0);
@@ -317,6 +338,13 @@ try{
    await reopened.locator('[data-v16-page=builds]').click();
    assert.equal(await reopened.locator('#bpName').inputValue(),'Axe <test>');
    assert.equal(await reopened.locator('.bp-pick').count(),5);
+   assert.equal(await reopened.locator('[data-sockets="a:vambrace"] select').first().inputValue(),'stats2');
+   for(const pool of [3,4]){
+    await reopened.locator('[data-pool="'+pool+'"]').click();
+    const cells=reopened.locator('.bp-compare .souv-ranks').first().locator('.souv-rank');
+    assert.equal(await cells.count(),4);
+    assert.equal(await cells.evaluateAll(els=>new Set(els.map(x=>x.offsetTop)).size),1);
+   }
     const allHeroes=await reopened.locator('#bpHero option:not([disabled])').evaluateAll(options=>options.map(o=>o.value));
    for(const h of allHeroes){
     await reopened.locator('#bpHero').selectOption(h);
@@ -326,7 +354,7 @@ try{
    }
   }finally{await restored.close()}
  }
- await page.locator('[data-v16-page=augments]').click();
+ await page.locator('#navLibrary summary').click();await page.locator('[data-v16-page=augments]').click();
  assert.ok(await page.locator('.beta-augment .skill-art[data-skill-id]').count()>=36);
  assert.equal(await page.locator('.beta-augment').first().locator('[data-skill-id]').first().getAttribute('data-skill-id'),'hoodwink_acorn_shot');
  const augmentCard=page.locator('.beta-augment').first();assert.equal(await augmentCard.locator('select').count(),0);
@@ -475,7 +503,7 @@ try{
  assert.equal(recoveryRequests.length,2);assert.equal(recoveryRequests[1].details.length,3);
  const recovered=await recover.evaluate(()=>JSON.parse(localStorage.getItem('midway-steam-tracker-v1')).profiles['67892']);
  assert.equal(recovered.runs.length,3);assert.equal(recovered.peerRecoveryAttempted.length,3);assert.ok(recovered.runs.every(r=>r.result==='win'&&r.teammates[0].id==='87654'));
- await recover.locator('#navParty').click();assert.equal(await recover.locator('.peer-card').count(),1);assert.ok((await recover.locator('.peer-card').textContent()).includes('87654'));
+ await recover.locator('#navGroup summary').click();await recover.locator('#navParty').click();assert.equal(await recover.locator('.peer-card').count(),1);assert.ok((await recover.locator('.peer-card').textContent()).includes('87654'));
  await recover.close();
  // Advanced metadata beta: consent, queue, provisional values, replay precedence and preservation.
  const meta=await browser.newPage({viewport:{width:1440,height:900}});const metaErrors=[];meta.on('pageerror',e=>metaErrors.push(e.message));
@@ -504,7 +532,7 @@ try{
  // Party import is separate from the existing player's local history.
  await page.evaluate(()=>{const k='midway-steam-tracker-v1',s=JSON.parse(localStorage.getItem(k)),p=s.profiles[s.account];if(p.runs.length<3)throw Error('Need three fixture runs');p.runs.slice(0,3).forEach((r,i)=>{r.teammates=[{id:'98765',hero:'Axe'},...(i<2?[{id:'98766',hero:'Lina'}]:[])]});p.teammateProfiles={'98765':{name:'Frequent fixture',avatar:null,at:Date.now()},'98766':{name:'Rare fixture',avatar:null,at:Date.now()}};localStorage.setItem(k,JSON.stringify(s))});
  const beforeParty=await page.evaluate(()=>localStorage.getItem('midway-steam-tracker-v1'));
- await page.locator('#navParty').click();
+ await page.locator('#navGroup summary').click();await page.locator('#navParty').click();
  await page.locator('#partyHub').waitFor();
  assert.ok(await page.getByRole('heading',{name:'Friends Scoreboard',exact:true}).isVisible());
  assert.equal(await page.locator('#partyAdvanced').count(),0);
@@ -518,16 +546,16 @@ try{
  assert.equal(await page.locator('#versusRight').count(),0);
  assert.equal(await page.locator('.party-ranking-info').count(),0);
  assert.equal(await page.locator('.party-leaderboard,.party-member-chip,.party-ranking-coverage,#partyRankLoad').count(),0);
- assert.equal(await page.locator('#navPlanner + [data-v16-page="builds"] + #navParty').count(),1);
+ assert.equal(await page.locator('#navPlanner + [data-v16-page="builds"] + #navGroup').count(),1);
  assert.equal(await page.locator('#navParty').textContent(),'Friends Scoreboard');
- assert.equal(await page.locator('#navParty + #navActivity + [data-v16-page="souvenirs"]').count(),1);
+ assert.equal(await page.locator('#navGroup #navParty + #navActivity').count(),1);
  assert.equal(await page.evaluate(()=>localStorage.getItem('midway-steam-tracker-v1')),beforeParty);
  await page.reload({waitUntil:'domcontentloaded'});
  await page.locator('#partyHub').waitFor();
  assert.ok((await page.locator('.peer-card').textContent()).includes('Frequent fixture'));
  // Souvenir library keeps source values and local collection actions.
  
- await page.locator('[data-v16-page=souvenirs]').click();
+ await page.locator('#navLibrary summary').click();await page.locator('[data-v16-page=souvenirs]').click();
  assert.equal(await page.locator('#souvCards .souv-card').count(),184);
  await page.locator('#souvSearch').fill("Adept's Talon");
  assert.equal(await page.locator('#souvCards .souv-card').count(),1);
@@ -638,7 +666,7 @@ try{
  await overview.locator('#filter').selectOption('all');
  await overview.locator('#allTab').click();await overview.locator('[data-collect="ballista"]').click();
  assert.ok((await overview.locator('#stats .stat').nth(0).textContent()).includes('1 / 26'));
- await overview.locator('[data-v16-page="antiques"]').click();
+ await overview.locator('#navLibrary summary').click();await overview.locator('[data-v16-page="antiques"]').click();
  assert.equal(await overview.locator('#antiqueIndexCards .item').count(),26);
  await overview.locator('#antiqueIndexFilter').selectOption('owned');
  assert.equal(await overview.locator('#antiqueIndexCards .item').count(),1);
@@ -656,7 +684,7 @@ try{
  await overview.locator('#compactToggle').click();
  assert.ok(await overview.locator('#heroes').isVisible());
  assert.equal(await overview.locator('#catalog [data-pin="ballista"]').getAttribute('aria-pressed'),'true');
- await overview.locator('[data-v16-page="souvenirs"]').click();
+ await overview.locator('#navLibrary summary').click();await overview.locator('[data-v16-page="souvenirs"]').click();
  await overview.locator('#souvSearch').fill("Slyrak's Heart");
  assert.ok(await overview.locator('#souvCards .souv-owned').isVisible());
  await overview.locator('[data-v17-souv-mode="collection"]').click();
@@ -664,7 +692,7 @@ try{
  assert.equal(await overview.locator('#souvCards .souv-owned').count(),0);
  await overview.locator('[data-v17-own]').click();
  assert.ok(await overview.locator('#souvCards .souv-owned').isVisible());
- await overview.locator('[data-v16-page="bosses"]').click();assert.equal(await overview.locator('[data-bg-card]:visible').count(),13);
+ await overview.locator('#navGuides summary').click();await overview.locator('[data-v16-page="bosses"]').click();assert.equal(await overview.locator('[data-bg-card]:visible').count(),13);
  assert.equal(await overview.locator('.bg-main:visible').count(),2);
  await overview.locator('[data-bg-filter=automaton]').click();assert.equal(await overview.locator('[data-bg-card]:visible').count(),6);
  await overview.locator('[data-bg-filter=captain]').click();assert.equal(await overview.locator('[data-bg-card]:visible').count(),5);
