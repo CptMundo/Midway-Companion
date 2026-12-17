@@ -105,8 +105,8 @@ export function adminPage(info,d,test=null,tab='overview',forceResult='',investi
   'valve-http-404':'Valve replay file not found (404).','valve-http-410':'Valve replay file no longer available (410).'
  }[code]||friendlyResult(code));
  const refreshSeconds=p=>now-p.started<12000?1:5;
- const cooldown=auto.forceNextAt>now;
- const forceTime=cooldown?new Date(auto.forceNextAt).toLocaleTimeString('en-GB',{timeZone:'Europe/Zurich',hour:'2-digit',minute:'2-digit',second:'2-digit'}):'';
+ const forceCooling=auto.forceNextAt>now;
+ const forceTime=forceCooling?new Date(auto.forceNextAt).toLocaleTimeString('en-GB',{timeZone:'Europe/Zurich',hour:'2-digit',minute:'2-digit',second:'2-digit'}):'';
  const finishedBar=p=>{
   if(!p?.ended||p.status==='running'||p.status==='interrupted'||p.percent!==100)return '';
   const v=p.advanced,steam=p.steam;
@@ -137,7 +137,7 @@ export function adminPage(info,d,test=null,tab='overview',forceResult='',investi
  };
  const cyclePanel=()=>{const p=auto.progress,h=auto.historyRecovery||{},m=auto.metadata||{},running=p?.status==='running',percent=Math.max(0,Math.min(100,Number(p?.percent)||0)),blocked=recoveryBlock(),total=h.total||0,complete=h.complete||0,missing=h.missing||0,coverage=total?Math.round(100*complete/total):0,limit=m.limit||170,used=m.callsToday||0;
  const allowed=auto.enabled&&enabled>0&&auto.activeWindow&&!running&&(!auto.forceNextAt||auto.forceNextAt<=now);
- const disabledReason=running?'Sync in progress':!auto.enabled?'Auto Sync is off':!enabled?'No enabled players':!auto.activeWindow?'Outside the sync window':cooldown?'5 min cooldown · Available at '+forceTime+' Swiss time':'';
+ const disabledReason=running?'Sync in progress':!auto.enabled?'Auto Sync is off':!enabled?'No enabled players':!auto.activeWindow?'Outside the sync window':forceCooling?'5 min cooldown · Available at '+forceTime+' Swiss time':'';
  const result={started:running?'Forced Auto Sync started.':'',busy:'A cycle is already running.',cooldown:'Please wait until the five-minute cooldown ends.',skipped:'Sync unavailable or outside the allowed window.',finished:'Forced cycle finished.',partial:'Forced cycle ended with pending data.',unavailable:'Cycle could not start.'}[forceResult];
  const status=!auto.enabled?'Disabled':running?'Syncing…':!auto.activeWindow?'Scheduled pause':p?.status==='interrupted'?'Interrupted':p?.status==='partial'||(p?.advanced?.checked>p?.advanced?.recovered)?'Cycle ended · data pending':p?.status==='finished'?'Cycle completed':'Waiting for sync';
  return section('Auto Sync progress','<div class="sync-heading"><div><span class="sync-state '+(running?'active':'')+'">'+esc(status)+'</span><p class="muted">Last cycle: '+esc(at(p?.started||auto.lastAt))+(p?' · '+(p.forced?'Manual trigger':'Hourly'):'')+'</p></div><form method="post" action="/admin"><input type="hidden" name="action" value="auto-force"><button class="primary" '+(allowed?'':'disabled')+'>Force Auto Sync</button>'+(disabledReason?'<small style="display:block;margin-top:6px;max-width:220px">'+esc(disabledReason)+'</small>':'')+'</form></div>'+(result?'<p class="notice" role="status">'+esc(result)+'</p>':'')+syncToggles()+(running?liveBar(p):finishedBar(p))+metrics(metric('Next automatic sync',auto.enabled?at(auto.nextAt):'Disabled'),metric('Players checked',p?.steam?p.steam.processed+' / '+p.steam.total:'—',enabled+' enabled accounts'),metric('Matches detected',p?.steam?.matches??'—','Last cycle'),metric('Matches improved',p?.report?p.report.counts.complete+p.report.counts.partial:p?.advanced?.recovered??'—',p?.report?p.report.counts.complete+' fully completed':'Last cycle'))+(blocked?'<p class="notice"><b>Advanced recovery:</b> '+esc(blocked)+'</p>':'')+cycleReport(p)+sectionCoverage()+fold('Last cycle details','Execution progress, advanced targets and requests',metrics(metric('Cycle progress',p?percent+'%':'—'),metric('Advanced targets processed',p?.advanced?.total!=null?p.advanced.processed+' / '+p.advanced.total:'—'),metric('Paid calls',p?.advanced?.paidRequests??'—'),metric('Cycle status',p?.status||'Not yet'))+'<small>100% means the cycle ended, not that all statistics are complete. '+(running?'This view refreshes every '+refreshSeconds(p)+'s.':'')+'</small>'));
@@ -168,7 +168,7 @@ export function adminPage(info,d,test=null,tab='overview',forceResult='',investi
  const response=layout('Admin Control Center','<div class="admin"><div class="admin-top"><p><a href="/app/">← Back to Companion</a> · <span class="ok">Steam verified · Owner</span></p><a href="'+href(tab)+'">Refresh view</a></div><nav class="admin-nav" aria-label="Admin sections">'+tabs.map(([k,l,s])=>'<a href="'+href(k)+'"'+(tab===k?' aria-current="page"':'')+'>'+l+'<small>'+s+'</small></a>').join('')+'</nav><div id="admin-content" data-tab="'+tab+'">'+pages[tab]()+'</div><div class="admin-end"><a href="/app/">Back to Companion</a><form method="post" action="/auth/logout"><button>Sign out</button></form></div></div>',200,'same-origin');
  if(tab==='sync'){
   if(auto.progress?.status==='running')response.headers.set('Refresh',refreshSeconds(auto.progress)+'; url=/admin?tab=sync');
-  else if(cooldown&&auto.enabled&&enabled>0&&auto.activeWindow)response.headers.set('Refresh',Math.ceil((auto.forceNextAt-now)/1000)+'; url=/admin?tab=sync');
+  else if(forceCooling&&auto.enabled&&enabled>0&&auto.activeWindow)response.headers.set('Refresh',Math.ceil((auto.forceNextAt-now)/1000)+'; url=/admin?tab=sync');
  }
  return response;
 }
