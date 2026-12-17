@@ -5,7 +5,7 @@ const rank=()=>[t('Common','Comum'),t('Uncommon','Incomum'),t('Rare','Raro'),t('
 const human=s=>String(s).replace(/([a-z])([A-Z])/g,'$1 $2').replace(/_/g,' ').replace(/^./,c=>c.toUpperCase());
 const all=()=>[...data.records.map(r=>({...r,kind:'skill',groups:r.abilities.map(a=>({id:a.id,name:human(a.id),values:a.values}))})),...V18_DATA.flatMap(s=>s.augments.map(a=>({id:s.id+'/'+a.id,kind:'souvenir',name:human(a.id),souvenir:s.name,image:s.image,groups:[{name:s.name,values:a.values}]})))];
 const selected=()=>Array.isArray(state.runAugments)?state.runAugments:[];
-const tiles=(v,id)=>'<div class="souv-modifier"><span>'+E(statName(v.stat))+'</span><div class="souv-ranks">'+v.tiers.map((x,i)=>'<button type="button" class="souv-rank rank-'+i+' aug-rarity" data-aug-tier="'+i+'" aria-pressed="'+((rarityChoices.get(id)??0)===i)+'" aria-label="'+E(rank()[i]+' · '+human(v.stat)+' · '+x)+'"><small>'+E(rank()[i])+'</small><b>'+E(x)+'</b></button>').join('')+'</div></div>';
+const tiles=(v,id)=>'<div class="souv-modifier"><span>'+E(explain(v))+'</span><div class="souv-ranks">'+v.tiers.map((x,i)=>'<button type="button" class="souv-rank rank-'+i+' aug-rarity" data-aug-tier="'+i+'" aria-pressed="'+((rarityChoices.get(id)??0)===i)+'" aria-label="'+E(rank()[i]+' · '+human(v.stat)+' · '+x)+'"><small>'+E(rank()[i])+'</small><b>'+E(x)+'</b></button>').join('')+'</div></div>';
 function skillArt(g){const icon=data.skillIcons?.[g.id];if(!icon)return '';return '<span class="skill-art" data-skill-id="'+E(g.id)+'" title="'+E(g.name)+'"><span aria-hidden="true">?</span><img loading="lazy" alt="'+E(g.name)+'" src="https://cdn.cloudflare.steamstatic.com'+E(icon.path)+'"></span>'}
 function card(a){const eligible=a.kind==='skill'?a.hero===state.hero:true;return '<article class="v16card beta-augment" data-aug-card="'+E(a.id)+'"><div class="souv-head">'+(a.image?'<img class="souv-icon" loading="lazy" src="'+E(a.image)+'" alt="">':'')+'<div><small>'+E(a.hero||a.souvenir)+'</small><h3>'+E(a.name)+'</h3></div></div>'+a.groups.map(g=>'<div><div class="augment-skill-heading">'+skillArt(g)+'<small>'+E(g.name)+'</small></div>'+g.values.map(v=>tiles(v,a.id)).join('')+'</div>').join('')+'<div class="toolbar"><button data-aug-add="'+E(a.id)+'" '+(!eligible?'disabled':'')+'>'+t('Add to plan','Adicionar ao plano')+'</button></div></article>'}
 function add(id,tier){const a=all().find(x=>x.id===id);if(!a||!Number.isInteger(tier)||tier<0||tier>3||(a.kind==='skill'&&a.hero!==state.hero))return;state.runAugments=[...selected(),{id,tier}].slice(0,60);save();drawPlanner();}
@@ -62,7 +62,7 @@ function sockets(r,open){
  if(r.group>1)return '';
  const {count,choices,slots,label,custom}=socketState(r);
  const id=E(r.id);
- return '<details class="bp-sockets" data-sockets="'+id+'" '+(open?'open':'')+'><summary>'+t('Item augments','Augments do item')+' · '+slots.filter(Boolean).length+' / '+label+'</summary>'+
+ return '<details class="bp-sockets" data-sockets="'+id+'" '+(open?'open':'')+'><summary>'+t('Item augments','Augments do item')+' · '+(count?slots.filter(Boolean).length+' / ':'')+label+'</summary>'+
  (r.slots==null?'<label>'+t('Sockets shown in game','Sockets no jogo')+'<input data-cap="'+id+'" type="number" min="0" max="32" placeholder="?" value="'+(custom?count:'')+'"></label><small>'+t('Replay counts are minimums. Enter the actual total to plan all slots.','Os replays indicam mínimos. Introduz o total real para planear todos os sockets.')+'</small>':'')+
  slots.map((value,i)=>'<label><span>'+(i+1)+'</span><select data-slot="'+i+'" aria-label="'+E(r.name)+' · Socket '+(i+1)+'"><option value="">'+t('Empty','Livre')+'</option>'+choices.map(c=>'<option value="'+c.id+'" '+(c.id===value?'selected':'')+'>'+E(c.label)+'</option>').join('')+'</select></label>').join('')+'</details>';
 }
@@ -70,10 +70,36 @@ function statName(s){
  const labels={AbilityCooldown:t('Cooldown reduction','Redução de cooldown'),AbilityManaCost:t('Mana cost reduction','Redução do custo de mana'),AbilityChargeRestoreTime:t('Charge recovery time reduction','Redução do tempo de recarga'),additional_levels:t('Extra ability levels','Níveis extra'),max_travel_distance:t('Extra travel distance','Distância adicional'),bonus_potency:t('Bonus item potency','Potência extra do item'),max_hp_regen:t('Maximum HP regeneration','Regeneração máxima de vida'),max_speed:t('Maximum speed','Velocidade máxima'),bounce_count:t('Extra bounces','Saltos extra'),AbilityCastRange:t('Cast range','Alcance da habilidade')};
  return labels[s]||human(s).replace(/\b(pct|percent)\b/gi,'%').replace(/\bhp\b/gi,'HP').replace(/\bnum\b/gi,'Number of').replace(/\bms\b/gi,'move speed');
 }
+function explain(v){
+ const key=v.stat;
+ const descriptions={
+  max_travel_distance:t('Travel farther with each cast','Aumenta a distância percorrida'),
+  bonus_potency:t('Increase item potency','Aumenta a potência dos itens'),
+  AbilityCooldown:t('Reduce the wait between casts','Reduz a espera entre utilizações'),
+  AbilityManaCost:t('Spend less mana per cast','Gasta menos mana por utilização'),
+  AbilityChargeRestoreTime:t('Recover charges faster','Recupera cargas mais depressa'),
+  additional_levels:t('Gain extra ability levels','Ganha níveis adicionais na habilidade'),
+  max_speed:t('Raise the speed limit','Aumenta a velocidade máxima'),
+  max_hp_regen:t('Raise maximum health regeneration','Aumenta a regeneração máxima de vida'),
+  bounce_count:t('Bounce to additional targets','Salta para mais alvos'),
+  max_charges:t('Store more charges','Permite guardar mais cargas'),
+  pop_damage:t('Deal more damage on detonation','Causa mais dano ao explodir'),
+  base_absorb_amount:t('Absorb more damage with the barrier','A barreira absorve mais dano'),
+  absorb_per_hero_hit:t('Extra barrier per hero hit','Barreira extra por herói atingido'),
+  absorb_per_unit_hit:t('Extra barrier per unit hit','Barreira extra por unidade atingida'),
+  movement_slow_pct:t('Slow enemy movement (%)','Reduz a velocidade dos inimigos (%)'),
+  damage:t('Deal additional damage','Causa dano adicional'),
+  AbilityDamage:t('Deal extra ability damage','Causa mais dano com a habilidade'),
+  duration:t('Extend the effect duration','Prolonga a duração do efeito'),
+  heal:t('Restore more health','Recupera mais vida')
+ };
+ const start=v.tiers.findIndex(x=>Number(x)!==0);
+ return (descriptions[key]||statName(key))+(start>0?' · '+t('From ','A partir de ')+rank()[start]:'');
+}
 function comparison(a){
  return '<div class="bp-compare">'+a.groups.map(g=>
  (a.groups.length>1?'<b>'+E(g.name)+'</b>':'')+
- g.values.map(v=>'<div class="bp-measure">'+E(statName(v.stat))+'</div><div class="souv-ranks">'+v.tiers.map((value,i)=>'<div class="souv-rank rank-'+i+'"><small>'+E(rank()[i])+'</small><b>'+E(value)+'</b></div>').join('')+'</div>').join('')).join('')+'</div>';
+ g.values.map(v=>'<div class="bp-measure">'+E(explain(v))+'</div><div class="souv-ranks">'+v.tiers.map((value,i)=>'<div class="souv-rank rank-'+i+'"><small>'+E(rank()[i])+'</small><b>'+E(value)+'</b></div>').join('')+'</div>').join('')).join('')+'</div>';
 }
 function catalog(h){
  const seen=window.midwaySocketMinimums?.()||{};
