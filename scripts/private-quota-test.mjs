@@ -90,6 +90,13 @@ try{
  const cachedDifficulty={...r,matchId:'778'};sql2.exec('INSERT INTO cache VALUES(?,?,?)','/__midway_metadata_beta/v1/match/778',Date.now()+86400000,JSON.stringify({matchId:'778',runs:{'123':cachedDifficulty,'200':{...cachedDifficulty,hero:'Lina'}}}));
  const group=await (await call('party-activity',friend,{after:''})).json();assert.equal(group.matches.length,3);assert.equal(group.matches[0].scores.length,2);assert.equal(group.matches.find(m=>m.matchId==='777').difficulty,4);assert.equal(group.matches.find(m=>m.matchId==='778').difficulty,4);const collected=group.collections.find(v=>v.account==='123');assert.equal(collected.decoded,3);assert.deepEqual(collected.antiques,['item_dc_vambrace']);assert.deepEqual(collected.souvenirs,['item_dark_carnival_relic_eldwurms_heart']);assert.ok(!group.collections.some(v=>v.account==='999'));
  assert.equal((await call('cloud-restore','0'.repeat(64),{after:''})).status,403);
+ const own={...r,stats:{damage:999,goldEarned:34988,healing:0}},peer={...r,hero:'Lina',stats:{goldEarned:35538}};
+ engine.cloud.observe({matchId:'777',runs:{'123':own,'200':peer}});
+ const prevRev=engine.cloud.revision('123');
+ assert.equal(engine.cloud.reconcileBasic('123'),1);
+ const fixed=engine.cloud.delta('123',prevRev).runs[0];
+ assert.equal(fixed.stats.damage,500);assert.equal(fixed.stats.goldEarned,34988);assert.equal(fixed.goldEvidence,'present');
+ assert.equal(engine.cloud.reconcileBasic('123'),0);assert.equal(engine.cloud.restore('200').runs.length,0);
  // Test real pagination across 100 matches, membership filtering and legacy cache salvage.
  for(let i=0;i<105;i++){const id=String(2000+i);engine.cloud.observeSteam('123',[{matchId:id,sequence:id,source:'steam-history',classification:'event-history-lobby-12-four-player',hero:'Axe',date:'2026-12-15T12:00:00Z',result:'unknown',itemIds:[],teammates:[{id:'200',hero:'Lina'}]}]);}
  const first=await (await call('party-activity',friend,{after:''})).json();assert.equal(first.matches.length,100);assert.ok(first.next);
