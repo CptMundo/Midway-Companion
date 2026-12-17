@@ -38,7 +38,7 @@ const RELEASE='stratz-locator-v9'; // Admin-only report for the latest hourly or
 const RECENT_PAID_RESERVE=20,CACHE_REPAIR_INTERVAL=30*MINUTE;
 const LOOKUP_INTERVAL=15*MINUTE,LOOKUP_MAX=2;
 // Only recent locator failures qualify for early read-only checks. Never retry rejected POSTs early.
-const lookupReason=r=>r==='event-parse-unsupported'||/^parse-rejected-(?:unclassified-http-400|match-not-found)$/.test(r||'');
+const lookupReason=r=>r==='event-parse-unsupported'||r?.startsWith('stratz-')||/^parse-rejected-(?:unclassified-http-400|match-not-found)$/.test(r||'');
 // Only exact known provider messages become fixed diagnostic codes. Never persist or emit upstream bodies, URLs, or keys.
 export async function classifyOpenDota400(response){
  if(response.status!==400||!response.body)return 'unclassified-http-400';
@@ -95,7 +95,7 @@ export class FreeMetadataEngine{
   // One definition of completeness for the dashboard, queue, cache and completion checks.
   const filter=matchId?' AND p.match_id=?':'',params=[this.access.owner()||''];if(matchId)params.push(matchId);
   const targetFilter=targets?`WHERE (v.levels!=1 OR v.difficulty_missing=1 OR v.items_missing=1 OR v.stats_missing=1 OR v.publication_missing=1)
-    AND ((COALESCE(j.attempts,0)<? AND (COALESCE(j.next_at,0)<=? OR (v.latest>=? AND (d.reason IN ('event-parse-unsupported','parse-rejected-unclassified-http-400','parse-rejected-match-not-found') OR d.status IN ('locator-requested','locator-pending')) AND COALESCE(l.checks,0)<? AND MAX(COALESCE(l.next_at,0),COALESCE(d.last_at,0)+?)<=?))
+    AND ((COALESCE(j.attempts,0)<? AND (COALESCE(j.next_at,0)<=? OR (v.latest>=? AND (d.reason LIKE 'stratz-%' OR d.reason IN ('event-parse-unsupported','parse-rejected-unclassified-http-400','parse-rejected-match-not-found') OR d.status IN ('locator-requested','locator-pending')) AND COALESCE(l.checks,0)<? AND MAX(COALESCE(l.next_at,0),COALESCE(d.last_at,0)+?)<=?))
     AND (j.status IS NULL OR j.status IN ('pending','done'))) OR (COALESCE(cr.next_at,0)<=? AND EXISTS(SELECT 1 FROM cache k WHERE k.expires>? AND k.key IN ('/__midway_metadata_beta/v1/raw/'||v.match_id,'/__midway_metadata_beta/v1/locator/'||v.match_id))))${recentOnly?' AND v.latest>=?':''}
     ORDER BY (v.latest>=?) DESC,(v.difficulty_missing=1 OR v.cloud_difficulty=1 OR v.cloud_source=1 OR v.archive_damage=1 OR v.archive_healing=1 OR v.archive_bossDamage=1 OR v.cloud_damage=1 OR v.cloud_healing=1 OR v.cloud_bossDamage=1) DESC,CASE WHEN v.latest>=? THEN v.latest END DESC,(v.players>=2 AND v.levels!=1) DESC,(v.levels!=1) DESC,attempts,LENGTH(v.match_id) DESC,v.match_id DESC LIMIT ?`:'';
   if(targets){const recent=new Date(now-DAY).toISOString();params.push(AUTO_META_ATTEMPTS,now,recent,LOOKUP_MAX,LOOKUP_INTERVAL,now,now,now);if(recentOnly)params.push(recent);params.push(recent,recent,AUTO_META_BATCH);}
