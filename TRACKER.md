@@ -347,3 +347,6 @@ Reconcile server inventory into the same player's history independently of a dec
 
 ### 17 Dec — history-icons-v12
 Personal history previews catalogue icons, with names and victory status in the expanded match. Group history shows recorded items per player. Omit absent combat stats and empty categories in player views. Preserve measured zeros and known stats, including archived event damage. Admin diagnostics and recovery limits remain unchanged. Mobile Chromium fixture covers only deaths available plus both item types.
+
+### 17 Dec — collections-only-v12 (supersedes history-icons-v12 visibility)
+Keep combat numbers, kills, deaths, gold and related rankings hidden across all player screens, even on complete matches. No automatic reactivation. MidwayStats.showCombat defaults to false until coverage is fixed and verified. Collection icons, outcomes, duration, known difficulty, win rate, Admin diagnostics and automatic recovery remain available. Tests exercise both the public default and the dormant view.
