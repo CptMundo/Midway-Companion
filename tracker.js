@@ -45,22 +45,30 @@ function welcomeMarkup(all){
  const step=(label,value,ready)=>'<div class="pt-welcome-step"><span class="pt-welcome-indicator '+(ready?'ready':'')+'" aria-hidden="true">'+(ready?'✓':'·')+'</span><div><b>'+esc(label)+'</b><small>'+esc(value)+'</small></div></div>';
  return '<section class="pt-welcome" id="ptWelcome" data-no-i18n><div class="pt-welcome-head"><div><h3>'+t('Welcome to Midway Companion!','Bem-vindo ao Midway Companion!')+'</h3><p>'+t('Your Steam account is connected. Use the Dashboard, Friends Scoreboard and Party Activity right away.','A tua conta Steam está ligada. Podes usar já o Dashboard, Friends Scoreboard e Party Activity.')+'</p></div><button id="ptWelcomeContinue">'+t('Got it','Entendido')+'</button></div><div class="pt-welcome-steps">'+step('Steam',t('Account verified','Conta verificada'),true)+step('Cloud',cloudReady?t(all.length+' matches available',all.length+' partidas disponíveis'):cloudStatus==='error'?t('Retry available below','Podes repetir abaixo'):t('Loading your history…','A carregar o teu histórico…'),cloudReady)+step('Auto Sync',autoState?(enabled?t('Next scheduled: ','Próximo previsto: ')+next+' (CH)':t('Not active · contact admin','Inativo · contacta o admin')):t('Checking…','A verificar…'),enabled)+step(t('Advanced statistics','Estatísticas avançadas'),all.filter(fullScorecard).length+' / '+all.length,all.length>0&&all.every(fullScorecard))+'</div><p class="pt-welcome-tip">'+(enabled?t('No manual sync needed for basic history. Wait for the hourly update, or use Sync now after a match. Advanced stats are recovered automatically when the protected budget permits; manual sync is optional.','Não precisas de sincronizar o histórico básico manualmente. Espera pela atualização horária ou usa Sincronizar agora após uma partida. As estatísticas avançadas são recuperadas automaticamente quando o orçamento permite; o Sync manual é opcional.'):t('If Auto Sync is inactive, ask the admin to enable it. You can optionally start a manual sync.','Se o Auto Sync estiver inativo, pede ao admin para o ativar. Podes iniciar um Sync manual se quiseres.'))+'</p></section>';
 }
+let cloudFailure='',cloudBlockedUntil=0;
 let cloudTimer=null,cloudBusy=false,cloudReady=false,cloudDirty=false,cloudStatus='pending',cloudSent=new Map(),cloudRestoreCursor='',cloudRecovered=new Map();
-function cloudLabel(){return cloudStatus==='saved'?t('Cloud saved','Guardado na cloud'):cloudStatus==='working'?t('Saving / restoring…','A guardar / recuperar…'):cloudStatus==='error'?t('Cloud unavailable · local backup retained','Cloud indisponível · cópia local mantida'):t('Cloud backup pending','Backup cloud pendente')}
+function cloudLabel(){return cloudStatus==='saved'?t('Cloud saved','Guardado na cloud'):cloudStatus==='working'?t('Saving / restoring…','A guardar / recuperar…'):cloudStatus==='error'?t('Cloud unavailable · local backup retained','Cloud indisponível · cópia local mantida')+' · '+cloudFailure:t('Cloud backup pending','Backup cloud pendente')}
 function cloudPaint(){const n=document.getElementById('ptCloudState');if(n)n.textContent=cloudLabel()}
 function queueCloud(){if(!privateMode)return;cloudDirty=true;if(cloudTimer!==null)clearTimeout(cloudTimer);cloudTimer=setTimeout(()=>{cloudTimer=null;void cloudSync()},1500)}
 function save(){localStorage.setItem(key,JSON.stringify(store));queueCloud()}
 async function cloudRequest(path,data){const res=await fetch('/api/'+path,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify(data),signal:AbortSignal.timeout(20000)});if(!res.ok)throw Error('cloud-'+res.status);return res.json()}
 function mergeCloud(old,r){
- if(!old)return r;const rank={'steam-history':1,'steam-sequence':2,'midway-public-metadata':3,'midway-replay':4},best=rank[r.source]>=rank[old.source]?r:old,other=best===r?old:r;
+ if(!old||JSON.stringify(old)===JSON.stringify(r))return r;const rank={'steam-history':1,'steam-sequence':2,'midway-public-metadata':3,'midway-replay':4},best=rank[r.source]>=rank[old.source]?r:old,other=best===r?old:r;
  const a=Array.isArray(best.teamHeroes)?best.teamHeroes:[],b=Array.isArray(other.teamHeroes)?other.teamHeroes:[];
  return {...other,...best,...mergeEventFields(best,other),...(best.result==='unknown'&&other.result!=='unknown'?{result:other.result}:{}),teamHeroes:a.filter(Boolean).length>=b.filter(Boolean).length?a:b,teammates:mergeTeammates(best.teammates,other.teammates,store.account)};
 }
 async function cloudSync(){
- if(!privateMode||cloudBusy)return;cloudBusy=true;cloudDirty=false;cloudStatus='working';cloudPaint();
+ if(!privateMode||cloudBusy)return;
+ if(Date.now()<cloudBlockedUntil){
+  cloudDirty=true;clearTimeout(cloudTimer);
+  cloudTimer=setTimeout(()=>{cloudTimer=null;if(!document.hidden)void cloudSync()},cloudBlockedUntil-Date.now()+50);return;
+ }
+ cloudBusy=true;cloudDirty=false;cloudStatus='working';cloudPaint();
  try{
   if(!cloudReady){let after=cloudRestoreCursor,pages=0;const recovered=cloudRecovered;
    do{const x=await cloudRequest('cloud-restore',{after});if(x.account!==store.account||!Array.isArray(x.runs)||x.runs.length>10||!x.runs.every(validRun))throw Error('cloud-invalid');
+    // A change during pagination must be replayed, so use only the first page's revision.
+    if(!after&&Number.isSafeInteger(x.autoRevision)&&x.autoRevision>=0)autoRevision=x.autoRevision;
     if(x.auto)autoState=x.auto;
     for(const r of x.runs){recovered.set(r.matchId,r);cloudSent.set(r.matchId,JSON.stringify(r))}
     if(x.next!==null&&(typeof x.next!=='string'||x.next<=after))throw Error('cloud-cursor');after=x.next;cloudRestoreCursor=after??'';
@@ -74,7 +82,13 @@ async function cloudSync(){
   const flush=async()=>{if(!batch.length)return;const out=await cloudRequest('cloud-save',{runs:batch});if(out.ok!==true)throw Error('cloud-save-failed');for(const r of batch)cloudSent.set(r.matchId,JSON.stringify(r));batch=[];bytes=0};
   for(const r of pending){const n=new TextEncoder().encode(JSON.stringify(r)).length;if(n>512000)throw Error('cloud-run-too-large');if(batch.length===10||bytes+n>900000)await flush();batch.push(r);bytes+=n}await flush();
   cloudStatus='saved';
- }catch{cloudStatus='error';cloudDirty=true}finally{cloudBusy=false;cloudPaint();if(privateMode&&!busy&&!autoDetail&&!welcomeDismissed)render();if(cloudDirty){if(cloudTimer!==null)clearTimeout(cloudTimer);cloudTimer=setTimeout(()=>{cloudTimer=null;if(!document.hidden)void cloudSync()},65000)}}
+ }catch(e){
+  const reason=/^cloud-([0-9]{3}|cursor|invalid|limit|run-too-large|save-failed)$/.exec(e?.message)?.[1];
+  const code=reason||(e?.name==='QuotaExceededError'?'local-storage':e?.name==='TimeoutError'?'timeout':'network/app');
+  cloudFailure=(cloudReady?'save':'restore')+' · '+code;
+  if(code==='429'){cloudBlockedUntil=Date.now()+65000;cloudFailure+=t(' · automatic retry in 65s',' · nova tentativa em 65s')}
+  cloudStatus='error';cloudDirty=true
+ }finally{cloudBusy=false;cloudPaint();if(privateMode&&!busy&&!autoDetail&&!welcomeDismissed)render();if(cloudDirty){if(cloudTimer!==null)clearTimeout(cloudTimer);cloudTimer=setTimeout(()=>{cloudTimer=null;if(!document.hidden)void cloudSync()},65000)}}
 }
 
 function autoStatusText(){if(!autoState)return t('Checking Auto Sync…','A verificar Auto Sync…');if(!autoState.optedIn)return t('Auto Sync off','Auto Sync desligado');if(!autoState.enabled)return t('Waiting for admin activation','À espera da ativação pelo administrador');return t('Hourly Auto Sync · 11:00–03:00 (Swiss time)','Auto Sync de hora a hora · 11h–03h (hora suíça)')+(autoState.source==='admin-on'?' · '+t('Enabled by admin with permission. Contact admin to stop Auto Sync.','Ativado pelo administrador com autorização. Contacta o administrador para parar o Auto Sync.'):'')+(autoState.lastAt?' · '+t('Last check: ','Última consulta: ')+new Date(autoState.lastAt).toLocaleString():'')}
