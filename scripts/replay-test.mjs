@@ -67,3 +67,9 @@ console.log('Public metadata scorecard fixture checks passed; real CDN data not 
  assert.equal(replayResult.runs[0].stats.goldEarned,4294967296);
 
 export {metadata,publicMatch,account,custom};
+
+export const partyFixture=await globalThis.MidwayReplay.parseParty(file,String(account));
+assert.equal(partyFixture.players.length,1); // other slots lack footer proof
+assert.equal(partyFixture.players[0].heroId,135);
+assert.equal(partyFixture.table,Buffer.from(custom).toString('base64'));
+await assert.rejects(()=>globalThis.MidwayReplay.parseParty(file,'777'),/did not play/);
