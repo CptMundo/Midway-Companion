@@ -33,11 +33,11 @@ const missingLevel=column=>`(COALESCE(json_type(${column},'$.difficulty'),'null'
 const missingItems=column=>['items','souvenirs','augments'].map(k=>`COALESCE(json_type(${column},'$.${k}'),'null')!='array'`).join(' OR ');
 const incomplete=v=>v.levels!==1||v.difficulty_missing===1||v.items_missing===1||v.stats_missing===1||v.publication_missing===1;
 const diagnosticFields=v=>[...metrics.filter(k=>v['archive_'+k]||v['cloud_'+k]),...(v.levels!==1||v.difficulty_missing||v.cloud_difficulty?['difficulty']:[]),...(v.archive_collection?['collection']:[]),...['items','souvenirs','augments'].filter(k=>v['cloud_'+k]),...(v.cloud_source?['advancedSource']:[]),...(v.cloud_result?['result']:[]),...(v.cloud_duration?['duration']:[])];
-const RELEASE='cycle-progress-v7'; // Admin-only report for the latest hourly or forced cycle.
+const RELEASE='event-readonly-v8'; // Admin-only report for the latest hourly or forced cycle.
 const RECENT_PAID_RESERVE=20,CACHE_REPAIR_INTERVAL=30*MINUTE;
 const LOOKUP_INTERVAL=15*MINUTE,LOOKUP_MAX=2;
 // Only recent locator failures qualify for early read-only checks. Never retry rejected POSTs early.
-const lookupReason=r=>/^parse-rejected-(?:unclassified-http-400|match-not-found)$/.test(r||'');
+const lookupReason=r=>r==='event-parse-unsupported'||/^parse-rejected-(?:unclassified-http-400|match-not-found)$/.test(r||'');
 // Only exact known provider messages become fixed diagnostic codes. Never persist or emit upstream bodies, URLs, or keys.
 export async function classifyOpenDota400(response){
  if(response.status!==400||!response.body)return 'unclassified-http-400';
@@ -94,9 +94,9 @@ export class FreeMetadataEngine{
   // One definition of completeness for the dashboard, queue, cache and completion checks.
   const filter=matchId?' AND p.match_id=?':'',params=[this.access.owner()||''];if(matchId)params.push(matchId);
   const targetFilter=targets?`WHERE (v.levels!=1 OR v.difficulty_missing=1 OR v.items_missing=1 OR v.stats_missing=1 OR v.publication_missing=1)
-    AND ((COALESCE(j.attempts,0)<? AND (COALESCE(j.next_at,0)<=? OR (v.latest>=? AND (d.reason IN ('parse-rejected-unclassified-http-400','parse-rejected-match-not-found') OR d.status IN ('locator-requested','locator-pending')) AND COALESCE(l.checks,0)<? AND MAX(COALESCE(l.next_at,0),COALESCE(d.last_at,0)+?)<=?))
+    AND ((COALESCE(j.attempts,0)<? AND (COALESCE(j.next_at,0)<=? OR (v.latest>=? AND (d.reason IN ('event-parse-unsupported','parse-rejected-unclassified-http-400','parse-rejected-match-not-found') OR d.status IN ('locator-requested','locator-pending')) AND COALESCE(l.checks,0)<? AND MAX(COALESCE(l.next_at,0),COALESCE(d.last_at,0)+?)<=?))
     AND (j.status IS NULL OR j.status IN ('pending','done'))) OR (COALESCE(cr.next_at,0)<=? AND EXISTS(SELECT 1 FROM cache k WHERE k.expires>? AND k.key IN ('/__midway_metadata_beta/v1/raw/'||v.match_id,'/__midway_metadata_beta/v1/locator/'||v.match_id))))${recentOnly?' AND v.latest>=?':''}
-    ORDER BY (v.latest>=?) DESC,CASE WHEN v.latest>=? THEN v.latest END DESC,(v.players>=2 AND v.levels!=1) DESC,(v.levels!=1) DESC,attempts,LENGTH(v.match_id) DESC,v.match_id DESC LIMIT ?`:'';
+    ORDER BY (v.latest>=?) DESC,(v.difficulty_missing=1 OR v.cloud_difficulty=1 OR v.cloud_source=1 OR v.archive_damage=1 OR v.archive_healing=1 OR v.archive_bossDamage=1 OR v.cloud_damage=1 OR v.cloud_healing=1 OR v.cloud_bossDamage=1) DESC,CASE WHEN v.latest>=? THEN v.latest END DESC,(v.players>=2 AND v.levels!=1) DESC,(v.levels!=1) DESC,attempts,LENGTH(v.match_id) DESC,v.match_id DESC LIMIT ?`:'';
   if(targets){const recent=new Date(now-DAY).toISOString();params.push(AUTO_META_ATTEMPTS,now,recent,LOOKUP_MAX,LOOKUP_INTERVAL,now,now,now);if(recentOnly)params.push(recent);params.push(recent,recent,AUTO_META_BATCH);}
   return this.sql.exec(`
    WITH active AS (
@@ -152,7 +152,7 @@ export class FreeMetadataEngine{
   for(const v of missing){if(recent.length>=20)break;if(!seen.has(v.match_id))recent.push({match_id:v.match_id,status:'not-recorded',reason:'',paid_calls:null,last_at:null});}
   const detailed=recent.map(v=>{const c=byId.get(v.match_id);return {...v,attempts:c.attempts,nextAt:c.next_at,lookup:this.lookupEligibility(c,now),lookupStatus:c.lookup_status,lookupReason:c.lookup_reason,missingFields:diagnosticFields(c),archiveMissing:metrics.filter(k=>c['archive_'+k]),cloudMissing:metrics.filter(k=>c['cloud_'+k]),goldEvidence:[...(c.gold_absent?['absent']:[]),...(c.gold_invalid?['invalid']:[])]};});
   const fieldCounts=Object.fromEntries([...metrics,'difficulty','collection','items','souvenirs','augments','advancedSource','result','duration'].map(k=>[k,0]));for(const row of missing)for(const k of diagnosticFields(row))fieldCounts[k]++;
-  return {enabled:state?.enabled===1,lastAt:state?.last_at||0,total:rows.length,complete:rows.length-missing.length,missing:missing.length,ready,waiting:waiting.length,unavailable:blocked.length,missingDifficulty:missing.filter(v=>v.levels!==1||v.difficulty_missing===1).length,missingItems:missing.filter(v=>v.items_missing===1).length,missingStats:missing.filter(v=>v.stats_missing===1).length,missingPublication:missing.filter(v=>v.publication_missing===1).length,nextRetry:waiting.length?Math.min(...waiting.map(v=>v.next_at)):0,earlyReady,estimatedCalls:ready*2+earlyReady,fieldCounts,recent:detailed};
+  return {enabled:state?.enabled===1,lastAt:state?.last_at||0,total:rows.length,complete:rows.length-missing.length,missing:missing.length,ready,waiting:waiting.length,unavailable:blocked.length,missingDifficulty:missing.filter(v=>v.levels!==1||v.difficulty_missing===1).length,missingItems:missing.filter(v=>v.items_missing===1).length,missingStats:missing.filter(v=>v.stats_missing===1).length,missingPublication:missing.filter(v=>v.publication_missing===1).length,nextRetry:waiting.length?Math.min(...waiting.map(v=>v.next_at)):0,earlyReady,estimatedCalls:ready+earlyReady,fieldCounts,recent:detailed};
  }
  recordHistoryDiagnostic(matchId,out,now=Date.now()){
   const status=typeof out.status==='string'&&/^[a-z0-9-]{1,60}$/.test(out.status)?out.status:'metadata-unavailable';
@@ -445,9 +445,9 @@ export class FreeMetadataEngine{
     const u=new URL(url);
     if(u.hostname==='api.opendota.com'){
      if(u.protocol!=='https:'||u.username||u.password||u.searchParams.has('api_key'))throw Error('invalid-request');
-     if(lookupOnly&&((opts.method||'GET')!=='GET'||u.pathname!=='/api/matches/'+matchId))throw Error('invalid-request');
-     if(scheduled&&paidRequests>=(lookupOnly?1:2))throw Error('free-budget-paused');
-     const r=this.reserve(opts.method==='POST'?10:1,paid,account,session,run,keyHash,scheduled?matchId:null);
+     if((opts.method||'GET')!=='GET'||u.pathname!=='/api/matches/'+matchId)throw Error('invalid-request');
+     if(scheduled&&paidRequests>=1)throw Error('free-budget-paused');
+     const r=this.reserve(1,paid,account,session,run,keyHash,scheduled?matchId:null);
      if(!r.allowed){retryAt=r.retryAt;pauseReason=r.reason||'internal-budget';retryScope=r.retryScope||'';throw Error('free-budget-paused')}
      // The secret is attached only after atomic quota reservation to the fixed HTTPS API origin.
      const headers=new Headers(opts.headers);
@@ -470,7 +470,7 @@ export class FreeMetadataEngine{
    }
    const cache=this.cache();
    if(scheduled||data.recovery===true){
-    // Keep the parse-request lock. Only bypass an incomplete shared scorecard.
+    // Only bypass an incomplete shared scorecard.
     const read=cache.match;
     cache.match=async key=>{
      const hit=await read(key);
@@ -487,7 +487,7 @@ export class FreeMetadataEngine{
     observeDuration:scheduled?info=>{
      try{this.cloud.repairDuration(info,id=>authorizedAccounts.includes(id)&&this.metadataAllowed(id,matchId))}
      catch{console.warn('scheduled duration repair failed')}
-    }:undefined,observeGroup:group=>{if(this.env.PRIVATE_BETA==='1'&&this.metadataEnabled())this.publishScheduledGroup(group);else this.ctx.storage.transactionSync(()=>this.cloud.observe(group))},fetchImpl:upstreamFetch,parseRejectionDiagnostic:()=>providerDiagnostic});
+    }:undefined,observeGroup:group=>{if(this.env.PRIVATE_BETA==='1'&&this.metadataEnabled())this.publishScheduledGroup(group);else this.ctx.storage.transactionSync(()=>this.cloud.observe(group))},fetchImpl:upstreamFetch});
    if(result.cached)this.access.saved();return send({...result,metadataMode:paid?'paid':'free',paidRequests});
   }catch(e){
    if(['free-budget-paused','upstream-rate-limit'].includes(e?.message))return send({...pause(retryAt||Date.now()+HOUR),reason:pauseReason||'provider-rate-limit',retryScope:retryScope||undefined,metadataMode:paid?'paid':'free',paidRequests});
