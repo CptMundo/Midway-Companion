@@ -12,7 +12,12 @@ export function mergeEventFields(best,other){
  const fields={};
  if(other&&other.hero===best.hero&&Date.parse(other.date)===Date.parse(best.date)){
   if(!best.itemIds?.length&&other.itemIds?.length)fields.itemIds=other.itemIds;
-  for(const key of ['archivedItems','archivedDamage'])if(best[key]==null&&other[key]!=null)fields[key]=other[key];
+  if(best.archivedDamage==null&&knownNumber(other.archivedDamage))fields.archivedDamage=other.archivedDamage;
+  const carried=globalThis.MidwayReplay?.collectionItems?.(other)||[];
+  if(carried.length){
+   const ids=new Set((globalThis.MidwayReplay.collectionItems(best)||[]).map(i=>i.id));
+   if(carried.some(i=>!ids.has(i.id)))fields.archivedItems=[...new Set([...(Array.isArray(best.archivedItems)?best.archivedItems:[]),...carried.map(i=>i.id)])];
+  }
  }
  if(eventSource(best)&&eventSource(other)){
   const stats={...other.stats,...best.stats};for(const [k,v] of Object.entries(other.stats||{}))if(!knownNumber(stats[k])&&knownNumber(v))stats[k]=v;fields.stats=stats;
