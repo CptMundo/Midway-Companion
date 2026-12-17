@@ -264,6 +264,17 @@ try{
   await page.locator('[data-v16-page=builds]').click();
   const bp=page.locator('#bpHero');
   assert.equal(await bp.locator('option').count(),32);
+  await bp.selectOption('Techies');
+  await page.locator('[data-build-id="a:force"]').click();
+  const boots=page.locator('[data-sockets="a:force"]');
+  await boots.locator('summary').click();
+  for(const [i,v] of ['active0','active1','active1','active3','active0'].entries())await boots.locator('select').nth(i).selectOption(v);
+  assert.deepEqual(await boots.locator('.bp-diff b').allTextContents(),['2,812.5','2,812.5']);
+  await boots.locator('select').first().selectOption('stats0');
+  assert.equal(await boots.locator('.bp-diff').count(),9);
+  await boots.locator('select').last().selectOption('amp2');
+  assert.equal(await boots.locator('.bp-diff b').last().innerText(),'2,765.63');
+  await page.locator('[data-build-id="a:force"]').click();
   await bp.selectOption('Arc Warden');
   for(const [id,count] of [['caduceus',5],['hurricane_pike',4],['aghanims_shard',0]]){
    const button=page.locator('[data-build-id="i:'+id+'"]');
