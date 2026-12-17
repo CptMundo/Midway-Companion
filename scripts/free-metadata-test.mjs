@@ -18,11 +18,10 @@ const options={matchId:'12345',base:'https://test.example',sharedCache:true,cach
 const first=await getMetadata({...options,account:'123'});assert.equal(first.run.stats.damage,123);
 const second=await getMetadata({...options,account:'124'});assert.equal(second.run.stats.damage,124);assert.equal(second.cached,true);assert.equal(calls,2);assert.equal(parses,3);
 assert.equal((await getMetadata({...options,account:'999'})).status,'public-account-unavailable');assert.equal(calls,2);
-// Reservation denial must not leave a false queued marker; next attempt can dispatch the parse.
+// A denied GET must not leave a queue marker. No POST even when the budget returns.
 const pending=new Map();let posts=0,blocked=true;
-const queueOptions={...options,account:'123',matchId:'12346',cache:{match:async k=>pending.get(k.url)?.clone(),put:async(k,v)=>pending.set(k.url,v.clone()),delete:async k=>pending.delete(k.url)},fetchImpl:async(url,opts)=>{if(opts.method==='POST'){if(blocked)throw Error('free-budget-paused');posts++;return new Response(JSON.stringify({job:{jobId:1}}))}return new Response(JSON.stringify({...match,match_id:12346,replay_url:null}))}};
+const queueOptions={...options,account:'123',matchId:'12346',cache:{match:async k=>pending.get(k.url)?.clone(),put:async(k,v)=>pending.set(k.url,v.clone()),delete:async k=>pending.delete(k.url)},fetchImpl:async(url,opts)=>{if(opts.method==='POST')posts++;if(blocked)throw Error('free-budget-paused');return new Response(JSON.stringify({...match,match_id:12346,replay_url:null}))}};
 await assert.rejects(()=>getMetadata(queueOptions),/free-budget-paused/);
 assert.equal(pending.size,0);assert.equal(posts,0);blocked=false;
-assert.equal((await getMetadata(queueOptions)).status,'locator-requested');assert.equal(posts,1);
-assert.equal((await getMetadata(queueOptions)).status,'locator-pending');assert.equal(posts,1);
+assert.equal((await getMetadata(queueOptions)).reason,'event-parse-unsupported');assert.equal(posts,0);assert.equal(pending.size,0);
 console.log('Free budget, cooldown, and shared per-match scorecard cache checks passed.');
