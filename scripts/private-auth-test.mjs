@@ -47,5 +47,12 @@ const storageKeys=[];const storageEnv={...adminEnv,PAID_METADATA_LIMITER:{limit:
 const storageCall=path=>privateRoute(new Request(origin+path,{method:'POST',headers:{...cookieHeader,Origin:origin,'Content-Type':'application/json','CF-Connecting-IP':'192.0.2.1'},body:'{}'}),storageEnv);
 assert.equal((await storageCall('/api/cloud-restore')).status,429);
 assert.equal((await storageCall('/api/party-activity')).status,200);
+// 84 runs require nine read and nine write batches. The limiter is 12 per minute per key.
+const counts=new Map();
+storageEnv.PAID_METADATA_LIMITER.limit=async({key})=>{counts.set(key,(counts.get(key)||0)+1);return {success:counts.get(key)<=12}};
+for(const op of ['cloud-restore','cloud-save'])for(let i=0;i<9;i++)assert.equal((await storageCall('/api/'+op)).status,200);
+assert.equal(counts.get('backup-write-account:123'),9);assert.equal(counts.get('cloud-ip:192.0.2.1'),9);
+for(let i=0;i<3;i++)assert.equal((await storageCall('/api/cloud-save')).status,200);
+assert.equal((await storageCall('/api/cloud-save')).status,429);
 assert.ok(storageKeys.includes('party-archive-account:123'));assert.ok(storageKeys.includes('cloud-account:123'));
 console.log('Admin tab routing, server-rendered charts, escaping, security headers and action redirects passed.');
