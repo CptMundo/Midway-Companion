@@ -378,7 +378,9 @@ console.log('End-to-end hourly Steam + metadata + cloud publication passed.');
  let now=Date.parse('2026-12-15T11:00:00Z'),failOlder=true,calls=[];
  const match=(id)=>({match_id:id,match_seq_num:id+100,game_mode:19,lobby_type:12,start_time:Math.floor(now/1000)-3600,duration:1200,radiant_win:true,players:[123,200,300,400].map((account_id,i)=>({account_id,player_slot:i,hero_id:2,deaths:3}))});
  const provider=async(url)=>{const u=new URL(url);calls.push(u.pathname);
-  if(u.pathname.includes('BySequenceNum')){const id=Number(u.searchParams.get('start_at_match_seq_num'))-100;return new Response(JSON.stringify({result:{status:1,matches:[match(id)]}}));}
+  if(u.pathname.includes('BySequenceNum')){const id=Number(u.searchParams.get('start_at_match_seq_num'))-100;
+   const detail=match(id);if(id===3000){detail.start_time=Date.parse('2026-12-15T10:00:00Z')/1000;if(!failOlder)detail.players[0].backpack_0=13077;}
+   return new Response(JSON.stringify({result:{status:1,matches:[detail]}}));}
   if(u.searchParams.has('start_at_match_id')){assert.equal(u.searchParams.get('start_at_match_id'),'2999');if(failOlder)return new Response('temporary error',{status:503});return new Response(JSON.stringify({result:{status:1,matches:[match(2999)],results_remaining:0}}));}
   return new Response(JSON.stringify({result:{status:1,matches:[match(3000)],results_remaining:1}}));
  };
@@ -387,6 +389,11 @@ console.log('End-to-end hourly Steam + metadata + cloud publication passed.');
   const first=await engine.auto.run(now,provider,()=>now);assert.equal(first.status,'partial');assert.equal(first.calls,3);assert.equal(engine.cloud.restore('123').runs[0].matchId,'3000');assert.equal(sql.exec('SELECT cursor FROM auto_history_cursor WHERE account=?','123').one().cursor,'2999');
   failOlder=false;now+=3600000;calls=[];const second=await engine.auto.run(now,provider,()=>now);assert.equal(second.status,'finished');assert.equal(second.calls,3);assert.equal(sql.exec('SELECT cursor FROM auto_history_cursor WHERE account=?','123').one().cursor,null);assert.deepEqual(engine.cloud.restore('123').runs.map(r=>r.matchId).sort(),['2999','3000']);
   now+=3600000;calls=[];await engine.auto.run(now,provider,()=>now);assert.equal(calls.length,1);assert.equal(engine.cloud.restore('123').runs.length,2);
+  sql.exec("DELETE FROM inventory_checked WHERE match_id='3000'");
+  assert.equal(engine.auto.inventoryTarget('123').matchId,'3000');
+  now+=3600000;calls=[];await engine.auto.run(now,provider,()=>now,false,()=>{},()=>true);
+  assert.equal(calls.length,2);assert.equal(engine.auto.inventoryTarget('123'),null);
+  assert.ok(engine.cloud.restore('123').runs.find(r=>r.matchId==='3000').archivedItems.includes('item_dark_carnival_relic_training_scope'));
  }finally{db.close()}
 }
 console.log('Durable automatic history cursor resumes after a failed page.');
