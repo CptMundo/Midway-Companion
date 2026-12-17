@@ -56,6 +56,21 @@ try{
  await page.locator('#ptSaveAccount').click();await page.locator('#ptWaitForAuto').waitFor();const continued=page.waitForEvent('dialog').then(async d=>{assert.ok(d.message().includes('Sync your public Midway history'));await d.dismiss()});
  await page.locator('#ptWaitNo').click();await continued;await page.locator('#ptWaitForAuto').waitFor({state:'detached'});assert.equal(calls.length,0);
  await page.locator('#ptWelcomeContinue').click();assert.equal(await page.locator('#ptWelcome').count(),0);
+ await page.locator('#partyReplayPanel summary').click();
+ const replayCalls=[];
+ await page.route('**/api/owner-replay',route=>{
+  const x=route.request().postDataJSON();replayCalls.push(x);
+  return route.fulfill({json:x.preview?{accounts:['123']}:{matchId:'777',updated:1,unchanged:0,failed:0}});
+ });
+ await page.evaluate(()=>{window.MidwayReplay.parseParty=async()=>({matchId:'777',start:123,duration:100,players:[{account:'123'},{account:'999'}],table:'fixture'})});
+ const selectDemo=()=>page.locator('#partyReplayFile').setInputFiles({name:'777.dem',mimeType:'application/octet-stream',buffer:Buffer.from('local only')});
+ page.once('dialog',d=>d.dismiss());await selectDemo();
+ await page.waitForFunction(()=>document.querySelector('#partyReplayStatus')?.textContent.includes('Cancelled'));
+ assert.deepEqual(replayCalls,[{preview:true,matchId:'777',start:123,duration:100}]);
+ page.once('dialog',d=>d.accept());await selectDemo();
+ await page.waitForFunction(()=>document.querySelector('#partyReplayStatus')?.textContent.includes('1 updated'));
+ assert.equal(replayCalls.length,3);assert.deepEqual(replayCalls[2].players,[{account:'123'}]);
+ await page.unroute('**/api/owner-replay');
  nearSync=false;await page.reload({waitUntil:'domcontentloaded'});await page.locator('#ptSaveAccount').waitFor();assert.equal(await page.locator('#ptWelcome').count(),0);assert.equal(calls.length,0);
  await page.evaluate(()=>{const s=document.createElement('script');s.textContent='window.unapprovedScriptExecuted=true';document.body.append(s)});assert.equal(await page.evaluate(()=>window.unapprovedScriptExecuted),undefined);
  await page.locator('#navPlanner').click();
