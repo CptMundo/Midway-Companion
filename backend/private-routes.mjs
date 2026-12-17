@@ -108,7 +108,7 @@ export function adminPage(info,d,test=null,tab='overview',forceResult='',investi
  const cooldown=auto.forceNextAt>now;
  const forceTime=cooldown?new Date(auto.forceNextAt).toLocaleTimeString('en-GB',{timeZone:'Europe/Zurich',hour:'2-digit',minute:'2-digit',second:'2-digit'}):'';
  const finishedBar=p=>{
-  if(!p?.ended||p.phase==='running'||p.status==='interrupted'||p.percent!==100)return '';
+  if(!p?.ended||p.status==='running'||p.status==='interrupted'||p.percent!==100)return '';
   const v=p.advanced,steam=p.steam;
   const advanced=v?.total==null?'Advanced checks unavailable':v.total===0?'No eligible advanced checks':v.processed+' / '+v.total+' advanced checks';
   return '<div class="cycle-live" role="status"><div class="admin-meter-label"><strong>Cycle finished in '+Math.max(0,Math.round((p.ended-p.started)/1000))+'s</strong><strong>100% of cycle</strong></div><progress aria-label="Finished cycle" max="100" value="100"></progress><div class="admin-meter-label"><span>Steam · '+esc(steam?.processed??0)+' / '+esc(steam?.total??0)+' players</span><span>'+esc(advanced)+'</span></div></div>';
@@ -133,7 +133,7 @@ export function adminPage(info,d,test=null,tab='overview',forceResult='',investi
    (v.total===0?'<p>No advanced matches eligible this cycle.</p>':'')+
    (v.total>v.processed?'<p class="warn">'+(v.total-v.processed)+' advanced targets not processed.</p>':'')+
    (['skipped','busy','unavailable'].includes(v.status)?'<p class="warn">Advanced recovery: '+esc(v.status)+'</p>':'')+
-   issues+(reasons?'<p>'+reasons+'</p>':'')+(rows?'<details><summary>Match results · '+r.rows.length+(r.total>r.rows.length?' of '+r.total:'')+'</summary>'+rows+'</details>':'')+'</div>';
+   issues+(reasons?'<p>'+reasons+'</p>':'')+(rows?'<details'+(p.forced&&r.rows.length<=5?' open':'')+'><summary>Match results · '+r.rows.length+(r.total>r.rows.length?' of '+r.total:'')+'</summary>'+rows+'</details>':'')+'</div>';
  };
  const cyclePanel=()=>{const p=auto.progress,h=auto.historyRecovery||{},m=auto.metadata||{},running=p?.status==='running',percent=Math.max(0,Math.min(100,Number(p?.percent)||0)),blocked=recoveryBlock(),total=h.total||0,complete=h.complete||0,missing=h.missing||0,coverage=total?Math.round(100*complete/total):0,limit=m.limit||170,used=m.callsToday||0;
  const allowed=auto.enabled&&enabled>0&&auto.activeWindow&&!running&&(!auto.forceNextAt||auto.forceNextAt<=now);
