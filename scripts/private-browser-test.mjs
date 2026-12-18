@@ -60,7 +60,7 @@ try{
  const replayCalls=[];
  await page.route('**/api/owner-replay',route=>{
   const x=route.request().postDataJSON();replayCalls.push(x);
-  return route.fulfill({json:x.preview?{accounts:['123']}:{matchId:'777',updated:1,unchanged:0,failed:0}});
+  return route.fulfill({json:x.preview?{accounts:['123']}:{matchId:x.matchId,updated:1,unchanged:0,failed:0}});
  });
  await page.evaluate(()=>{window.MidwayReplay.parseGroup=async()=>({matchId:'777',start:123,duration:100,players:[{account:'123'},{account:'999'}],table:'fixture'})});
  const selectDemo=()=>page.locator('#partyReplayFile').setInputFiles({name:'777.dem',mimeType:'application/octet-stream',buffer:Buffer.from('local only')});
@@ -70,6 +70,17 @@ try{
  page.once('dialog',d=>d.accept());await selectDemo();
  await page.waitForFunction(()=>document.querySelector('#partyReplayStatus')?.textContent.includes('1 updated'));
  assert.equal(replayCalls.length,3);assert.deepEqual(replayCalls[2].players,[{account:'123'}]);
+ assert.ok(await page.locator('#ptLocalSync').isVisible());
+ const demos=['777','778'].map(name=>({name:name+'.dem',mimeType:'application/octet-stream',buffer:Buffer.from(name)}));
+ await page.evaluate(()=>{window.MidwayReplay.parseGroup=async bytes=>({matchId:new TextDecoder().decode(bytes),start:123,duration:100,players:[{account:'123'},{account:'999'}],table:'fixture'})});
+ page.once('dialog',d=>d.dismiss());
+ await page.locator('#partyReplayFile').setInputFiles(demos);
+ assert.equal(replayCalls.length,3);
+ page.once('dialog',d=>d.accept());
+ await page.locator('#partyReplayFile').setInputFiles(demos);
+ await page.waitForFunction(()=>document.querySelector('#partyReplayStatus')?.textContent.includes('2 matches updated'),null,{timeout:27000});
+ assert.deepEqual(replayCalls.slice(3).map(x=>x.matchId),['777','777','778','778']);
+ assert.deepEqual(replayCalls.at(-1).players,[{account:'123'}]);
  await page.unroute('**/api/owner-replay');
  nearSync=false;await page.reload({waitUntil:'domcontentloaded'});await page.locator('#ptSaveAccount').waitFor();assert.equal(await page.locator('#ptWelcome').count(),0);assert.equal(calls.length,0);
  await page.evaluate(()=>{const s=document.createElement('script');s.textContent='window.unapprovedScriptExecuted=true';document.body.append(s)});assert.equal(await page.evaluate(()=>window.unapprovedScriptExecuted),undefined);
