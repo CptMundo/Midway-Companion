@@ -935,3 +935,21 @@ header .steam-identity .peer-avatar{width:36px;height:36px;flex:0 0 36px;font-si
 #bpCards .bp-compare button[aria-pressed=true]{outline:2px solid currentColor;outline-offset:-2px;filter:brightness(1.25)}
 .bp-compare em{min-height:16px}
 @media(max-width:600px){.bp-balance .bp-guide{grid-template-columns:1fr}.bp-tools>.bp-order{width:100%}.bp-balance .bp-total{width:100%}}
+
+.bp-sections,.bp-extras{display:grid;gap:18px;align-items:start;grid-template-columns:minmax(0,1fr)}
+.bp-category{min-width:0;--accent:#ffda90}
+.bp-category[data-category="2"]{--accent:#88dfc5}
+.bp-category[data-category="3"]{--accent:#a6caff}
+.bp-category[data-category="4"]{--accent:#d1b1ff}
+.bp-category h3{margin:0 0 9px;display:flex;align-items:center;gap:9px;color:var(--accent);font-size:15px;line-height:1.5;text-align:left}
+.bp-category h3:after{content:"";height:1px;background:var(--edge);flex:1}
+.bp-category h3 span,.bp-entry .bp-num{font-size:12px;font-weight:700;border-radius:7px;min-width:24px;text-align:center;padding:3px 6px;background:#303047;color:var(--accent)}
+.bp-category .bp-pick{gap:8px;min-height:40px;text-align:left}
+.bp-category .bp-pick b{font-size:14px;line-height:1.4;color:#faf8ff}
+.bp-category .bp-pick small{display:block;font-size:12px;line-height:1.4;color:#ccc5de;margin-top:2px}
+.bp-category .bp-pick button{height:34px;min-width:34px;font-size:17px}
+.bp-pick [data-remove]:hover{background:#522834;color:#ffcad3}
+.bp-entry summary{font-size:13px;line-height:1.45;text-align:left;cursor:pointer}
+.bp-entry .bp-mod select,.bp-entry .bp-sockets select{font-size:13px;min-height:36px}
+.bp-category .bp-entry{padding:12px;background:#1b1b2c}
+@media(min-width:900px){.bp-sections.bp-split{grid-template-columns:minmax(320px,1fr) minmax(0,2fr)}}
