@@ -1,5 +1,5 @@
 import {validMetadataId} from './metadata.mjs';
-import {validToken,validAccount,steamLogin} from './private-auth.mjs';
+import {validToken,validAccount,steamLogin,SESSION_TTL_MS} from './private-auth.mjs';
 const PUBLIC='https://cptmundo.github.io/Midway-Companion/';
 const SESSION='__Host-midway_session',STATE='__Host-midway_state';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -254,7 +254,7 @@ export async function privateRoute(request,env,profileProvider){
    const state=readCookie(request,STATE),q=u.searchParams.get('state');
    if(!state||state!==q)return login('Login expired or invalid. Start again.',400);
    const r=await privateRPC(env,'complete',{state,query:u.search.slice(1),origin});
-   return r.token?redirect('/app/',[cookie(STATE,'',0),cookie(SESSION,r.token,43200)]):redirect('/login?denied=1',[cookie(STATE,'',0),cookie(SESSION,'',0)]);
+   return r.token?redirect('/app/',[cookie(STATE,'',0),cookie(SESSION,r.token,SESSION_TTL_MS/1000)]):redirect('/login?denied=1',[cookie(STATE,'',0),cookie(SESSION,'',0)]);
   }
   if(path==='/'||path==='/login'){if(request.method!=='GET')return json({error:'Method not allowed'},405);const m=await privateRPC(env,'info',{token});return m.member?redirect('/app/'):login(u.searchParams.has('denied')?'This Steam account is not authorized.':'')}
   // All session mutations require same-origin POST, not a third-party form.
