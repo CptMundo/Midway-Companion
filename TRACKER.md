@@ -437,3 +437,9 @@ Live camp detection · Accept camp with seasonal_dark_carnival_ or unicycle_race
 Steam login · New sessions and their cookies expire 24 hours after sign-in. Existing expiry times, single-session revocation and sync grants are unchanged. Worker deploy required.
 
 Force Auto Sync · A spare Steam detail slot can retry one pending match per opted-in account from the last 24 hours. An unsuccessful early retry leaves the scheduled attempt count and timing intact. Existing caps, cooldown and paid provider rules remain. Admin Sync reports Steam page size, Midway candidates, fresh and older records, and exact responses per player. Deploy Worker. This cannot import observations stored on a player's PC.
+
+## Recovery and local data
+Full History Recovery adds one final source check per incomplete three-attempt job when a batch has capacity, at most one per 15 minutes across the group. Existing budgets, recent reserve, access checks, throttling and active hours still apply. A partial cache result can fall through to fresh lookup when due. Complete cached data and matching event tables still update opted-in players together. Missing sources cannot guarantee complete history.
+
+Dashboard → Connect local recorder in a directory-picker browser. Pick Midway-Local/<Friend ID> once per tab and confirm. Reads Midway.json and numbered .observed.json files while visible every 30 seconds. Replay records use the normal personal backup path. Local observations appear by match ID in the expanded match, never become confirmed outcomes or cloud statistics. The owner can separately enable automatic recovery under the replay panel and select game/dota/replays to share eligible event tables with the group, including locally complete matches. No automatic sharing from the recorder connector.
+Private assets 5d0f5a630e1b9486845c92099976a90f22b00db5. Merge commit and Worker deploy required.
