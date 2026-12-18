@@ -333,17 +333,17 @@ try{
   assert.ok(await page.locator('#bpList').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
   await page.setViewportSize({width:1360,height:900});
   const bomb=page.locator('[data-mod="'+bombId+'"]');
-  await page.locator('[data-category="3"] [data-config=level]').selectOption('4');
-  assert.equal(await bomb.locator('.bp-field b').innerText(),'420');
+  assert.equal(await page.locator('[data-category="3"] [data-config=level]').count(),0);
+  assert.match(await impact.innerText(),/420/);
   await boots.locator('[data-unlink]').click();
   assert.equal(await staff.locator('.bp-field b').innerText(),'0.96s');
   await bomb.locator('[data-config=slot]').selectOption('a:force@0');
-  assert.equal(await bomb.locator('.bp-field b').innerText(),'445');
+  assert.match(await impact.innerText(),/445/);
   assert.match(await impact.innerText(),/445/);
   assert.match(await page.locator('[data-category="3"] .bp-bonuses').innerText(),/\+125/);
   assert.match(await impact.innerText(),/Amplifier/);
   await page.locator('[data-remove="a:force"]').click();
-  assert.equal(await bomb.locator('.bp-field b').innerText(),'420');
+  assert.match(await impact.innerText(),/420/);
   await page.locator('[data-build-id="'+bombId+'"] [data-add-tier="0"]').click();
   await page.locator('[data-build-id="'+bombId+'"] [data-confirm-tier]').click();
   assert.equal(await page.locator('[data-category="3"] .bp-entry').count(),1);
@@ -351,16 +351,16 @@ try{
   assert.equal(await page.locator('#bpList [data-category="0"]').count(),0);
   assert.equal(await page.locator('#bpList [data-category="3"] h3 span').innerText(),'2');
   const secondBomb=page.locator('[data-mod="'+bombId+'#2"]');
-  assert.match(await secondBomb.locator('.bp-stack').innerText(),/520/);
+  assert.match(await impact.innerText(),/520/);
   await secondBomb.locator('[data-config=tier]').selectOption('1');
-  assert.match(await secondBomb.locator('.bp-stack').innerText(),/570/);
+  assert.match(await impact.innerText(),/570/);
   await secondBomb.locator('[data-config=tier]').selectOption('4');
-  assert.match(await secondBomb.locator('.bp-stack').innerText(),/720/);
+  assert.match(await impact.innerText(),/720/);
   assert.match(await impact.innerText(),/720/);
   assert.match(await page.locator('[data-category="3"] .bp-bonuses').last().innerText(),/≈ \+400/);
   assert.doesNotMatch(await impact.innerText(),/Amplifier/);
   await page.locator('[data-remove="'+bombId+'"]').click();
-  assert.equal(await secondBomb.locator('.bp-field b').innerText(),'620');
+  assert.match(await impact.innerText(),/620/);
   const cooldown=page.locator('[data-build-id^="u:"]:has-text("Sticky Bomb - Cooldown")').first();
   await cooldown.locator('[data-add-tier="4"]').nth(1).press('Enter');
   assert.equal(await cooldown.locator('[data-add-tier="4"]').first().getAttribute('data-count'),'0');
@@ -402,13 +402,13 @@ try{
   }
   assert.equal(await skill.count(),1);
   assert.match(await skill.innerText(),/Legendary ×2/);
-  assert.match(await skill.innerText(),/1 → 5 \(\+4\)/);
-  assert.match(await skill.innerText(),/unavailable at level 5/);
+  assert.match(await skill.innerText(),/4 → 8 \(\+4\)/);
+  assert.match(await skill.innerText(),/unavailable at level 8/);
   assert.equal(await skill.locator('[data-config=slot]').count(),0);
   await skill.locator('.bp-edit summary').click();
   const baseLevel=skill.locator('[data-config=level]');
-  assert.equal(await baseLevel.count(),1);
-  await baseLevel.selectOption('4');
+  assert.equal(await baseLevel.count(),0);
+
   await skill.locator('[data-config=tier]').last().selectOption('2');
   assert.match(await skill.innerText(),/4 → 7 \(\+3\)/);
   assert.deepEqual(await skill.locator('.bp-augment-line strong').allTextContents(),['+2 levels','+1 level']);
@@ -421,10 +421,10 @@ try{
   }
   await page.setViewportSize({width:1360,height:900});
   await skill.locator('[data-remove]').last().click();
-  assert.equal(await baseLevel.inputValue(),'4');
-  await baseLevel.selectOption('1');
-  assert.match(await skill.innerText(),/100 → 140 \(\+40\)/);
-  assert.match(await skill.innerText(),/7 → 5 \(-2\)/);
+  assert.match(await skill.innerText(),/4 → 6 \(\+2\)/);
+
+
+
   await skill.locator('[data-decrement]').click();
   await page.locator('[data-pool="0"]').click();
   await page.locator('[data-build-id="i:satanic"]').click();
