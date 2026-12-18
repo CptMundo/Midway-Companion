@@ -245,7 +245,7 @@ function matchCard(r){
  const source=r.metadataOrigin==='owner-replay'?t('Group replay','Replay do grupo'):isMetadata(r)?t('Metadata · provisional','Metadata · provisória'):isReplay?t('Event verified','Evento confirmado'):isBasic?t('History only','Só histórico'):t('Steam details','Detalhes Steam');
 
  const data=[['Difficulty','Dificuldade',r.difficulty==null?'—':'D'+r.difficulty],['Deaths','Mortes',r.stats?.deaths??r.deaths??'—'],['Damage','Dano',nf(r.stats?.damage??r.archivedDamage)],['Healing','Cura',nf(r.stats?.healing)],['Boss damage','Dano ao boss',nf(r.stats?.bossDamage)],['Damage taken','Dano recebido',nf(r.stats?.damageTaken)],['Kills','Kills',nf(r.stats?.kills)],['Gold','Ouro',nf(r.stats?.goldEarned)]].filter(([name,,v])=>v!=='—'&&(name==='Difficulty'||MidwayStats.showCombat));
- return '<article class="pt-run '+(r.result==='win'?'run-win':r.result==='loss'?'run-loss':'run-unknown')+'"><details data-pt-match="'+esc(r.matchId)+'" '+(openedMatches.has(r.matchId)?'open':'')+'><summary class="pt-run-summary"><span class="pt-hero">'+heroIcon(r.hero)+'<span><b>'+esc(r.hero)+'</b><small>'+esc(date.toLocaleDateString(locale,{day:'2-digit',month:'short',year:'numeric'}))+' · '+esc(date.toLocaleTimeString(locale,{hour:'2-digit',minute:'2-digit'}))+'</small></span></span><span class="pt-run-result '+r.result+'">'+esc(resultLabel(r.result))+'</span><span class="pt-run-duration">'+esc(duration)+'</span><span class="pt-run-difficulty">'+(r.difficulty==null?'':'D'+esc(r.difficulty))+'</span><span class="pt-run-source">'+esc(source)+'</span><span class="pt-run-chevron" aria-hidden="true">⌄</span>'+matchGear(found,true)+'</summary><div class="pt-run-detail"><small>#'+esc(r.matchId)+' · '+esc(source)+'</small><div class="pt-run-metrics">'+data.map(([en,pt,v])=>card(v,t(en,pt))).join('')+'</div>'+recovered+(Array.isArray(r.teamHeroes)&&r.teamHeroes.length?'<p><b>'+t('Team heroes','Heróis da equipa')+':</b> '+esc(r.teamHeroes.map(h=>h??'—').join(' · '))+'</p>':'')+(isReplay?replayDetails(r):'<p class="notice">'+(recovered?t('Steam history · some details are missing.','Histórico Steam · faltam alguns detalhes.'):isBasic?t('Steam history candidate · result and detailed stats unavailable.','Candidata do histórico Steam · resultado e estatísticas detalhadas indisponíveis.'):t('Steam history candidate · outcome from team flag. Exact event data is not available yet.','Candidata do histórico Steam · resultado provisório. Dados exatos do evento ainda indisponíveis.'))+'</p>'+(profile().metadataBeta?'<p class="notice">'+esc(metadataAttemptLabel(profile().metadataAttempts?.[r.matchId]))+'</p>':'') )+'<div class="pt-run-actions"><button data-pt-delete="'+esc(r.matchId)+'">'+t('Remove run','Remover run')+'</button></div></div></details></article>';
+ return '<article class="pt-run '+(r.result==='win'?'run-win':r.result==='loss'?'run-loss':'run-unknown')+'"><details data-pt-match="'+esc(r.matchId)+'" '+(openedMatches.has(r.matchId)?'open':'')+'><summary class="pt-run-summary"><span class="pt-hero">'+heroIcon(r.hero)+'<span><b>'+esc(r.hero)+'</b><small>'+esc(date.toLocaleDateString(locale,{day:'2-digit',month:'short',year:'numeric'}))+' · '+esc(date.toLocaleTimeString(locale,{hour:'2-digit',minute:'2-digit'}))+'</small></span></span><span class="pt-run-result '+r.result+'">'+esc(resultLabel(r.result))+'</span><span class="pt-run-duration">'+esc(duration)+'</span><span class="pt-run-difficulty">'+(r.difficulty==null?'':'D'+esc(r.difficulty))+'</span><span class="pt-run-source">'+esc(source)+'</span><span class="pt-run-chevron" aria-hidden="true">⌄</span>'+matchGear(found,true)+'</summary><div class="pt-run-detail"><small>#'+esc(r.matchId)+' · '+esc(source)+'</small><div class="pt-run-metrics">'+data.map(([en,pt,v])=>card(v,t(en,pt))).join('')+'</div>'+recovered+(Array.isArray(r.teamHeroes)&&r.teamHeroes.length?'<p><b>'+t('Team heroes','Heróis da equipa')+':</b> '+esc(r.teamHeroes.map(h=>h??'—').join(' · '))+'</p>':'')+(isReplay?replayDetails(r):'<p class="notice">'+(recovered?t('Steam history · some details are missing.','Histórico Steam · faltam alguns detalhes.'):isBasic?t('Steam history candidate · result and detailed stats unavailable.','Candidata do histórico Steam · resultado e estatísticas detalhadas indisponíveis.'):t('Steam history candidate · outcome from team flag. Exact event data is not available yet.','Candidata do histórico Steam · resultado provisório. Dados exatos do evento ainda indisponíveis.'))+'</p>'+(profile().metadataBeta?'<p class="notice">'+esc(metadataAttemptLabel(profile().metadataAttempts?.[r.matchId]))+'</p>':'') )+observedSkills(r)+'<div class="pt-run-actions"><button data-pt-delete="'+esc(r.matchId)+'">'+t('Remove run','Remover run')+'</button></div></div></details></article>';
 }
 function groupTable(groups,kind,maxRows=Infinity){
  if(!groups.length)return '<p class="notice">'+t('No runs yet.','Ainda sem runs.')+'</p>';
@@ -505,6 +505,72 @@ function syncProgressMarkup(all){
 function performanceCards(metrics,total){return '<div class="pt-metric-grid">'+metrics.map(([k,a])=>'<article class="pt-metric-card"><div class="pt-metric-heading" title="'+a.count+'/'+total+' '+t('measured runs','runs medidas')+'"><small>'+esc(label(k))+'</small></div><div class="pt-metric-details"><span class="pt-value-avg">'+t('Avg','Média')+'<b>'+nf(a.average)+'</b></span><span class="pt-value-best">'+(k==='deaths'?t('Most deaths','Mais mortes'):t('Best run','Melhor run'))+'<b>'+nf(a.best)+'</b></span><span class="pt-value-total">'+t('Total','Total')+'<b>'+nf(a.count?a.total:null)+'</b></span></div></article>').join('')+'</div>';}
 function difficultyCards(groups){return groups.length?'<div class="pt-difficulty-grid">'+[...groups].sort((a,b)=>Number(a.key)-Number(b.key)).map(g=>'<article class="pt-metric-card"><div class="topline"><b>D'+esc(g.key)+'</b><strong class="pt-difficulty-rate">'+percent(g.winRate)+'</strong></div><div class="pt-metric-details"><span>'+t('Runs','Runs')+' <b>'+g.runs+'</b></span><span>'+t('Wins','Vitórias')+' <b>'+(g.wins+g.losses?g.wins:'—')+'</b></span></div><div class="pt-win-track"><i style="width:'+Math.max(0,Math.min(100,(g.winRate||0)))+'%"></i></div><div class="pt-metric-details">'+['damage','healing'].filter(k=>MidwayStats.showCombat&&g.metrics[k].count).map(k=>'<span>'+(k==='damage'?t('Avg damage','Dano médio'):t('Avg healing','Cura média'))+' <b>'+nf(g.metrics[k].average)+'</b></span>').join('')+'</div></article>').join('')+'</div>':'<p class="pt-unavailable">'+t('Difficulty data is not available yet.','Dados de dificuldade ainda indisponíveis.')+'</p>';}
 let partyReplayStatus='',partyReplayBusy=false;
+// Read only recorder outputs. Keep unverified observations in memory, outside the cloud profile.
+let recorder=null,recorderNote='';
+function observedSkills(r){
+ const sample=recorder?.account===store.account&&recorder.rows.get(String(r.matchId));
+ if(!sample||Array.isArray(r.abilities)&&r.abilities.length)return '';
+ const label=sample.hero.slice(14).replaceAll('_',' ');
+ const skills=Object.entries(sample.highestObserved).map(([key,v])=>esc(key.replace(sample.hero.slice(14)+'_','').replace(/_dc$/,'').replaceAll('_',' '))+' <b>'+v+'</b>');
+ return '<p class="notice"><b>'+t('Local observation','Observação local')+' · '+esc(label)+'</b><br>'+t('Highest levels seen','Níveis máximos observados')+' · '+skills.join(' · ')+(Number.isInteger(sample.deaths)?'<br>'+t('Deaths observed','Mortes observadas')+' · '+sample.deaths:'')+'</p>';
+}
+function recorderPanel(){
+ if(!store.account||typeof window.showDirectoryPicker!=='function')return '';
+ return '<div class="toolbar"><button type="button" id="linkRecorder">'+(recorder?t('Disconnect recorder','Desligar leitor'):t('Connect local recorder','Ligar leitor local'))+'</button><small>'+t('Select Midway-Local/','Escolhe Midway-Local/')+esc(store.account)+t(' · Personal replay backup and local observations',' · Backup pessoal de replays e observações locais')+'</small></div><p id="recorderNote" role="status">'+esc(recorderNote)+'</p>';
+}
+function detachRecorder(){
+ clearTimeout(recorder?.timer);recorder=null;recorderNote='';
+}
+async function connectRecorder(){
+ if(recorder){detachRecorder();render();return}
+ const account=store.account;
+ try{
+  const dir=await window.showDirectoryPicker({mode:'read'});
+  if(store.account!==account||recorder)return;
+  if(dir.name!==account)throw Error();
+  if(!window.confirm(t('While this tab is visible, check the selected folder every 30 seconds. Import missing personal replays with the usual backup settings. Observations stay in this tab.','Enquanto este separador estiver visível, verificar a pasta a cada 30 segundos. Importar os replays pessoais em falta com as definições de backup atuais. As observações ficam neste separador.')))return;
+  recorder={dir,account,rows:new Map(),added:0};
+  await pollRecorder(recorder);
+ }catch(e){if(e.name!=='AbortError'){recorderNote=t('Choose the folder named with your Friend ID.','Escolhe a pasta com o teu Friend ID.');render()}}
+}
+async function pollRecorder(w){
+ const active=()=>recorder===w&&store.account===w.account;
+ const read=async(name,max)=>{
+  const file=await (await w.dir.getFileHandle(name)).getFile();
+  if(file.size>max)throw Error();
+  return JSON.parse(await file.text());
+ };
+ try{
+  if(!active()||busy||autoDetail||partyReplayBusy||document.hidden)return;
+  const rows=new Map();
+  for await(const name of w.dir.keys()){
+   if(!active())return;
+   const m=/^([1-9]\d{0,15})\.observed\.json$/.exec(name);
+   if(!m||rows.size>=500)continue;
+   try{
+    const x=await read(name,32768),levels=Object.entries(x.highestObserved);
+    if(x.matchId===m[1]&&typeof x.hero==='string'&&/^npc_dota_hero_[a-z0-9_]{1,60}$/.test(x.hero)&&levels.length&&levels.length<=128&&levels.every(([k,v])=>/^[a-z][a-z0-9_]{1,75}$/.test(k)&&validLevel(v)))rows.set(m[1],x);
+   }catch{}
+  }
+  let backup;
+  try{backup=await read('Midway.json',32*1024*1024)}catch(e){if(e.name!=='NotFoundError')throw e}
+  if(!active()||busy||autoDetail||partyReplayBusy)return;
+  const previous=new Map((profile().runs||[]).map(r=>[String(r.matchId),r]));
+  if(backup){
+   if(backup.accountId!==w.account||backup.schema!=='midway-steam-runs-v1'||!Array.isArray(backup.runs)||!backup.runs.every(r=>validRun(r)&&r.source==='midway-replay'))throw Error();
+   const runs=backup.runs.filter(r=>{
+    const old=previous.get(r.matchId);
+    return !old||(!fullScorecard(old)&&old.source!=='midway-replay'&&old.hero===r.hero&&Date.parse(old.date)===Date.parse(r.date));
+   });
+   if(runs.length){ingest({schema:backup.schema,accountId:w.account,runs});w.added+=runs.length}
+  }
+  const matched=(profile().runs||[]).filter(r=>rows.has(String(r.matchId))).length;
+  const note=w.added+t(' replays imported · ',' replays importados · ')+matched+'/'+rows.size+t(' observations matched by game ID',' observações associadas pelo ID da partida');
+  const changed=note!==recorderNote||JSON.stringify([...w.rows])!==JSON.stringify([...rows]);
+  w.rows=rows;recorderNote=note;if(changed)render();
+ }catch{if(active()){detachRecorder();recorderNote=t('Recorder disconnected. Check folder access and backup.','Leitor desligado. Verifica a pasta e o backup.');render()}}
+ finally{if(active())w.timer=setTimeout(()=>void pollRecorder(w),30000);else if(recorder===w)detachRecorder()}
+}
 let replayWatch=null,partyBatch=null,localReplayMessage='';
 const replayPriority=r=>!knownNumber(r.stats?.damage??r.archivedDamage)||!r.difficulty||!Array.isArray(r.souvenirs)||!Array.isArray(r.items);
 function watchControls(){
@@ -546,8 +612,8 @@ async function scanReplays(w){
  if(!privateMode||!window.MidwayPrivateAdmin||store.account!==w.account)return stopReplayWatch(w);
  try{
   if(document.hidden||busy||autoDetail||partyReplayBusy)return;
-  const runs=profile().runs.filter(r=>/^[1-9]\d{0,15}$/.test(String(r.matchId))&&!fullScorecard(r))
-   .sort((a,b)=>Date.parse(b.date)-Date.parse(a.date));
+  const runs=profile().runs.filter(r=>/^[1-9]\d{0,15}$/.test(String(r.matchId)))
+   .sort((a,b)=>Number(fullScorecard(a))-Number(fullScorecard(b))||Date.parse(b.date)-Date.parse(a.date));
   const missing=[];let next;
   for(const r of runs){
    if(replayWatch!==w)return;
@@ -558,7 +624,7 @@ async function scanReplays(w){
     try{file=await (await folder.getFileHandle(id+'.dem')).getFile();break}
     catch(err){if(err.name!=='NotFoundError')throw err}
    }
-   if(!file){if(replayPriority(r))missing.push(id);continue}
+   if(!file){if(!fullScorecard(r)&&replayPriority(r))missing.push(id);continue}
    if(!next&&Date.now()-file.lastModified>5000&&Date.now()>(w.retry.get(id)||0))next={file,id};
   }
   if(replayWatch!==w||store.account!==w.account)return;
@@ -584,7 +650,7 @@ async function toggleReplayWatch(){
  try{
   const root=await window.showDirectoryPicker({mode:'readwrite'});
   if(root.name.toLowerCase()!=='replays')throw Error('folder');
-  if(!window.confirm(t('Until you stop or close the tab, write your account and missing match IDs in Midway-Recovery/queue.json for the local downloader. Automatically send verified event tables (four slots) and eligible IDs to the private server for your matches. Public HTTP downloads, if enabled, are provisional. Continue?','Até parares ou fechares o separador, guardar a tua conta e IDs em falta em Midway-Recovery/queue.json para o programa local. Enviar automaticamente tabelas validadas dos quatro lugares e IDs elegíveis das tuas partidas ao servidor privado. Os dados por HTTP, se ativado, são provisórios. Continuar?')))return;
+  if(!window.confirm(t('Until you stop or close the tab, write your account and missing match IDs in Midway-Recovery/queue.json for the local downloader. Automatically send verified event tables (four slots) and eligible IDs to the private server for your matches, including replays already complete for you, to fill teammates’ gaps. Public HTTP downloads, if enabled, are provisional. Continue?','Até parares ou fechares o separador, guardar a tua conta e IDs em falta em Midway-Recovery/queue.json para o programa local. Enviar automaticamente tabelas validadas dos quatro lugares e IDs elegíveis das tuas partidas ao servidor privado, incluindo replays completos para ti que possam ajudar os colegas. Os dados por HTTP, se ativado, são provisórios. Continuar?')))return;
   const dir=await root.getDirectoryHandle('Midway-Recovery',{create:true});
   if(replayWatch||store.account!==account)return;
   replayWatch={root,dir,account,done:new Set(),retry:new Map()};
@@ -687,7 +753,7 @@ function render(){
  (advancedAvailable&&all.length?'<div class="pt-sync-summary"><div class="pt-sync-summary-line"><span>'+t('Advanced match details','Detalhes avançados')+'</span><b>'+synced+' / '+all.length+'</b></div><div class="pt-sync-meter" role="progressbar" aria-label="'+t('Advanced match details','Detalhes avançados')+'" aria-valuemin="0" aria-valuemax="'+all.length+'" aria-valuenow="'+synced+'"><i style="width:'+(synced/all.length*100)+'%"></i></div>'+(paused?'<small class="pt-sync-warning">'+esc(pauseDetails(p))+'</small>':'')+'<details class="pt-sync-diagnostics" '+(syncDiagnosticsOpen?'open':'')+'><summary>'+t('Sync details','Detalhes da sincronização')+'</summary><div class="pt-metadata-status"><small id="ptMetadataCoverage">'+synced+'/'+all.length+' '+t('matches with advanced stats','partidas com estatísticas avançadas')+' · '+t('OpenDota · protected quota','OpenDota · quota protegida')+((p.metadataPausedUntil||0)>Date.now()?' · '+t('temporarily paused','temporariamente suspenso')+' · '+esc(pauseDetails(p)):'')+(all.some(isMetadata)?' · '+all.filter(isMetadata).length+' '+t('provisional','provisórias'):'')+'</small><small>'+esc(metadataQueueSummary(all,p))+'</small>'+(MidwayStats.showCombat?'<small>'+esc(coreStats.filter(k=>allMetrics[k].count).map(k=>label(k)+': '+allMetrics[k].count+'/'+all.length).join(' · '))+'</small>':'')+(!p.metadataEnabled?'<small>'+t('Resync includes public advanced stats (provisional; HTTP may be used).','Resync inclui estatísticas públicas avançadas (provisórias; pode usar HTTP).')+'</small>':'')+'</div></details></div>':'')+
  syncProgressMarkup(all)+
  (!busy&&!autoDetail&&/^(Sync failed|Falha de sincronização|Sync stopped|Sincronização interrompida|Automatic details stopped|Detalhes automáticos interrompidos|Advanced stats .*paused|Estatísticas avançadas temporariamente suspensas|Recent match check finished|Consulta recente concluída|Recent history saved|Histórico recente guardado)/.test(status)?'<p class="notice" role="status">'+esc(status)+'</p>':'')+
- (store.account?'<div class="toolbar"><button type="button" id="ptLocalSync" '+(busy||autoDetail||partyReplayBusy?'disabled':'')+'>'+t('Sync from Dota folder','Sincronizar pasta do Dota')+'</button><input id="ptLocalFiles" type="file" webkitdirectory multiple hidden><small>'+t('Select game/dota/replays · Your missing matches only','Escolhe game/dota/replays · Só as tuas partidas em falta')+'</small></div><p class="notice" id="ptLocalResults" role="status">'+esc(localReplayMessage)+'</p>':'')+
+ recorderPanel()+(store.account?'<div class="toolbar"><button type="button" id="ptLocalSync" '+(busy||autoDetail||partyReplayBusy?'disabled':'')+'>'+t('Sync from Dota folder','Sincronizar pasta do Dota')+'</button><input id="ptLocalFiles" type="file" webkitdirectory multiple hidden><small>'+t('Select game/dota/replays · Your missing matches only','Escolhe game/dota/replays · Só as tuas partidas em falta')+'</small></div><p class="notice" id="ptLocalResults" role="status">'+esc(localReplayMessage)+'</p>':'')+
  partyReplayPanel()+(privateMode?autoCycleCard()+'<div class="pt-cloud-line"><span id="ptCloudState" role="status">'+esc(cloudLabel())+'</span><button id="ptCloudRetry" type="button">'+t('Retry backup','Repetir backup')+'</button><small><b>'+t('Hourly Auto Sync (admin managed)','Auto Sync de hora a hora (gerido pelo administrador)')+'</b></small>'+(autoState?.source==='player-off'&&!autoState.optedIn?'<button type="button" id="ptAutoAuthorize" '+(autoPreferenceBusy?'disabled':'')+'>'+t('Authorize Auto Sync again','Autorizar Auto Sync novamente')+'</button>':'')+'<small>'+esc(autoStatusText())+'</small>'+(autoNextLabel()?'<small id="ptNextAuto">'+t('Next scheduled: ','Próximo previsto: ')+esc(autoNextLabel())+' (CH)</small>':'')+'</div>':'')+
  '<span hidden id="ptDetailCount">'+detailed+'/'+all.length+'</span><p hidden id="ptStatus">'+esc(status)+'</p>'+
  (!syncEndpoint()?'<p class="notice">'+t('Online history service unavailable.','Serviço de histórico indisponível.')+'</p>':'')+
@@ -731,6 +797,7 @@ function render(){
  if(picker){const pick=document.getElementById('pickPartyReplay');pick.disabled=pick.disabled||!!replayWatch;pick.onclick=()=>picker.click();picker.onchange=()=>{const files=[...picker.files];picker.value='';void recoverSelection(files)}}
  const stopBatch=document.getElementById('stopPartyBatch');
  if(stopBatch)stopBatch.onclick=()=>{if(partyBatch){partyBatch.stop=true;partyBatch.wake?.();stopBatch.disabled=true}};
+ const link=document.getElementById('linkRecorder');if(link)link.onclick=()=>void connectRecorder();
  const local=document.getElementById('ptLocalFiles');
  if(local){
   document.getElementById('ptLocalSync').onclick=()=>local.click();
