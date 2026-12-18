@@ -11,12 +11,15 @@ const port=37941;
 export function parseGsi(raw){
  return JSON.parse(raw,(key,value,ctx)=>key==='steamid'&&typeof value==='number'&&/^\d{17}$/.test(ctx?.source)?ctx.source:value);
 }
+const auxiliary=name=>/^(?:seasonal_dark_carnival_|unicycle_race_|plus_high_five$|plus_guild_banner$)/.test(name);
 export function inspectFrame(data,steam){
  const {map,player,hero,abilities}=data||{};
  const raw=String(map?.matchid??map?.match_id??'');
  const id=/^[1-9]\d{0,15}$/.test(raw)?raw:null;
- const skills=Object.values(abilities||{}).filter(a=>typeof a?.name==='string'&&/^[a-z][a-z0-9_]{1,75}$/.test(a.name)&&Number.isInteger(a.level)&&a.level>0&&a.level<=100).slice(0,32);
- const event=/(?:^|[\\/])camp2(?:\.vmap(?:_c)?)?$/i.test(map?.name??'')||skills.some(a=>a.name.endsWith('_dc'));
+ const all=Object.values(abilities||{}).filter(a=>typeof a?.name==='string'&&/^[a-z][a-z0-9_]{1,75}$/.test(a.name)&&Number.isInteger(a.level)&&a.level>0&&a.level<=100).slice(0,32);
+ const camp=/(?:^|[\\/])camp(?:\.vmap(?:_c)?)?$/i.test(map?.name??'');
+ const event=(camp&&all.some(a=>/^(seasonal_dark_carnival_|unicycle_race_)/.test(a.name)))||/(?:^|[\\/])camp2(?:\.vmap(?:_c)?)?$/i.test(map?.name??'')||all.some(a=>a.name.endsWith('_dc'));
+ const skills=all.filter(a=>!auxiliary(a.name));
  const sid=String(player?.steamid??'');
  const account=String(player?.accountid??player?.account_id??'');
  const owner=/^\d{17}$/.test(steam)&&Boolean(sid||account)&&(!sid||sid===steam)&&(!account||account===String(BigInt(steam)-76561197960265728n));
@@ -31,7 +34,7 @@ export function observe(data,steam,prev,allowCandidate=false){
  if(!ready)return;
  const before=id&&prev?.matchId===id&&prev.hero===hero.name?prev:null;
  if(!before&&!event&&!(allowCandidate&&id&&skills.length))return;
- const levels={...before?.highestObserved};
+ const levels=Object.fromEntries(Object.entries(before?.highestObserved||{}).filter(([name])=>!auxiliary(name)));
  for(const a of skills)levels[a.name]=Math.max(typeof levels[a.name]==='number'?levels[a.name]:0,a.level);
  if(Object.keys(levels).length>128)return;
  const out={matchId:id,hero:hero.name,highestObserved:levels};
@@ -45,6 +48,14 @@ export function candidate(data,steam,previous){
  if(!row)return;
  const name=data.map.name;
  return {...row,unverified:true,mapName:typeof name==='string'&&/^[a-z0-9_./-]{1,80}$/i.test(name)?name:null};
+}
+// Re-evaluate a local snapshot from the earlier recorder. Never a verified result.
+export function restoreCandidate(row,steam){
+ if(row?.unverified!==true||typeof row.matchId!=='string'||!(/^[1-9]\d{0,15}$/).test(row.matchId))return;
+ const abilities=Object.entries(row.highestObserved||{}).map(([name,level])=>({name,level}));
+ const frame={map:{name:row.mapName,matchid:row.matchId},hero:{name:row.hero},abilities,
+  player:{steamid:steam,kills:row.kills,deaths:row.deaths,assists:row.assists}};
+ return observe(frame,steam);
 }
 export function listen(token,accept){
  return createServer({requestTimeout:5000,headersTimeout:5000},async(req,res)=>{
@@ -112,6 +123,14 @@ async function main(){
  let lastEvent=null;
  const pendingFile=join(out,'candidate-latest.json');
  let latest=await load(pendingFile,null);
+ const restored=restoreCandidate(latest,steam);
+ if(restored){
+  const file=join(out,restored.matchId+'.observed.json');
+  if(!await load(file,null)){
+   await save(file,restored);
+   console.log('Recovered local Midway observation:',restored.hero,restored.highestObserved);
+  }
+ }
  const verified=new Set();
  function reportVerified(backup){
   for(const r of backup.runs)if(r.source==='midway-replay')verified.add(r.matchId);
@@ -137,7 +156,7 @@ async function main(){
      console.log('Local sample only:',sample.mapName||'unknown map',sample.hero,sample.highestObserved);
     }
    }
-   const status=[current&&id?'Tracking Midway':sample?(verified.has(id)?'Replay confirms Midway':'Unverified match saved locally'):reason,id?'match ID present':'no match ID',skills.length+' skills'].join(' | ');
+   const status=[current&&id?'Tracking Midway':sample?(verified.has(id)?'Replay confirms Midway':'Unverified match saved locally'):reason,id?'match ID present':'no match ID',(current?Object.keys(current.highestObserved).length:skills.length)+' skills'].join(' | ');
    if(status!==lastStatus||Date.now()-lastFrame>60000){
     if(status!==lastStatus)console.log(status);
     lastFrame=Date.now();
