@@ -474,7 +474,11 @@ export class FreeMetadataEngine{
   const send=x=>new Response(JSON.stringify(x),{headers:{'Content-Type':'application/json','Cache-Control':'no-store'}});
   const path=new URL(request.url).pathname,data=await request.json();
   // Internal Durable Object binding only; public Worker never forwards this route.
-  if(path==='/internal/history-recovery-tick'){if(request.method!=='POST')return new Response(null,{status:405});return send(await this.historyRecoveryTick(data.scheduledAt))}
+  if(path==='/internal/history-recovery-tick'){if(request.method!=='POST')return new Response(null,{status:405});
+   if(this.pipelineBusy||this.recoveryBusy)return send({status:'busy'});
+   this.pipelineBusy=true;
+   try{await this.auto.discoverRecent(data.scheduledAt)}finally{this.pipelineBusy=false}
+   return send(await this.historyRecoveryTick(data.scheduledAt))}
    if(path==='/internal/auto-tick'){if(request.method!=='POST')return new Response(null,{status:405});try{this.pruneUsage()}catch{}return send(await this.runAutoCycle(data.scheduledAt))}
   if(path.startsWith('/private/')){
    if(this.env.PRIVATE_BETA!=='1')return new Response(null,{status:403});

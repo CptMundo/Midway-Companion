@@ -57,6 +57,9 @@ try{
  await page.locator('#ptWaitNo').click();await continued;await page.locator('#ptWaitForAuto').waitFor({state:'detached'});assert.equal(calls.length,0);
  await page.evaluate(()=>{window.showDirectoryPicker=async()=>null});
  await page.locator('#ptWelcomeContinue').click();assert.equal(await page.locator('#ptWelcome').count(),0);
+ assert.equal(await page.locator('#linkRecorder').isVisible(),false);
+ assert.equal(await page.locator('#ptLocalSync').isVisible(),false);
+ await page.locator('#ptAdvanced summary').first().click();
  await page.locator('#partyReplayPanel summary').click();
  const replayCalls=[];
  await page.route('**/api/owner-replay',route=>{
@@ -181,7 +184,7 @@ try{
  for(let i=0;i<50&&deltaStart!==84;i++)await new Promise(resolve=>setTimeout(resolve,20));assert.equal(deltaStart,84);
  const beforeQuick=calls.length;await page.locator('#ptSaveAccount').click();await page.waitForFunction(()=>document.querySelector('.beta-sync-head')?.textContent.includes('Checking match details'));assert.equal(calls.length,beforeQuick+1);
  await page.clock.fastForward(23000);await page.waitForFunction(()=>document.querySelector('.beta-sync-head')?.textContent.includes('Fetching advanced event stats'));assert.equal(calls.length,beforeQuick+2);assert.equal(runHeaders.at(-1),runHeaders.at(-2));
- await page.clock.fastForward(7000);await page.waitForFunction(()=>document.querySelector('.pt-sync-caption')?.textContent.includes('1 matches awaiting advanced data')&&!document.querySelector('#ptStopSync'));assert.equal(calls.length,beforeQuick+3);assert.deepEqual(calls.at(-1).metadataMatches,['99999']);assert.equal(runHeaders.at(-1),runHeaders.at(-2));assert.ok((await page.locator('#ptMetadataCoverage').textContent()).includes('1/2'));assert.ok((await page.locator('#steamTracker').textContent()).includes('Recent match check finished'));
+ await page.clock.fastForward(7000);await page.waitForFunction(()=>document.querySelector('.pt-sync-caption')?.textContent.includes('2 matches saved')&&!document.querySelector('#ptStopSync'));assert.equal(calls.length,beforeQuick+3);assert.deepEqual(calls.at(-1).metadataMatches,['99999']);assert.equal(runHeaders.at(-1),runHeaders.at(-2));assert.ok((await page.locator('#ptMetadataCoverage').textContent()).includes('1/2'));assert.ok((await page.locator('#steamTracker').textContent()).includes('Recent match check finished'));
  const repaired=await page.evaluate(()=>JSON.parse(localStorage.getItem('midway-steam-tracker-v1')).profiles['123'].runs.find(r=>r.matchId==='99999'));
  assert.deepEqual([repaired.result,repaired.duration,repaired.difficulty],['win',900,4]);
  // A temporary limiter leaves the cloud lane available and uses one run token.

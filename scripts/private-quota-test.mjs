@@ -288,6 +288,34 @@ try{
   assert.equal((await engine.recoverScheduledMetadata()).paidRequests,0);
  }finally{Date.now=originalNow;globalThis.fetch=originalFetch;d.close()}
 }
+// Server discovery without a tab, a replay folder or metadata providers.
+{
+ const db3=new DatabaseSync(':memory:'),sql3={exec(q,...p){const st=db3.prepare(q);if(/^\s*SELECT/i.test(q)){const rows=st.all(...p);return {toArray:()=>rows,one:()=>rows[0]}}st.run(...p);return {toArray:()=>[]}}};
+ const ctx3={storage:{sql:sql3,transactionSync(fn){db3.exec('BEGIN IMMEDIATE');try{const v=fn();db3.exec('COMMIT');return v}catch(e){db3.exec('ROLLBACK');throw e}}}};
+ const env={PRIVATE_BETA:'1',PRIVATE_ADMIN_ID:'123',STEAM_API_KEY:'a'.repeat(32)},engine=new FreeMetadataEngine(ctx3,env),a=engine.access,auto=engine.auto;
+ const now=Date.parse('2026-12-15T10:00:00Z'),clock=()=>now;let calls=0;
+ const match={match_id:999,match_seq_num:888,start_time:Date.parse('2026-12-14T18:00:00Z')/1000,game_mode:19,lobby_type:12,radiant_win:true,duration:1200,players:[{account_id:123,hero_id:2,player_slot:0},{account_id:200,hero_id:25,player_slot:1},{account_id:300,hero_id:5,player_slot:2},{account_id:400,hero_id:35,player_slot:3}]};
+
+ auto.setEnabled(true);auto.setPlayer('123',true);
+ const probe=(minutes,provider)=>{const at=now+minutes*60000;return auto.discoverRecent(at,provider,()=>at)};
+ const steam=async url=>{calls++;return Response.json({result:{status:1,matches:[match],results_remaining:0}})};
+ assert.equal((await probe(0,steam)).status,'skipped');
+ assert.equal((await probe(5,steam)).matches,1);
+ assert.equal(calls,2);
+ assert.equal((await probe(5,steam)).status,'duplicate');
+ assert.equal((await probe(10,steam)).matches,0);
+ assert.equal(calls,3);
+ assert.equal(auto.dailyCalls(now),3);
+ assert.equal(auto.admin(now).totals.calls,3);
+ assert.equal(sql3.exec('SELECT COUNT(*) AS n FROM cloud_runs WHERE account=?','123').one().n,1);
+ assert.equal(engine.cloud.outcome('999').result,'win');
+ assert.equal((await probe(15,async url=>{auto.setPlayer('123',false);return steam(url)})).status,'stopped');
+ assert.equal((await probe(20,steam)).status,'skipped');
+ auto.setPlayer('123',true);
+ sql3.exec("INSERT INTO auto_ticks VALUES(?,1,0,490,0,0,'finished')",Math.floor(now/3600000));
+ assert.equal((await probe(25,steam)).status,'budget');
+ assert.equal(calls,4);
+}
 // Scheduled advanced scorecards: trusted match source, shared cache, deduplication, paid accounting without a session grant.
 {
  const d=new DatabaseSync(':memory:'),sql={exec(q,...p){const st=d.prepare(q);if(/^\s*(?:SELECT|WITH)\b/i.test(q)){const rows=st.all(...p);return {toArray:()=>rows,one:()=>rows[0]}}st.run(...p);return {toArray:()=>[]}}};
