@@ -419,3 +419,11 @@ Skill impact · Automatic ability and souvenir totals for all selected copies. L
 Skill impact · Show conditional linear estimates only for consistent normal-level fields with 3+ samples. Raw Axe counters are not translated into post-cap attack thresholds. Direct augments stay on the normal base. No verified event scaling beyond cap. Private pin 10d11457a4bdca6c28418794dbfd7e1e1fa8a1ce.
 
 Local replay recovery · Sync from Dota folder reads numeric .dem files for the selected account, including unlisted matches. Skips complete history, checks internal match ID and merges personal history by ID. Private backup follows normal policy. No paid provider. Separate owner multi-selection sends only event packets for eligible archived matches after batch consent, sequentially with a 12.5 s interval. No new automatic Steam downloads or changes to opt-ins. Private pin 64e551dccdbb6706e3ac27d2ce3a477d23ec8919. Use a merge commit.
+
+## Optional local recorder (experimental, Node 22+)
+
+Run `node scripts/midway-local.mjs "<path to game/dota>" FRIEND_ID --record` before playing. Set the Dota launch option `-gamestateintegration` and restart Dota. Leave the terminal open. The command adds its own gamestate_integration_midway.cfg and listens on loopback only. Ctrl+C stops the listener. Use --remove instead of --record with the same arguments to remove that configuration, then restart the game. Other integrations and local results are retained. Keep listener.json, the cfg and recorded data private.
+
+Every 30 seconds the helper scans local numeric .dem files. Use --once to scan without installing a listener. Import ~/Midway-Local/FRIEND_ID/Midway.json via tracker backup import. This file contains personal replay results, including match participants. Existing IDs are skipped. No uploads, replay downloads, provider keys or Steam session. The local backup is not synced to the site until imported.
+
+Separate *.observed.json files contain only the matching account's latest observed KDA and highest observed ability levels per match for camp2 or _dc signals. These are experimental event hints. They can be partial or include replay viewing. Do not count them as verified outcomes, level limits, damage or difficulty. Event GSI payload coverage still needs live testing.
