@@ -346,7 +346,8 @@ try{
   assert.equal(await bomb.locator('.bp-field b').innerText(),'420');
   await page.locator('[data-build-id="'+bombId+'"] [data-add-tier="0"]').click();
   await page.locator('[data-build-id="'+bombId+'"] [data-confirm-tier]').click();
-  await page.locator('[data-category="3"] .bp-edit summary').last().click();
+  assert.equal(await page.locator('[data-category="3"] .bp-entry').count(),1);
+  assert.equal(await page.locator('[data-category="3"] [data-config=slot]').count(),0);
   assert.equal(await page.locator('#bpList [data-category="0"]').count(),0);
   assert.equal(await page.locator('#bpList [data-category="3"] h3 span').innerText(),'2');
   const secondBomb=page.locator('[data-mod="'+bombId+'#2"]');
@@ -356,7 +357,7 @@ try{
   await secondBomb.locator('[data-config=tier]').selectOption('4');
   assert.match(await secondBomb.locator('.bp-stack').innerText(),/720/);
   assert.match(await impact.innerText(),/720/);
-  assert.match(await page.locator('[data-category="3"] .bp-bonuses').last().innerText(),/≈ \+300/);
+  assert.match(await page.locator('[data-category="3"] .bp-bonuses').last().innerText(),/≈ \+400/);
   assert.doesNotMatch(await impact.innerText(),/Amplifier/);
   await page.locator('[data-remove="'+bombId+'"]').click();
   assert.equal(await secondBomb.locator('.bp-field b').innerText(),'620');
@@ -392,6 +393,23 @@ try{
   await page.locator('#bpBack').click();
   await page.locator('#bpNew').click();
   await page.locator('[data-pick-hero="Axe"]').click();
+  await page.locator('[data-pool="3"]').click();
+  const helix=page.locator('[data-build-id="u:item_dark_carnival_affix_axe_counter_helix_dc_level"]');
+  const skill=page.locator('[data-category="3"] .bp-entry');
+  for(let i=0;i<2;i++){
+   await helix.locator('[data-add-tier="3"]').first().click();
+   await helix.locator('[data-confirm-tier]').click();
+  }
+  assert.equal(await skill.count(),1);
+  assert.match(await skill.innerText(),/Legendary ×2/);
+  assert.match(await skill.innerText(),/1 → 5 \(\+4\)/);
+  assert.match(await skill.innerText(),/unavailable at level 5/);
+  assert.equal(await skill.locator('[data-config=slot]').count(),0);
+  await skill.locator('[data-decrement]').click();
+  assert.match(await skill.innerText(),/100 → 140 \(\+40\)/);
+  assert.match(await skill.innerText(),/7 → 5 \(-2\)/);
+  await skill.locator('[data-decrement]').click();
+  await page.locator('[data-pool="0"]').click();
   await page.locator('[data-build-id="i:satanic"]').click();
   const sat=page.locator('[data-sockets="i:satanic"]');
   await sat.locator(':scope > summary').click();
