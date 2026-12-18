@@ -103,6 +103,12 @@ function augmentEditor(r,rows,impact,summary){
  }));
  const levels=Math.max(1,...fields.flatMap(x=>x.v.stat==='additional_levels'?levelStats(x.key).map(([,v])=>v.length):[Array.isArray(x.base)?x.base.length:1]));
  const level=Number.isInteger(cfg.level)&&cfg.level>0&&cfg.level<=levels?cfg.level:1;
+ const skill=r.group===3, gains=[];
+ const levelSelect=levels>1?'<select aria-label="'+t('Base skill level','Nível base da habilidade')+'" data-config="level">'+Array.from({length:levels},(_,i)=>'<option value="'+(i+1)+'" '+(level===i+1?'selected':'')+'>'+(skill?'':t('Base level ','Nível base '))+(i+1)+'</option>').join('')+'</select>':'';
+ if(skill&&levelSelect&&!summary.base){
+  const name=r.name.split(' - ')[0];
+  summary.base='<label class="bp-shared-level" data-level-for="'+E(r.id)+'"><b>'+E(name)+' · '+t('Base level','Nível base')+'</b>'+levelSelect+'<small>'+t('Before augments','Antes dos augments')+'</small></label>';
+ }
  let host=null;
  const options=rows.filter(x=>x.group<2).flatMap(x=>{
   const state=socketState(x);
@@ -145,6 +151,10 @@ function augmentEditor(r,rows,impact,summary){
   const detail=reduction&&!unknown?signed(final-start)+unit:'';
   const approx=tier===4||amps.some(x=>x.tier===4);
   const label=(r.groups.length>1?g.name+' · ':'')+title;
+  if(skill&&Number.isFinite(amount)&&amount!==0){
+   const what=stat==='additional_levels'?(amount===1?t('level','nível'):t('levels','níveis')):label;
+   gains.push((approx?'≈ ':'')+bonus+' '+E(what));
+  }
   if(r.group!==3&&Number.isFinite(amount)&&amount!==0)summary.push('<span class="bp-gain"><span>'+E(label)+'</span><b>'+(approx?'≈ ':'')+bonus+'</b>'+(detail?'<small>'+detail+'</small>':'')+'</span>');
   if(r.group===3&&combined&&equipped.length&&equipped.length<copies.length)summary.used=equipped.length+'/'+copies.length+t(' equipped',' equipados');
   const sum=combined?included.reduce((n,c)=>n+buildValue(v,c.tier)*c.factor,0):delta*(1+amp/100);
@@ -177,8 +187,9 @@ function augmentEditor(r,rows,impact,summary){
    '<div>'+(unknown?t('Bonus only','Só bónus')+' · ':fmt(start)+unit+' → ')+(amp?fmt(normal)+unitText+' → ':'')+'<b>'+fmt(final)+unitText+'</b></div>'+
    (amp&&gain?'<small>Amplifier · '+(gain>0?'+':'')+fmt(gain)+unitText+'</small>':'')+'</div>';
  }).join('');
- return '<section class="bp-mod" data-mod="'+E(r.id)+'"><div class="bp-row"><select data-config="tier" aria-label="'+t('Rarity','Raridade')+'" data-rank="'+tier+'">'+tiers.map(x=>'<option data-rank="'+x.i+'" value="'+x.i+'" '+(x.i===tier?'selected':'')+'>'+rarityMarker[x.i]+' '+E(x.name)+'</option>').join('')+'</select>'+
- (levels>1?'<select aria-label="'+t('Skill level','Nível da skill')+'" data-config="level">'+Array.from({length:levels},(_,i)=>'<option value="'+(i+1)+'" '+(level===i+1?'selected':'')+'>'+t('Base level ','Nível base ')+(i+1)+'</option>').join('')+'</select>':'')+'</div>'+
+ const remove=t('Remove augment','Remover augment')+' · '+r.name+' · '+buildRanks()[tier];
+ return '<section class="bp-mod'+(skill?' bp-skill-mod':'')+'" data-mod="'+E(r.id)+'"><div class="'+(skill?'bp-augment-line':'bp-row')+'"><select data-config="tier" aria-label="'+(skill?E(r.name)+' · ':'')+t('Rarity','Raridade')+'" data-rank="'+tier+'">'+tiers.map(x=>'<option data-rank="'+x.i+'" value="'+x.i+'" '+(x.i===tier?'selected':'')+'>'+rarityMarker[x.i]+' '+E(x.name)+'</option>').join('')+'</select>'+
+  (skill?'<strong>'+gains.join(' · ')+'</strong><button type="button" data-remove="'+E(r.id)+'" title="'+E(remove)+'" aria-label="'+E(remove)+'">×</button>':levelSelect)+'</div>'+
  (r.group===3?(options.length?'<label>'+t('Equip on item','Equipar no item')+'<select data-config="slot"><option value="">'+t('Unequipped','Por equipar')+'</option>'+options.join('')+'</select></label>':''):
  '<select data-config="slot" aria-label="Socket"><option value="">'+(options.length?t('No socket · Preview','Sem socket · Prévia'):t('No free sockets · Preview','Sem sockets livres · Prévia'))+'</option>'+options.join('')+'</select>')+
  (card?'<small>'+t('Estimate · Base → augmented','Estimativa · Base → com augment')+(amp?' → Amplifier +'+amp+'%':'')+'</small>'+card:'')+
@@ -369,17 +380,17 @@ function builds(el,picker=null){
  }
  function skillCard(copies,rows,expanded,impact){
   const first=copies[0],counts=new Map(),summary=[];
-  const controls=copies.map((r,i)=>{
+  const controls=copies.map(r=>{
    const rank=chosenRank(r,r.id).i;
    counts.set(rank,(counts.get(rank)||0)+1);
-   const html=augmentEditor(r,rows,impact,summary);
-   return (copies.length>1?'<div class="bp-row"><b>'+t('Copy ','Cópia ')+(i+1)+'</b><button data-remove="'+E(r.id)+'" aria-label="'+t('Remove copy ','Remover cópia ')+(i+1)+'">×</button></div>':'')+html;
+   return augmentEditor(r,rows,impact,summary);
+
   }).join('');
   const grades=[...counts].sort(([a],[b])=>b-a).map(([rank,n])=>'<span class="bp-grade rank-'+rank+'">'+E(buildRanks()[rank])+' ×'+n+'</span>').join(' ');
   const last=copies.at(-1);
   return '<div class="bp-entry"><div class="bp-pick">'+first.art+'<div><b>'+E(first.name)+'</b></div><button data-decrement="'+E(last.id)+'" aria-label="'+E(t('Remove one','Remover uma')+' · '+first.name)+'">−</button></div>'+
    '<div class="bp-bonuses">'+grades+(summary.used?'<small>'+summary.used+'</small>':'')+summary.join('')+'</div>'+(summary.effect||'')+
-   '<details class="bp-edit" data-sockets="'+E(rootId(first.id))+'" '+(expanded.has(rootId(first.id))?'open':'')+'><summary><b>'+t('Edit','Editar')+'</b></summary>'+controls+'</details></div>';
+   '<details class="bp-edit" data-sockets="'+E(rootId(first.id))+'" '+(expanded.has(rootId(first.id))?'open':'')+'><summary><b>'+t('Edit augments','Editar augments')+'</b></summary>'+(summary.base||'')+controls+'</details></div>';
  }
  function editor(r,rows,expanded,impact){
   if(r.group===2)return r.more;
@@ -479,9 +490,9 @@ function builds(el,picker=null){
   for(const x of Object.values(plan().sockets||{}))if(Array.isArray(x?.slots))x.slots=x.slots.map(v=>v===id?'':v);
  }
  body.onchange=e=>{
-  const target=e.target,mod=target.closest('[data-mod]');
+  const target=e.target,mod=target.closest('[data-mod],[data-level-for]');
   if(mod){
-   const id=mod.dataset.mod,field=target.dataset.config;
+   const id=mod.dataset.mod||mod.dataset.levelFor,field=target.dataset.config;
    if(field==='slot'){
     const [host,index]=target.value.split('@'),r=lookup.get(host);
     if(!target.value)detach(id);
@@ -499,7 +510,7 @@ function builds(el,picker=null){
     if(field==='level')for(const key of plan().picks)if(rootId(key)===rootId(id))(plan().modifiers[key]??={}).level=config.level;
    }else return;
    saveBuild();paint();
-   Array.from(body.querySelectorAll('[data-mod]')).find(x=>x.dataset.mod===id)?.querySelector('[data-config="'+field+'"]')?.focus({preventScroll:true});
+   Array.from(body.querySelectorAll(mod.dataset.levelFor?'[data-level-for]':'[data-mod]')).find(x=>(x.dataset.mod||x.dataset.levelFor)===id)?.querySelector('[data-config="'+field+'"]')?.focus({preventScroll:true});
    return;
   }
   const box=target.closest('.bp-sockets');if(!box)return;
