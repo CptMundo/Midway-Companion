@@ -112,7 +112,7 @@ try{
  await page.waitForFunction(()=>document.querySelector('.beta-sync-head')?.textContent.includes('Fetching advanced event stats'));assert.equal(calls.length,2);
  await page.clock.fastForward(3000);assert.equal(calls.length,2);await page.clock.fastForward(3100);
  await page.waitForFunction(()=>document.querySelector('#ptMetadataCoverage')?.textContent.includes('1/4')&&document.querySelector('#ptMetadataCoverage')?.textContent.includes('Minute budget'));assert.equal(calls.length,3);assert.equal(calls[2].metadataMatches.length,3);
- await page.clock.fastForward(15000);assert.equal(calls.length,3);await page.clock.fastForward(17000);await page.waitForFunction(()=>document.querySelector('.beta-sync')?.textContent.includes('Safe pace after a temporary batch error'));assert.equal(calls.length,4);assert.equal(runHeaders[1],runHeaders[2]);assert.equal(runHeaders[2],runHeaders[3]);assert.equal(calls[3].metadataMatches.length,2);assert.ok(calls[3].metadataMatches.includes(calls[2].metadataMatches[2]));assert.ok(!calls[3].metadataMatches.includes(calls[2].metadataMatches[0]));assert.ok(!calls[3].metadataMatches.includes(calls[2].metadataMatches[1]));await page.clock.fastForward(66000);await page.waitForFunction(()=>document.querySelector('.pt-metadata-status')?.textContent.includes('Unavailable / validation: 3'));assert.equal(calls.length,5);assert.equal(calls[4].metadataMatch,calls[3].metadataMatches[1]);assert.equal(runHeaders[4],runHeaders[3]);assert.ok((await page.locator('#ptMetadataCoverage').textContent()).includes('1/4'));
+ await page.clock.fastForward(15000);assert.equal(calls.length,3);await page.clock.fastForward(17000);await page.waitForFunction(()=>document.querySelector('.beta-sync')?.textContent.includes('Safe pace after a temporary batch error'));assert.equal(calls.length,4);assert.equal(runHeaders[1],runHeaders[2]);assert.equal(runHeaders[2],runHeaders[3]);assert.equal(calls[3].metadataMatches.length,2);assert.ok(calls[3].metadataMatches.includes(calls[2].metadataMatches[2]));assert.ok(!calls[3].metadataMatches.includes(calls[2].metadataMatches[0]));assert.ok(!calls[3].metadataMatches.includes(calls[2].metadataMatches[1]));await page.clock.fastForward(66000);await page.waitForFunction(()=>document.querySelector('.pt-metadata-status')?.textContent.includes('3 history only (3 unavailable)'));assert.equal(calls.length,5);assert.equal(calls[4].metadataMatch,calls[3].metadataMatches[1]);assert.equal(runHeaders[4],runHeaders[3]);assert.ok((await page.locator('#ptMetadataCoverage').textContent()).includes('1/4'));
  await page.evaluate(()=>{const k='midway-steam-tracker-v1',s=JSON.parse(localStorage.getItem(k)),p=s.profiles['123'];p.runs.forEach(r=>r.teammates=[{id:'456',hero:'Lina'},{id:'789',hero:'Axe'}]);p.teammateProfiles={'456':{name:'Fixture friend',at:Date.now()},'789':{name:'Third player',at:Date.now()}};localStorage.setItem(k,JSON.stringify(s))});
  assert.doesNotMatch(await page.locator('.pt-metadata-status').textContent(),/damage|healing|kills|deaths|gold earned/i);
  await page.locator('#navGroup summary').click();await page.locator('#navParty').click();
@@ -184,6 +184,22 @@ try{
  await page.clock.fastForward(7000);await page.waitForFunction(()=>document.querySelector('.pt-sync-caption')?.textContent.includes('1 matches awaiting advanced data')&&!document.querySelector('#ptStopSync'));assert.equal(calls.length,beforeQuick+3);assert.deepEqual(calls.at(-1).metadataMatches,['99999']);assert.equal(runHeaders.at(-1),runHeaders.at(-2));assert.ok((await page.locator('#ptMetadataCoverage').textContent()).includes('1/2'));assert.ok((await page.locator('#steamTracker').textContent()).includes('Recent match check finished'));
  const repaired=await page.evaluate(()=>JSON.parse(localStorage.getItem('midway-steam-tracker-v1')).profiles['123'].runs.find(r=>r.matchId==='99999'));
  assert.deepEqual([repaired.result,repaired.duration,repaired.difficulty],['win',900,4]);
+ // A temporary limiter leaves the cloud lane available and uses one run token.
+ await page.reload({waitUntil:'domcontentloaded'});await page.locator('#navTracker').click();
+ await page.waitForFunction(()=>document.querySelector('.pt-cloud-line')?.textContent.includes('Cloud saved')&&document.querySelector('#ptNextAuto'));
+ const retryRuns=[];
+ await page.route('**/api/auto-delta',route=>route.fulfill({json:{account:'123',revision:85,more:false,auto:{enabled:true,optedIn:true},runs:[{matchId:'90000',sequence:'900000',hero:'Axe',source:'steam-sequence',classification:'event-19-lobby-12-four-player',result:'loss',date:'2026-12-01T12:00:00Z',duration:1100,itemIds:[]}]}}));
+ await page.route('**/api/steam-sync',async route=>{
+  retryRuns.push((await route.request().allHeaders())['x-midway-run']);
+  if(retryRuns.length===1)return route.fulfill({status:429,json:{reason:'companion-rate-limit',error:'Companion request limit'}});
+  return route.fulfill({json:{schema:'midway-steam-runs-v1',accountId:'123',runs:[],syncPace:2,checkedAt:new Date().toISOString()}});
+ });
+ await page.locator('#ptSaveAccount').click();
+ await page.waitForFunction(()=>document.querySelector('#ptSyncTiming')?.textContent.includes('Companion request limit')&&JSON.parse(localStorage.getItem('midway-steam-tracker-v1')).profiles['123'].runs.some(r=>r.matchId==='90000'&&r.result==='loss'),null,{timeout:5000});
+ await page.clock.fastForward(66000);
+ await page.waitForFunction(()=>!document.querySelector('#ptStopSync'),null,{timeout:5000});
+ assert.equal(retryRuns.length,2);assert.equal(retryRuns[0],retryRuns[1]);
+ await page.unroute('**/api/steam-sync');await page.unroute('**/api/auto-delta');
  // Exercise the actual private planner, with authenticated fixture and hashed CSP.
  await page.locator('[data-v16-page=builds]').click();
  await page.locator('#bpHero').selectOption('Axe');
