@@ -1000,3 +1000,21 @@ header .steam-identity .peer-avatar{width:36px;height:36px;flex:0 0 36px;font-si
 .bp-entry .bp-sockets>summary{padding:2px}
 @media(min-width:1050px){.bp-category[data-category="0"] .bp-loadout{grid-template-columns:repeat(auto-fit,minmax(min(335px,100%),1fr))}}
 @media(max-width:520px){.bp-category .bp-entry{padding:10px}.bp-entry .bp-gain{flex:1 1 100%}.bp-entry .bp-gain b{margin-left:auto}}
+
+/* Skill augments share one starting level. Keep each rarity next to its bonus. */
+.bp-entry .bp-shared-level{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;margin:12px 0 8px;font-size:13px}
+.bp-entry .bp-shared-level select{width:64px;min-width:0;flex:none;padding:6px}
+.bp-shared-level small{color:#bcb7d6}
+.bp-entry .bp-skill-mod{box-sizing:border-box;width:min(100%,460px);padding:8px}
+.bp-augment-line{display:grid;grid-template-columns:minmax(0,148px) minmax(0,1fr) 34px;gap:8px;align-items:center}
+.bp-augment-line strong{color:#99efd6;font-size:13px;overflow-wrap:anywhere}
+.bp-entry .bp-augment-line button[data-remove]{width:34px;height:34px;min-height:34px;min-width:34px;padding:0;display:grid;place-items:center;border-radius:8px}
+.bp-skill-mod>label{display:block;margin-top:8px}
+.bp-skill-mod>small{display:block;margin-top:6px}
+.bp-skill-mod{container-type:inline-size}
+@container (max-width:300px){
+ .bp-augment-line{grid-template-columns:minmax(0,1fr) 34px}
+ .bp-augment-line select{max-width:180px}
+ .bp-augment-line button{grid-row:1;grid-column:2}
+ .bp-augment-line strong{grid-column:1/-1}
+}
