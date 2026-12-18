@@ -326,6 +326,28 @@ function builds(el,picker=null){
  const options=b.plans.map((p,i)=>'<option value="'+i+'" '+(i===b.index?'selected':'')+'>'+E(p.name||'Build '+(i+1))+'</option>').join('');
  body.innerHTML='<div class="bp-layout"><aside><div class="bp-tools"><div class="bp-order">'+t('My builds','As minhas builds')+'</div><div class="bp-row"><select id="bpPlans" aria-label="Build">'+options+'</select><button id="bpNew">+ '+t('New','Nova')+'</button></div><label class="bp-rename">'+t('Build name','Nome da build')+'<input id="bpName" maxlength="48" aria-label="'+t('Build name','Nome da build')+'" value="'+E(plan().name)+'"></label><div class="bp-row"><button id="bpCopy">'+t('Duplicate','Duplicar')+'</button><button id="bpDelete">'+t('Delete','Apagar')+'</button></div></div><div id="bpList"></div></aside><div class="bp-catalog"><div id="bpTabs"></div><input type="search" aria-label="'+t('Search by name or effect','Pesquisar por nome ou efeito')+'" id="bpSearch" placeholder="'+t('Search by name or effect · range, lifesteal, armor…','Pesquisar por nome ou efeito · alcance, lifesteal, armor…')+'" value="'+E(search)+'"><div class="bp-grid" id="bpCards"></div><p class="notice">'+t('Base prices before discounts. Regular shop pool','Preços base antes de descontos. Itens normais da loja')+' · <a href="https://dotaantiques.com/items" target="_blank" rel="noopener noreferrer">Dota Antiques</a> · 16/12/2026 · <a href="https://midwaywiki.com/items" target="_blank" rel="noopener noreferrer">Sockets · Midway Wiki</a></p></div></div>';
  const budget=window.midwayBuildBudget?.()||{count:0,amount:35000};
+ const category=r=>r.group<2?0:r.group;
+ function loadout(rows,expanded,gold){
+  if(!rows.length)return '<p class="notice">'+t('Choose an item, souvenir or augment below.','Escolhe um item, souvenir ou augment em baixo.')+'</p>';
+  function section(group){
+   const picks=rows.filter(r=>category(r)===group);
+   if(!picks.length)return '';
+   const title=group===0?t('Items','Itens'):groups[group];
+   return '<section class="bp-category" data-category="'+group+'"><h3>'+E(title)+' <span>'+picks.length+'</span></h3><div class="bp-loadout">'+picks.map((r,i)=>{
+    const meta=group===0?groups[r.group]+' · '+gold(r.cost):r.parent?r.info:'';
+    const name=r.name+copyLabel(r.id,rows);
+    const move=t('Move earlier','Antecipar')+' · '+name;
+    const remove=t('Remove','Remover')+' · '+name;
+    return '<div class="bp-entry"><div class="bp-pick">'+(group===0?'<span class="bp-num">'+(i+1)+'</span>':'')+r.art+
+     '<div><b>'+E(name)+'</b>'+(meta?'<small>'+E(meta)+'</small>':'')+'</div>'+
+     (picks.length>1?'<button data-move="'+E(r.id)+'" '+(!i?'disabled':'')+' aria-label="'+E(move)+'" title="'+E(move)+'">←</button>':'')+
+     '<button data-remove="'+E(r.id)+'" aria-label="'+E(remove)+'" title="'+E(remove)+'">×</button></div>'+editor(r,rows,expanded)+'</div>';
+   }).join('')+'</div></section>';
+  }
+  const items=section(0),others=section(2)+section(3)+section(4);
+  const split=items&&others&&rows.filter(r=>category(r)===0).length<=2;
+  return '<div class="bp-sections'+(split?' bp-split':'')+'">'+items+(others?'<div class="bp-extras">'+others+'</div>':'')+'</div>';
+ }
  function paint(){
   get('Warning').textContent=warning;
   const picks=plan().picks,rows=picks.map(resolve).filter(Boolean);
@@ -335,8 +357,7 @@ function builds(el,picker=null){
     (budget.count>=5?t('Median gold earned across '+budget.count+' recorded matches.','Mediana do ouro ganho em '+budget.count+' partidas com dados.'):t('Estimate from 4 replays. Personal median after 5 matches with gold data.','Estimativa de 4 replays. Mediana pessoal após 5 partidas com ouro registado.'))+' '+t('Before discounts and other purchases.','Antes de descontos e outras compras.')+'</small></div>';
   const expanded=new Set([...body.querySelectorAll('[data-sockets][open]')].map(d=>d.dataset.sockets));
   get('Cards').dataset.page=page;
-  get('List').innerHTML='<div class="bp-balance"><div class="bp-total"><b>'+E(heroPick)+'</b><strong>'+gold(total)+'</strong></div>'+guide+'</div><div class="bp-order">'+t('Your build','A tua build')+' · '+rows.length+'</div><div class="bp-loadout">'+
-   (rows.length?rows.map((r,i)=>'<div class="bp-entry"><div class="bp-pick"><span class="bp-num">'+(i+1)+'</span>'+r.art+'<div><small>'+E(groups[r.group])+E(copyLabel(r.id,rows))+(r.parent?' · '+E(r.info):'')+'</small><b>'+E(r.name)+'</b></div><button data-move="'+E(r.id)+'" '+(!i?'disabled':'')+' aria-label="'+t('Move earlier','Antecipar')+' '+E(r.name)+'">←</button><button data-remove="'+E(r.id)+'" aria-label="'+t('Remove','Remover')+' '+E(r.name)+'">×</button></div>'+editor(r,rows,expanded)+'</div>').join(''):'<p class="notice">'+t('Pick items in purchase order. Add souvenirs and upgrades to plan the run.','Escolhe itens por ordem de compra. Acrescenta Souvenirs e melhorias para planear a run.')+'</p>')+'</div>';
+  get('List').innerHTML='<div class="bp-balance"><div class="bp-total"><b>'+E(heroPick)+'</b><strong>'+gold(total)+'</strong></div>'+guide+'</div>'+loadout(rows,expanded,gold);
   const inPool=(x,i)=>i===0?x.group<=1:x.group===i;
   get('Tabs').innerHTML=groups.map((g,i)=>i===1?'':'<button data-pool="'+i+'" aria-pressed="'+(page===i)+'">'+(i===0?t('Items','Itens'):E(g))+' · '+entries.filter(x=>inPool(x,i)).length+'</button>').join('');
   const words=normalize(search).match(/(?:attack|cast) range|\S+/g)||[];
@@ -432,7 +453,10 @@ function builds(el,picker=null){
    while(p.includes(key))key=id+'#'+n++;
    (plan().modifiers??={})[key]={...plan().modifiers?.[previous],tier};
    p.push(key);
-  }else if(d.move){if(i>0)[p[i-1],p[i]]=[p[i],p[i-1]]}
+  }else if(d.move){
+   const j=p.findLastIndex((key,index)=>index<i&&resolve(key)&&category(resolve(key))===category(r));
+   if(j>=0)[p[j],p[i]]=[p[i],p[j]];
+  }
   else if(i>=0){
    const linked=p.filter(k=>resolve(k)?.parent===removeId);
    if(linked.length&&!confirm(t('Remove the associated augments too?','Remover também os Augments associados?')))return;
