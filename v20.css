@@ -883,3 +883,10 @@ header .steam-identity .peer-avatar{width:36px;height:36px;flex:0 0 36px;font-si
 #souvGallery button[hidden]{display:none}
 #souvFindHero{width:100%;margin:10px 0 15px;padding:12px}
 @media(max-width:520px){#souvGallery{padding:10px}#souvGallery .bp-grid{grid-template-columns:repeat(2,minmax(0,1fr))}#souvGallery .icon{width:32px;height:20px}}
+
+#bpCards .bp-compare .souv-ranks{display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
+#bpCards .bp-compare .souv-rank{min-width:0;overflow-wrap:anywhere}
+#bpCards .bp-compare .rank-4,.bp-mod [data-rank="4"],.bp-sockets [data-rank="4"]{color:#ffb48c;background:#49291f;border-color:#e58150}
+.bp-stack{margin-top:10px;padding:10px;background:#182f32;border:1px solid #366964;border-radius:8px;color:#adf5dc}
+.bp-stack .bp-diff{display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap;margin-top:7px}
+@media(max-width:520px){#bpCards .bp-compare .souv-rank small{font-size:9px;letter-spacing:-.25px}#bpCards .bp-compare .souv-rank b{font-size:13px}}

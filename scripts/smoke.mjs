@@ -284,6 +284,15 @@ try{
   await staff.locator('[data-config=slot]').selectOption('a:force@0');
   assert.equal(await staff.locator('.bp-field b').innerText(),'0.9s');
   assert.equal(await boots.locator('.bp-linked').count(),1);
+  await page.locator('[data-build-id="u:arcane_bolt/cooldown"]').click();
+  const secondStaff=page.locator('[data-mod="u:arcane_bolt/cooldown#2"]');
+  assert.equal(await secondStaff.locator('[data-config=tier]').inputValue(),'3');
+  assert.match(await secondStaff.locator('.bp-stack').innerText(),/1\/2 socketed/);
+  await boots.locator('select[data-slot="1"]').selectOption('');
+  await secondStaff.locator('[data-config=slot]').selectOption('a:force@1');
+  assert.match(await secondStaff.locator('.bp-stack').innerText(),/0\.6s/);
+  await page.locator('[data-remove="u:arcane_bolt/cooldown#2"]').click();
+  assert.equal(await boots.locator('.bp-linked').count(),1);
   await page.locator('[data-pool="3"]').click();
   const bombId='u:item_dark_carnival_affix_techies_sticky_bomb_damage';
   await page.locator('[data-build-id="'+bombId+'"]').click();
@@ -296,6 +305,15 @@ try{
   assert.equal(await bomb.locator('.bp-field b').innerText(),'445');
   await page.locator('[data-remove="a:force"]').click();
   assert.equal(await bomb.locator('.bp-field b').innerText(),'420');
+  await page.locator('[data-build-id="'+bombId+'"]').click();
+  const secondBomb=page.locator('[data-mod="'+bombId+'#2"]');
+  assert.match(await secondBomb.locator('.bp-stack').innerText(),/520/);
+  await secondBomb.locator('[data-config=tier]').selectOption('1');
+  assert.match(await secondBomb.locator('.bp-stack').innerText(),/570/);
+  await secondBomb.locator('[data-config=tier]').selectOption('4');
+  assert.match(await secondBomb.locator('.bp-stack').innerText(),/720/);
+  await page.locator('[data-remove="'+bombId+'"]').click();
+  assert.equal(await secondBomb.locator('.bp-field b').innerText(),'620');
   await bp.selectOption('Arc Warden');
   for(const [id,count] of [['caduceus',5],['hurricane_pike',4],['aghanims_shard',0]]){
    const button=page.locator('[data-build-id="i:'+id+'"]');
@@ -335,7 +353,7 @@ try{
   assert.equal(await sat.locator('select').first().inputValue(),'active3');
   assert.equal(await sat.locator('select').first().getAttribute('data-rank'),'3');
   assert.equal(await sat.locator('select').first().locator('option[data-rank="2"]').count(),3);
-  assert.equal(await sat.locator('select').first().locator('option[value^="amp"]').count(),3);
+  assert.equal(await sat.locator('select').first().locator('option[value^="amp"]').count(),4);
   await sat.locator('select').nth(1).selectOption('amp2');
   assert.match(await sat.locator('.bp-amplified').innerText(),/131\.25%/);
   await sat.locator('select').nth(1).selectOption('');
@@ -349,7 +367,7 @@ try{
   await page.locator('[data-build-id="i:assault"]').click();
 
   const passive=page.locator('[data-sockets="i:assault"] select').first();
-  assert.equal(await passive.locator('option[value^="amp"]').count(),3);
+  assert.equal(await passive.locator('option[value^="amp"]').count(),4);
   assert.equal(await passive.locator('option[value^="active"]').count(),0);
   await page.locator('[data-build-id="a:vambrace"]').click();
   const va=page.locator('[data-sockets="a:vambrace"]');
@@ -393,7 +411,7 @@ try{
    for(const pool of [3,4]){
     await reopened.locator('[data-pool="'+pool+'"]').click();
     const cells=reopened.locator('.bp-compare .souv-ranks').first().locator('.souv-rank');
-    assert.equal(await cells.count(),4);
+    assert.equal(await cells.count(),5);
     assert.equal(await cells.evaluateAll(els=>new Set(els.map(x=>x.offsetTop)).size),1);
    }
     const allHeroes=await reopened.locator('#bpHero option:not([disabled])').evaluateAll(options=>options.map(o=>o.value));
