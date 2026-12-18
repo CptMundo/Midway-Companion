@@ -156,6 +156,7 @@ export function adminPage(info,d,test=null,tab='overview',forceResult='',investi
    (v.total===0?'<p>No advanced matches eligible this cycle.</p>':'')+
    (v.total>v.processed?'<p class="warn">'+(v.total-v.processed)+' advanced targets not processed.</p>':'')+
    (['skipped','busy','unavailable'].includes(v.status)?'<p class="warn">Advanced recovery: '+esc(v.status)+'</p>':'')+
+   (p.historyChecks||[]).map(x=>'<p><b>'+esc(d.members.find(m=>m.account===x.account)?.label||'Player')+'</b> · Steam returned '+esc(x.returned)+' · Midway '+esc(x.eligible)+' · New on latest page '+esc(x.fresh)+' · Older '+esc(x.older)+' · Details received '+esc(x.received)+'/'+esc(x.attempted)+(x.retried?' · Early retry':'')+'</p>').join('')+
    issues+(reasons?'<p>'+reasons+'</p>':'')+(rows?'<details'+(p.forced&&r.rows.length<=5?' open':'')+'><summary>Match results · '+r.rows.length+(r.total>r.rows.length?' of '+r.total:'')+'</summary>'+rows+'</details>':'')+'</div>';
  };
  const cyclePanel=()=>{const p=auto.progress,h=auto.historyRecovery||{},m=auto.metadata||{},running=p?.status==='running',percent=Math.max(0,Math.min(100,Number(p?.percent)||0)),blocked=recoveryBlock(),total=h.total||0,complete=h.complete||0,missing=h.missing||0,coverage=total?Math.round(100*complete/total):0,limit=m.limit||170,used=m.callsToday||0;
