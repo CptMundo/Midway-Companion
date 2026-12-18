@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {candidate,observe,listen,inspectFrame,parseGsi} from './midway-local.mjs';
+import {restoreCandidate,candidate,observe,listen,inspectFrame,parseGsi} from './midway-local.mjs';
 import {once} from 'node:events';
 const steam='76561197960265729';
 const d={map:{matchid:'123',name:'camp2'},hero:{name:'npc_dota_hero_axe'},player:{steamid:steam,kills:3,name:'private'},abilities:{ability0:{name:'axe_counter_helix_dc',level:6}}};
@@ -34,6 +34,19 @@ other.abilities.a.level=1;
 assert.equal(candidate(other,steam,sample).highestObserved.axe_counter_helix,5);
 other.map.matchid='126';
 assert.equal(candidate(other,steam,sample).highestObserved.axe_counter_helix,1);
+const camp={...d,map:{name:'camp',matchid:'128'},hero:{name:'npc_dota_hero_venomancer'},abilities:[
+ {name:'venomancer_snakekiss',level:3},{name:'seasonal_dark_carnival_pie',level:1},
+ {name:'plus_high_five',level:1},{name:'plus_guild_banner',level:1}]};
+const live=observe(camp,steam);
+assert.deepEqual(live.highestObserved,{venomancer_snakekiss:3});
+assert.equal(observe({...camp,map:{...camp.map,name:'dota'}},steam),undefined);
+assert.equal(observe({...camp,abilities:[camp.abilities[0]]},steam),undefined);
+const race={...camp,abilities:[{name:'unicycle_race_speed_boost',level:1}]};
+assert.deepEqual(observe(race,steam,live).highestObserved,live.highestObserved);
+const old={...live,mapName:'camp',unverified:true,highestObserved:{venomancer_snakekiss:3,seasonal_dark_carnival_balloon:1,plus_high_five:1,unicycle_race_slow_down:1}};
+assert.deepEqual(restoreCandidate(old,steam),live);
+assert.equal(restoreCandidate({...old,matchId:'../test'},steam),undefined);
+assert.equal(restoreCandidate(sample,steam),undefined);
 let received=0;
 const s=listen('test',()=>received++);
 s.listen(37941,'127.0.0.1');
