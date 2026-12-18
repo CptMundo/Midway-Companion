@@ -172,10 +172,13 @@ try{
  }
  await addAxeAugment('counter_helix_dc_level',3);
  await addAxeAugment('counter_helix_dc_level',2);
- assert.match(await page.locator('#bpList').innerText(),/4 → 7 \(\+3\)/);
+ assert.match(await page.locator('#bpList .bp-impact').innerText(),/4\s*→\s*7/);
  await addAxeAugment('battle_hunger_dc_lifesteal_percent',2);
  await addAxeAugment('battle_hunger_dc_lifesteal_percent',0);
  const maxImpact=page.locator('#bpList .bp-impact');
+ assert.equal(await maxImpact.locator('article').count(),2);
+ assert.match(await maxImpact.innerText(),/Counter Helix/);
+ assert.equal(await page.locator('#bpList [data-config=slot]').count(),0);
  assert.match(await maxImpact.innerText(),/21%\s*→\s*31%/);
  assert.match(await maxImpact.innerText(),/24\s*→\s*42/);
  assert.equal(await page.locator('#bpList [data-config=level]').count(),0);

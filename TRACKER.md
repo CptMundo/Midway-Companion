@@ -413,3 +413,5 @@ Build Planner · One skill card per augment with counts by rarity. Edit preserve
 Build Planner · Shared base level per skill augment stack. Each row displays rarity, individual bonus and compact removal. Item links and saved copy IDs are preserved.
 
 Build Planner · Skills always use normal maximum values, ignoring previously saved manual levels. Skill rows show gains and Build impact shows totals. Do not extrapolate stats for bonus levels. Authenticated browser fixture checks Axe level and Battle Hunger lifesteal. Private frontend pinned to 1f82a30fba0fd3fdeaf092dc723b974140f0510c for the next Worker deploy.
+
+Skill impact · Automatic ability and souvenir totals for all selected copies. Legacy links to items are ignored. Item sockets continue to affect item-only modifiers. Ability levels are shown in impact even without verified stats beyond normal maximum. Pin e397dbd2607990b826e577cfd46e4e6d21601917 for private deployment. Merge with a merge commit to retain the pin.

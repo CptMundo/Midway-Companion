@@ -81,123 +81,67 @@ function normalMax(key){
  if(/^invoker_(quas|wex|exort)$/.test(key)||key.startsWith('invoker_')&&length===9)return 8;
  return length;
 }
-function levelEffect(level,extra){
- const end=level+extra;
- const label=t('Normal max','Máximo normal');
- return '<div class="bp-stack bp-level-effect"><strong>'+label+' '+(level?level+' → '+end+' (+'+extra+')':'+'+extra)+'</strong>'+
-  (level?'<small>'+t('Final stats unavailable at level ','Valores finais indisponíveis no nível ')+end+'.</small>':'')+'</div>';
-}
-
-function augmentEditor(r,rows,impact,summary){
- const cfg=plan().modifiers?.[r.id]||{};
- const tiers=availableRanks(r);
- if(!tiers.length)return '';
- const tier=tiers.find(x=>x.i===cfg.tier)?.i??tiers[0].i;
- const fields=r.groups.flatMap(g=>g.values.map(v=>{
-  const key=g.id||'item_dark_carnival_relic_'+r.parent.slice(2);
-  const base=abilityBases[key]?.[v.stat];
-  return {g,v,key,base};
- }));
- const levels=r.group===3?1:Math.max(1,...fields.map(x=>Array.isArray(x.base)?x.base.length:1));
- const souvenirLevel=Number.isInteger(cfg.level)&&cfg.level>0&&cfg.level<=levels?cfg.level:1;
- const skill=r.group===3, gains=[];
- const levelSelect=levels>1?'<select aria-label="'+t('Base skill level','Nível base da habilidade')+'" data-config="level">'+Array.from({length:levels},(_,i)=>'<option value="'+(i+1)+'" '+(souvenirLevel===i+1?'selected':'')+'>'+t('Base level ','Nível base ')+(i+1)+'</option>').join('')+'</select>':'';
-
- let host=null;
- const options=rows.filter(x=>x.group<2).flatMap(x=>{
-  const state=socketState(x);
-  return state.slots.flatMap((value,i)=>{
-   if(value&&value!==r.id)return [];
-   if(value===r.id)host=state;
-   return '<option value="'+E(x.id)+'@'+i+'" '+(value?'selected':'')+'>'+E(x.name)+' · '+(i+1)+'</option>';
-  });
- });
- const amps=host?.slots.map(v=>host.choices.find(c=>c.id===v&&c.type==='amp')).filter(Boolean)||[];
- const amp=amps.length===1?amps[0].amount:0;
+// Skill and souvenir augments are standalone picks. Item sockets only affect items.
+function stackEffects(copies,impact){
+ const r=copies[0],skill=r.group===3,tiers=copies.map(x=>chosenRank(x,x.id).i);
  const fmt=x=>Number(x.toFixed(4)).toLocaleString(document.documentElement.lang,{maximumFractionDigits:4});
- const siblings=rows.filter(x=>rootId(x.id)===rootId(r.id));
- const combined=siblings.length>1&&siblings.at(-1)===r;
- const hosts=combined?rows.filter(x=>x.group<2).map(socketState):[];
- const copies=combined?siblings.map(x=>{
-  const socket=hosts.find(h=>h.slots.includes(x.id));
-  const boosts=socket?.slots.map(id=>socket.choices.find(c=>c.id===id&&c.type==='amp')).filter(Boolean)||[];
-  return {socket,tier:tiers.find(y=>y.i===plan().modifiers?.[x.id]?.tier)?.i??tiers[0].i,
-   factor:boosts.length===1?1+boosts[0].amount/100:1};
- }):[];
- const equipped=copies.filter(c=>c.socket);
- const included=equipped.length?equipped:copies;
- summary.status=host?(amp?'Amplifier +'+amp+'%':t('Socketed','Equipado')):t('Preview','Prévia');
- let totals='';
- const card=fields.map(({g,v,key,base})=>{
-  const level=skill?normalMax(key):souvenirLevel;
-  const stat=v.stat.split('.').pop(),delta=buildValue(v,tier),start=Array.isArray(base)?base[Math.min(level,base.length)-1]:base;
-  const reduction=['AbilityCooldown','AbilityManaCost','AbilityChargeRestoreTime'].includes(stat)||reductions.has(key+'.'+v.stat);
-  const unit=/Cooldown|RestoreTime|duration|interval/.test(stat)?'s':/(_pct|_percent|_chance)$/.test(stat)?'%':'';
-  const unknown=start==null;
-  const apply=bonus=>unknown?bonus:reduction?Math.max(0,start*(1-bonus/100)):start+bonus;
-  const calc=f=>apply(delta*f);
-  const unitText=unknown&&reduction?'%':unit;
-  const normal=calc(1),final=calc(1+amp/100);
-  const gain=final-normal;
-  const title=({AbilityCooldown:'Cooldown',AbilityManaCost:t('Mana cost','Custo de mana'),AbilityChargeRestoreTime:t('Recharge time','Tempo de recarga'),int_damage_pct:t('Damage from INT','Dano por INT')})[stat]||statName(stat);
-  const amount=delta*(1+amp/100);
-  const signed=n=>(n>0?'+':'')+fmt(n);
-  const bonus=reduction?signed(-amount)+'%':signed(amount)+unit;
-  const detail=reduction&&!unknown?signed(final-start)+unit:'';
-  const approx=tier===4||amps.some(x=>x.tier===4);
-  const label=(r.groups.length>1?g.name+' · ':'')+title;
-  if(skill&&Number.isFinite(amount)&&amount!==0){
-   const what=stat==='additional_levels'?(amount===1?t('level','nível'):t('levels','níveis')):label;
-   gains.push((approx?'≈ ':'')+bonus+' '+E(what));
+ const signed=x=>(x>0?'+':'')+fmt(x);
+ const gains=copies.map(()=>[]),summary=[];
+ const names=r.name.split(' - ')[0].split('/');
+ for(const [index,g] of r.groups.entries()){
+  const key=g.id||'item_dark_carnival_relic_'+r.parent.slice(2);
+  const target=r.parent||key;
+  const name=r.parent?r.info:(names.length===r.groups.length?names[index].trim():human(key.replace(/_dc$/,'').replace(/^[^_]+_/,'')));
+  const level=skill?normalMax(key):0;
+  if(!impact.has(target))impact.set(target,{name,art:skill?skillArt(g):r.art,level,souvenir:!skill,lines:[]});
+  const block=impact.get(target);
+  for(const v of g.values){
+   const stat=v.stat.split('.').pop(),levels=stat==='additional_levels';
+   const values=tiers.map(i=>buildValue(v,i));
+   const base=abilityBases[key]?.[v.stat];
+   const start=levels?(level||undefined):Array.isArray(base)?base[Math.min(level||1,base.length)-1]:base;
+   const reduction=['AbilityCooldown','AbilityManaCost','AbilityChargeRestoreTime'].includes(stat)||reductions.has(key+'.'+v.stat);
+   const unit=/Cooldown|RestoreTime|duration|interval/.test(stat)?'s':/(_pct|_percent|_chance)$/.test(stat)?'%':'';
+   const title=levels?t('Ability level','Nível da habilidade'):(({AbilityCooldown:'Cooldown',AbilityManaCost:t('Mana cost','Custo de mana'),AbilityChargeRestoreTime:t('Recharge time','Tempo de recarga'),int_damage_pct:t('Damage from INT','Dano por INT')})[stat]||statName(stat));
+   const label=(r.groups.length>1?name+' · ':'')+title;
+   const bonus=x=>signed(reduction?-x:x)+(reduction?'%':unit);
+   const approx=tiers.includes(4)?'≈ ':'';
+   values.forEach((x,i)=>{
+    if(!Number.isFinite(x)||!x)return;
+    const what=levels?(x===1?t('level','nível'):t('levels','níveis')):label;
+    gains[i].push((tiers[i]===4?'≈ ':'')+bonus(x)+' '+E(what));
+   });
+   const sum=values.reduce((n,x)=>n+x,0);
+   if(sum===0&&values.every(x=>x===0))continue;
+   const valid=Number.isFinite(sum),known=Number.isFinite(start);
+   const result=known&&valid?(reduction?Math.max(0,start*(1-sum/100)):start+sum):null;
+   const delta=known&&valid?signed(result-start)+unit:'';
+   const gain=valid?approx+bonus(sum):t('Unknown','Desconhecido');
+   summary.push('<span class="bp-gain"><span>'+E(label)+'</span><b>'+gain+'</b>'+(reduction&&delta?'<small>'+delta+'</small>':'')+'</span>');
+   const line='<div class="bp-impact-line" data-source="'+E(rootId(r.id))+'"><div>'+E(title)+'</div><div>'+
+    (result===null?'<strong>'+gain+'</strong>':fmt(start)+unit+' → <strong>'+approx+fmt(result)+unit+'</strong><small>'+delta+'</small>')+'</div></div>';
+   if(levels){
+    block.lines.unshift(line);
+    if(result!==null)block.note=t('Final stats unavailable at level ','Valores finais indisponíveis no nível ')+fmt(result)+'.';
+   }else block.lines.push(line);
   }
-  if(r.group!==3&&Number.isFinite(amount)&&amount!==0)summary.push('<span class="bp-gain"><span>'+E(label)+'</span><b>'+(approx?'≈ ':'')+bonus+'</b>'+(detail?'<small>'+detail+'</small>':'')+'</span>');
-  if(r.group===3&&combined&&equipped.length&&equipped.length<copies.length)summary.used=equipped.length+'/'+copies.length+t(' equipped',' equipados');
-  const sum=combined?included.reduce((n,c)=>n+buildValue(v,c.tier)*c.factor,0):delta*(1+amp/100);
-  if(r.group===3&&siblings.at(-1)===r&&stat!=='additional_levels'&&Number.isFinite(sum)){
-   const estimated=combined?included.some(c=>c.tier===4||c.factor===1.45):approx;
-   summary.push('<span class="bp-gain"><span>'+E(label)+'</span><b>'+(estimated?'≈ ':'')+signed(reduction?-sum:sum)+(reduction?'%':unitText)+'</b></span>');
-  }
-  if(r.group===3&&stat==='additional_levels'){
-   if(siblings.at(-1)===r)summary.effect=(summary.effect||'')+levelEffect(level,sum);
-   return '';
-  }
-  if(siblings.at(-1)===r){
-   const target=r.parent||key;
-   if(!impact.has(target))impact.set(target,{name:r.parent?r.info:r.groups.length===1?r.name.split(' - ')[0]:g.name,art:r.parent?r.art:skillArt(g),lines:[]});
-   const used=combined?equipped.length:Number(!!host);
-   const count=siblings.length;
-   const status=used?used+'/'+count+t(' socketed',' equipados'):t('Preview','Prévia')+' ×'+count;
-   const boosted=combined?included.some(c=>c.factor!==1):!!amp;
-   const context=[skill&&level?t('Max Lv. ','Nív. máx. ')+level:Array.isArray(base)?t('Lv. ','Nív. ')+level:'',status,boosted?'Amplifier':''].filter(Boolean).join(' · ');
-   const result=apply(sum);
-   const change=unknown?'':fmt(result-start);
-   impact.get(target).lines.push('<div class="bp-impact-line"><div>'+E(title)+'<small>'+E(context)+'</small></div><div>'+
-    (unknown?t('Bonus only','Só bónus')+' ':fmt(start)+unit+' → ')+'<strong>'+fmt(result)+unitText+'</strong>'+
-    (unknown?'':'<small>'+(result>start?'+':'')+change+unit+'</small>')+'</div></div>');
-  }
-  if(combined){
-   totals+='<div class="bp-diff"><span>'+E((r.groups.length>1?g.name+' · ':'')+title)+'</span><b>'+(unknown?t('Bonus ','Bónus '):fmt(start)+unit+' → ')+fmt(apply(sum))+unitText+'</b></div>';
-  }
-  return '<div class="bp-field"><span>'+E((r.groups.length>1?g.name+' · ':'')+title)+'</span>'+
-   '<div>'+(unknown?t('Bonus only','Só bónus')+' · ':fmt(start)+unit+' → ')+(amp?fmt(normal)+unitText+' → ':'')+'<b>'+fmt(final)+unitText+'</b></div>'+
-   (amp&&gain?'<small>Amplifier · '+(gain>0?'+':'')+fmt(gain)+unitText+'</small>':'')+'</div>';
- }).join('');
- const remove=t('Remove augment','Remover augment')+' · '+r.name+' · '+buildRanks()[tier];
- return '<section class="bp-mod'+(skill?' bp-skill-mod':'')+'" data-mod="'+E(r.id)+'"><div class="'+(skill?'bp-augment-line':'bp-row')+'"><select data-config="tier" aria-label="'+(skill?E(r.name)+' · ':'')+t('Rarity','Raridade')+'" data-rank="'+tier+'">'+tiers.map(x=>'<option data-rank="'+x.i+'" value="'+x.i+'" '+(x.i===tier?'selected':'')+'>'+rarityMarker[x.i]+' '+E(x.name)+'</option>').join('')+'</select>'+
-  (skill?'<strong>'+gains.join(' · ')+'</strong><button type="button" data-remove="'+E(r.id)+'" title="'+E(remove)+'" aria-label="'+E(remove)+'">×</button>':levelSelect)+'</div>'+
- (r.group===3?(options.length?'<label>'+t('Equip on item','Equipar no item')+'<select data-config="slot"><option value="">'+t('Unequipped','Por equipar')+'</option>'+options.join('')+'</select></label>':''):
- '<select data-config="slot" aria-label="Socket"><option value="">'+(options.length?t('No socket · Preview','Sem socket · Prévia'):t('No free sockets · Preview','Sem sockets livres · Prévia'))+'</option>'+options.join('')+'</select>')+
- (card&&!skill?'<small>'+t('Estimate · Base → augmented','Estimativa · Base → com augment')+(amp?' → Amplifier +'+amp+'%':'')+'</small>'+card:'')+
- (amps.length>1?'<small>'+t('Multiple amplifiers excluded','Vários amplificadores excluídos')+'</small>':'')+
- (combined&&totals&&!skill?'<div class="bp-stack"><strong>'+t('Estimated total','Total estimado')+' · '+(equipped.length?equipped.length+'/'+copies.length+t(' socketed',' equipados'):copies.length+t(' in preview',' em prévia'))+'</strong>'+totals+'</div>':'')+'</section>';
+ }
+ return {summary,gains};
 }
+function augmentEditor(r,bonuses){
+ const tiers=availableRanks(r),tier=chosenRank(r,r.id).i;
+ const remove=t('Remove augment','Remover augment')+' · '+r.name+' · '+buildRanks()[tier];
+ return '<section class="bp-mod bp-skill-mod" data-mod="'+E(r.id)+'"><div class="bp-augment-line"><select data-config="tier" aria-label="'+E(r.name)+' · '+t('Rarity','Raridade')+'" data-rank="'+tier+'">'+tiers.map(x=>'<option data-rank="'+x.i+'" value="'+x.i+'" '+(x.i===tier?'selected':'')+'>'+rarityMarker[x.i]+' '+E(x.name)+'</option>').join('')+'</select>'+
+  '<strong>'+bonuses.join(' · ')+'</strong><button type="button" data-remove="'+E(r.id)+'" title="'+E(remove)+'" aria-label="'+E(remove)+'">×</button></div></section>';
+}
+
 function socketState(r){
  const saved=plan().sockets?.[r.id],manual=saved?.count,custom=Number.isInteger(manual)&&manual>=0&&manual<=32;
  const count=custom?manual:r.slots;
  const choices=socketTypes.filter(x=>x.key==='stats'||x.key==='amp'||(r.active&&(x.key==='charge'||scalable[r.id]?.active))).flatMap(x=>x.values.flatMap((v,i)=>v?[{id:x.key+i,tier:i,type:x.key,amount:v,label:rarityMarker[i]+' '+x.label()+' · '+buildRanks()[i]+(i===4?' ≈ +':' +')+v+(x.key==='charge'?'':'%')}]:[]));
  const slots=Array.from({length:count},(_,i)=>{
   const v=saved?.slots?.[i];
-  return typeof v==='string'&&v.startsWith('u:')&&plan().picks.includes(v)?v:choices.find(x=>x.id===v)?.id||'';
+  return choices.find(x=>x.id===v)?.id||'';
  });
  const label=custom?count+' '+t('manual','manual'):String(count);
  return {count,choices,slots,label,custom};
@@ -250,7 +194,7 @@ function sockets(r,open,rows){
  if(amplifiers.length>1)summary.push('<small>'+t('Multiple amplifiers excluded','Vários amplificadores excluídos')+'</small>');
  return (summary.length?'<div class="bp-item-gains">'+summary.join('')+'</div>':'')+'<details class="bp-sockets" data-sockets="'+id+'" '+(open?'open':'')+'><summary>'+t('Item augments','Augments do item')+' · '+(count?slots.filter(Boolean).length+' / ':'')+label+'</summary>'+
  (r.group===0?'<details class="bp-adjust"><summary>'+t('Adjust sockets','Ajustar sockets')+' · '+t('Default','Base')+' '+r.slots+'</summary><label>'+t('Sockets shown in game','Sockets no jogo')+'<input data-cap="'+id+'" type="number" min="0" max="32" placeholder="'+r.slots+'" value="'+(custom?count:'')+'"></label><small>'+t('Clear to restore the catalog value.','Apaga o número para repor o valor do catálogo.')+'</small></details>':'')+
- slots.map((value,i)=>value.startsWith('u:')?'<div class="bp-linked">'+(i+1)+' · '+E(rows.find(x=>x.id===value)?.name||'Augment')+E(copyLabel(value,rows))+'<button data-unlink="'+E(value)+'" aria-label="'+t('Free socket','Libertar socket')+'">×</button></div>':'<label><span>'+(i+1)+'</span><select data-rank="'+(value?value.slice(-1):'empty')+'" data-slot="'+i+'" aria-label="'+E(r.name)+' · Socket '+(i+1)+'"><option value="">'+t('Empty','Livre')+'</option>'+choices.map(c=>'<option data-rank="'+c.tier+'" value="'+c.id+'" '+(c.id===value?'selected':'')+'>'+E(c.label)+'</option>').join('')+'</select></label>').join('')+hint+'</details>';
+ slots.map((value,i)=>'<label><span>'+(i+1)+'</span><select data-rank="'+(value?value.slice(-1):'empty')+'" data-slot="'+i+'" aria-label="'+E(r.name)+' · Socket '+(i+1)+'"><option value="">'+t('Empty','Livre')+'</option>'+choices.map(c=>'<option data-rank="'+c.tier+'" value="'+c.id+'" '+(c.id===value?'selected':'')+'>'+E(c.label)+'</option>').join('')+'</select></label>').join('')+hint+'</details>';
 }
 function statName(s){
  const labels={AbilityCooldown:t('Cooldown reduction','Redução de cooldown'),AbilityManaCost:t('Mana cost reduction','Redução do custo de mana'),AbilityChargeRestoreTime:t('Charge recovery time reduction','Redução do tempo de recarga'),additional_levels:t('Extra ability levels','Níveis extra'),max_travel_distance:t('Extra travel distance','Distância adicional'),bonus_potency:t('Bonus item potency','Potência extra do item'),max_hp_regen:t('Maximum HP regeneration','Regeneração máxima de vida'),max_speed:t('Maximum speed','Velocidade máxima'),bounce_count:t('Extra bounces','Saltos extra'),AbilityCastRange:t('Cast range','Alcance da habilidade')};
@@ -373,18 +317,18 @@ function builds(el,picker=null){
    '<button type="button" data-less '+(last?'':'disabled')+'>'+t('− Remove','− Remover')+'</button>'+
    '<button type="button" data-confirm-tier '+(rank?'':'disabled')+'>'+t('+ Add','+ Adicionar')+'</button></div>';
  }
- function skillCard(copies,rows,expanded,impact){
-  const first=copies[0],counts=new Map(),summary=[];
-  const controls=copies.map(r=>{
+ function augmentCard(copies,expanded,impact){
+  const first=copies[0],counts=new Map(),{summary,gains}=stackEffects(copies,impact);
+  const controls=copies.map((r,i)=>{
    const rank=chosenRank(r,r.id).i;
    counts.set(rank,(counts.get(rank)||0)+1);
-   return augmentEditor(r,rows,impact,summary);
+   return augmentEditor(r,gains[i]);
 
   }).join('');
   const grades=[...counts].sort(([a],[b])=>b-a).map(([rank,n])=>'<span class="bp-grade rank-'+rank+'">'+E(buildRanks()[rank])+' ×'+n+'</span>').join(' ');
   const last=copies.at(-1);
-  return '<div class="bp-entry"><div class="bp-pick">'+first.art+'<div><b>'+E(first.name)+'</b></div><button data-decrement="'+E(last.id)+'" aria-label="'+E(t('Remove one','Remover uma')+' · '+first.name)+'">−</button></div>'+
-   '<div class="bp-bonuses">'+grades+(summary.used?'<small>'+summary.used+'</small>':'')+summary.join('')+'</div>'+(summary.effect||'')+
+  return '<div class="bp-entry"><div class="bp-pick"><div><b>'+E(first.parent?first.name:first.name.split(' - ').slice(1).join(' - ')||first.name)+'</b></div><button data-decrement="'+E(last.id)+'" aria-label="'+E(t('Remove one','Remover uma')+' · '+first.name)+'">−</button></div>'+
+   '<div class="bp-grades">'+grades+'</div><div class="bp-bonuses">'+summary.join('')+'</div>'+
    '<details class="bp-edit" data-sockets="'+E(rootId(first.id))+'" '+(expanded.has(rootId(first.id))?'open':'')+'><summary><b>'+t('Edit augments','Editar augments')+'</b></summary>'+controls+'</details></div>';
  }
  function editor(r,rows,expanded,impact){
@@ -393,9 +337,7 @@ function builds(el,picker=null){
    const base=r.more.split('<details>')[0];
    return '<div class="bp-base"><small>'+t('Base','Base')+'</small>'+base+'</div>'+sockets(r,expanded.has(r.id),rows);
   }
-  const rank=chosenRank(r,r.id);
-  const summary=[],controls=augmentEditor(r,rows,impact,summary);
-  return '<div class="bp-bonuses">'+summary.join('')+'</div><details class="bp-edit" data-sockets="'+E(r.id)+'" '+(expanded.has(r.id)?'open':'')+'><summary><span class="bp-grade rank-'+rank.i+'">'+E(buildRanks()[rank.i])+'</span><span>'+E(summary.status||'')+'</span><b>'+t('Edit','Editar')+'</b></summary>'+controls+'</details>';
+
  }
  const b=current(),entries=catalog(heroPick),lookup=new Map(entries.map(x=>[x.id,x]));
  const resolve=id=>{const r=lookup.get(rootId(id));return r&&r.id!==id?{...r,id}:r};
@@ -405,36 +347,46 @@ function builds(el,picker=null){
  const budget=window.midwayBuildBudget?.()||{count:0,amount:35000};
  const category=r=>r.group<2?0:r.group;
  function impactPanel(impact){
-  if(!impact.size)return '';
-  const blocks=[...impact.values()].filter(x=>x.lines.length).sort((a,b)=>Number(!!a.effect)-Number(!!b.effect));
+  const blocks=[...impact.values()].filter(x=>x.lines.length);
   if(!blocks.length)return '';
-  return '<section class="bp-impact"><h3>'+t('Build impact','Impacto da build')+'</h3><p>'+
-   t('Base → estimate · Equipped copies take priority over previews for each augment.','Base → estimativa · Para cada augment, as cópias equipadas têm prioridade sobre as prévias.')+'</p>'+
-   '<div class="bp-impact-grid">'+blocks.map(x=>'<article><div class="bp-impact-name">'+x.art+'<b>'+E(x.name)+'</b></div>'+
-    (x.effect&&!x.lines.length?'<p>'+E(x.effect)+'</p>':'')+x.lines.join('')+'</article>').join('')+'</div></section>';
+  function render(souvenir){
+   const list=blocks.filter(x=>x.souvenir===souvenir);
+   if(!list.length)return '';
+   return '<div class="bp-impact-group"><h4>'+(souvenir?'Souvenirs':t('Skills','Habilidades'))+'</h4><div class="bp-impact-grid">'+
+    list.map(x=>'<article><div class="bp-impact-name">'+x.art+'<b>'+E(x.name)+'</b>'+
+     (x.level?'<small>'+t('Max Lv. ','Nív. máx. ')+x.level+'</small>':'')+'</div>'+x.lines.join('')+
+     (x.note?'<p>'+E(x.note)+'</p>':'')+'</article>').join('')+'</div></div>';
+  }
+  return '<section class="bp-impact"><h3>'+t('Skill impact','Impacto nas habilidades')+'</h3><p>'+
+   t('Base → with augments','Base → com augments')+'</p>'+render(false)+render(true)+'</section>';
+
  }
  function loadout(rows,expanded,gold){
   const impact=new Map();
-  for(const r of rows.filter(x=>x.group===2)){
-   const source=V18_DATA.find(x=>'s:'+x.id===r.id);
-   impact.set(r.id,{name:r.name,art:r.art,effect:source?.effect,lines:[]});
-  }
+
   if(!rows.length)return '<p class="notice">'+t('Choose an item, souvenir or augment below.','Escolhe um item, souvenir ou augment em baixo.')+'</p>';
   function section(group){
    const picks=rows.filter(r=>category(r)===group);
    if(!picks.length)return '';
    const title=group===0?t('Items','Itens'):groups[group];
    const stacks=new Map();
-   if(group===3)for(const r of picks){
+   if(group>=3)for(const r of picks){
     const key=rootId(r.id);
     if(!stacks.has(key))stacks.set(key,[]);
     stacks.get(key).push(r);
    }
-   return '<section class="bp-category" data-category="'+group+'"><h3>'+E(title)+' <span>'+picks.length+'</span></h3><div class="bp-loadout">'+picks.map((r,i)=>{
-    if(group===3){
-     const copies=stacks.get(rootId(r.id));
-     return copies[0]===r?skillCard(copies,rows,expanded,impact):'';
+   if(group>=3){
+    const families=new Map();
+    for(const copies of stacks.values()){
+     const r=copies[0],key=r.parent||r.groups.map(g=>g.id).join('/');
+     if(!families.has(key))families.set(key,{art:r.art,name:r.parent?r.info:r.name.split(' - ')[0],cards:[]});
+     families.get(key).cards.push(augmentCard(copies,expanded,impact));
     }
+    const cards=[...families.values()].map(x=>'<article class="bp-family"><div class="bp-impact-name">'+x.art+'<b>'+E(x.name)+'</b></div>'+x.cards.join('')+'</article>');
+    return '<section class="bp-category" data-category="'+group+'"><h3>'+E(title)+' <span>'+picks.length+'</span></h3><div class="bp-loadout">'+cards.join('')+'</div></section>';
+   }
+   return '<section class="bp-category" data-category="'+group+'"><h3>'+E(title)+' <span>'+picks.length+'</span></h3><div class="bp-loadout">'+picks.map((r,i)=>{
+
     const meta=group===0?groups[r.group]+' · '+gold(r.cost):r.parent?r.info:'';
     const name=r.name+copyLabel(r.id,rows);
     const move=t('Move earlier','Antecipar')+' · '+name;
@@ -447,9 +399,8 @@ function builds(el,picker=null){
   }
   const items=section(0),others=section(2)+section(3)+section(4);
   const panel=impactPanel(impact);
-  const split=items&&others&&rows.filter(r=>category(r)===0).length===1;
-  const left=split?'<div class="bp-overview">'+items+panel+'</div>':items;
-  return '<div class="bp-sections'+(split?' bp-split':'')+'">'+left+(others?'<div class="bp-extras">'+others+'</div>':'')+'</div>'+(split?'':panel);
+  return '<div class="bp-sections">'+items+(others?'<div class="bp-extras">'+others+'</div>':'')+'</div>'+panel;
+
  }
  function paint(){
   get('Warning').textContent=warning;
@@ -488,22 +439,9 @@ function builds(el,picker=null){
   const target=e.target,mod=target.closest('[data-mod]');
   if(mod){
    const id=mod.dataset.mod,field=target.dataset.config;
-   if(field==='slot'){
-    const [host,index]=target.value.split('@'),r=lookup.get(host);
-    if(!target.value)detach(id);
-    else if(r&&r.group<2&&plan().picks.includes(host)){
-     const {slots,count,custom}=socketState(r),i=Number(index);
-     if(!Number.isInteger(i)||i<0||i>=count||slots[i])return;
-     detach(id);
-     for(let j=0;j<slots.length;j++)if(slots[j]===id)slots[j]='';
-     slots[i]=id;
-     (plan().sockets??={})[host]={slots,count:custom?count:null};
-    }
-   }else if(['tier','level'].includes(field)){
-    const config=(plan().modifiers??={})[id]??={};
-    config[field]=Number(target.value);
-    if(field==='level')for(const key of plan().picks)if(rootId(key)===rootId(id))(plan().modifiers[key]??={}).level=config.level;
-   }else return;
+   if(field!=='tier')return;
+   ((plan().modifiers??={})[id]??={}).tier=Number(target.value);
+
    saveBuild();paint();
    Array.from(body.querySelectorAll('[data-mod]')).find(x=>x.dataset.mod===id)?.querySelector('[data-config="'+field+'"]')?.focus({preventScroll:true});
    return;
@@ -531,7 +469,7 @@ function builds(el,picker=null){
  body.onclick=e=>{
   const btn=e.target.closest('button');if(!btn)return;
   const d=btn.dataset;
-  if(d.unlink){detach(d.unlink);saveBuild();paint();return}
+
   if(d.pool!==undefined){page=Number(d.pool);search='';get('Search').value='';paint();return}
   const card=btn.closest(".bp-augment"),id=card?.dataset.buildId||d.buildId||d.remove||d.decrement||d.move,r=id&&resolve(id);if(!r)return;
   const p=plan().picks,top=btn.getBoundingClientRect().top;
