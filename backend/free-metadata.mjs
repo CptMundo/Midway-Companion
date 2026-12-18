@@ -262,6 +262,18 @@ export class FreeMetadataEngine{
   return {eligible:qualifies&&next<=now,next,checks:job?.lookup_checks||0};
  }
  incompleteScorecard(matchId){const row=this.historyRecoveryCoverage(Date.now(),matchId)[0];return !!row&&incomplete(row)}
+ // A single additional pass for exhausted games, gated by the bulk opt-in.
+ extraDue(row){
+  if(row.attempts!==AUTO_META_ATTEMPTS||!['unavailable','pending'].includes(row.job_status))return null;
+  // Honour provider deferrals. Only shorten the engine's own 72h final backoff.
+  const standard=row.diagnostic_at>0&&Math.abs(row.next_at-row.diagnostic_at-72*HOUR)<5000;
+  return Math.max(row.diagnostic_at+6*HOUR,standard?0:row.next_at);
+ }
+ extraTarget(now){
+  if(!this.historyRecoveryEnabled()||now<(this.state(6).last||0)+15*MINUTE)return null;
+  const rows=this.historyRecoveryCoverage(now).filter(r=>incomplete(r)&&validMetadataId(r.match_id)&&this.extraDue(r)!=null&&this.extraDue(r)<=now);
+  return rows.sort((a,b)=>b.players-a.players||a.diagnostic_at-b.diagnostic_at||Date.parse(b.latest)-Date.parse(a.latest))[0];
+ }
  historyRecoveryReport(now=Date.now()){
   const rows=this.historyRecoveryCoverage(now),missing=rows.filter(incomplete);
   const earlyReady=missing.filter(v=>this.lookupEligibility(v,now).eligible).length;
@@ -272,7 +284,8 @@ export class FreeMetadataEngine{
   for(const v of missing){if(recent.length>=20)break;if(!seen.has(v.match_id))recent.push({match_id:v.match_id,status:'not-recorded',reason:'',paid_calls:null,last_at:null});}
   const detailed=recent.map(v=>{const c=byId.get(v.match_id);return {...v,attempts:c.attempts,nextAt:c.next_at,lookup:this.lookupEligibility(c,now),lookupStatus:c.lookup_status,lookupReason:c.lookup_reason,missingFields:diagnosticFields(c),archiveMissing:metrics.filter(k=>c['archive_'+k]),cloudMissing:metrics.filter(k=>c['cloud_'+k]),goldEvidence:[...(c.gold_absent?['absent']:[]),...(c.gold_invalid?['invalid']:[])]};});
   const fieldCounts=Object.fromEntries([...metrics,'difficulty','collection','items','souvenirs','augments','advancedSource','result','duration'].map(k=>[k,0]));for(const row of missing)for(const k of diagnosticFields(row))fieldCounts[k]++;
-  return {enabled:state?.enabled===1,lastAt:state?.last_at||0,total:rows.length,complete:rows.length-missing.length,missing:missing.length,ready,waiting:waiting.length,unavailable:blocked.length,missingDifficulty:missing.filter(v=>v.levels!==1||v.difficulty_missing===1).length,missingItems:missing.filter(v=>v.items_missing===1).length,missingStats:missing.filter(v=>v.stats_missing===1).length,missingPublication:missing.filter(v=>v.publication_missing===1).length,nextRetry:waiting.length?Math.min(...waiting.map(v=>v.next_at)):0,earlyReady,estimatedCalls:ready+earlyReady,fieldCounts,recent:detailed};
+  const extra=blocked.map(r=>this.extraDue(r)).filter(x=>x!=null);
+  return {extraPending:extra.length,extraNext:extra.length?Math.max((this.state(6).last||0)+15*MINUTE,Math.min(...extra)):0,enabled:state?.enabled===1,lastAt:state?.last_at||0,total:rows.length,complete:rows.length-missing.length,missing:missing.length,ready,waiting:waiting.length,unavailable:blocked.length,missingDifficulty:missing.filter(v=>v.levels!==1||v.difficulty_missing===1).length,missingItems:missing.filter(v=>v.items_missing===1).length,missingStats:missing.filter(v=>v.stats_missing===1).length,missingPublication:missing.filter(v=>v.publication_missing===1).length,nextRetry:waiting.length?Math.min(...waiting.map(v=>v.next_at)):0,earlyReady,estimatedCalls:ready+earlyReady,fieldCounts,recent:detailed};
  }
  recordHistoryDiagnostic(matchId,out,now=Date.now()){
   const status=typeof out.status==='string'&&/^[a-z0-9-]{1,60}$/.test(out.status)?out.status:'metadata-unavailable';
@@ -289,7 +302,7 @@ export class FreeMetadataEngine{
   const claimed=this.ctx.storage.transactionSync(()=>{const state=this.sql.exec('SELECT enabled,last_slot FROM history_recovery WHERE id=1').toArray()[0];if((state?.last_slot??-1)>=slot||(!recentOnly&&!state?.enabled))return false;this.sql.exec('INSERT INTO history_recovery VALUES(1,0,?,?) ON CONFLICT(id) DO UPDATE SET last_slot=excluded.last_slot,last_at=excluded.last_at',slot,now);return true});
   if(!claimed)return {status:'duplicate'};
   const report=await this.recoverScheduledMetadata(now,true,recentOnly);
-  if(!recentOnly){const coverage=this.historyRecoveryReport();if(coverage.missing===coverage.unavailable)this.setHistoryRecovery(false);}
+  if(!recentOnly){const coverage=this.historyRecoveryReport();if(!coverage.extraPending&&coverage.missing===coverage.unavailable)this.setHistoryRecovery(false);}
   return {...report,mode:recentOnly?'recent-catchup':'full-history'};
  }
  metadataTargets(now=Date.now(),recentOnly=false){
@@ -299,7 +312,15 @@ export class FreeMetadataEngine{
  async recoverScheduledMetadata(now=Date.now(),accelerated=false,recentOnly=false,progress=()=>{},target=null){
   const report={status:'finished',checked:0,recovered:0,paidRequests:0};if(this.recoveryBusy)return {...report,status:'busy'};if(!this.metadataEnabled()||!this.auto.enabled()||!autoWindow(now))return {...report,status:'skipped'};
   this.recoveryBusy=true;try{const keyHash=await this.access.keyHash();
-   const targets=target?[target]:this.metadataTargets(now,recentOnly);let processed=0;progress({total:targets.length,processed,...report});
+   const targets=target?[target]:this.metadataTargets(now,recentOnly);let processed=0;
+  if(!target&&!recentOnly&&targets.length<AUTO_META_BATCH){
+   const extra=this.extraTarget(now);
+   if(extra){
+    const queued=targets.find(t=>t.match_id===extra.match_id);
+    if(queued)queued.extra=true;else targets.push({...extra,extra:true});
+   }
+  }
+  progress({total:targets.length,processed,...report});
   for(const job of targets){
    const step={id:job.match_id,reason:'waiting-for-retry',paid:0,initial:diagnosticFields(job)};
    progress({total:targets.length,processed,...report,current:job.match_id});
@@ -314,15 +335,19 @@ export class FreeMetadataEngine{
    }
    const cacheResult=await this.repairStoredMetadata(job);
    if(cacheResult==='complete'){step.reason='stored-metadata-recovered';report.recovered++;this.sql.exec("INSERT INTO auto_metadata_jobs VALUES(?,?,0,'done') ON CONFLICT(match_id) DO UPDATE SET next_at=0,status='done'",matchId,job.attempts);this.recordHistoryDiagnostic(matchId,{status:'decoded',reason:'stored-metadata-recovered'});continue;}
-   if(cacheResult==='partial'){step.reason='partial-cache';report.status='partial';continue;}
-   if(job.attempts>=AUTO_META_ATTEMPTS||job.job_status==='unavailable'||(job.next_at>Date.now()&&!this.lookupEligibility(job).eligible)){report.status='partial';continue;}
+   if(cacheResult==='partial'){step.reason='partial-cache';Object.assign(job,this.historyRecoveryCoverage(Date.now(),matchId)[0]);}
+   if(!job.extra&&(job.attempts>=AUTO_META_ATTEMPTS||job.job_status==='unavailable'||(job.next_at>Date.now()&&!this.lookupEligibility(job).eligible))){report.status='partial';continue;}
    // An old Gold-only scorecard with a current raw snapshot is not improved by re-requesting identical bytes.
    const fields=diagnosticFields(job);if(!target&&fields.length===1&&fields[0]==='goldEarned'&&(job.gold_absent||job.gold_invalid)&&Date.parse(job.latest)<now-DAY){const raw=this.sql.exec('SELECT expires FROM cache WHERE key=? AND expires>?','/__midway_metadata_beta/v1/raw/'+matchId,now).toArray()[0];if(raw){this.sql.exec("INSERT INTO auto_metadata_jobs VALUES(?,?,?,'pending') ON CONFLICT(match_id) DO UPDATE SET next_at=MAX(next_at,excluded.next_at),status='pending'",matchId,job.attempts,raw.expires);step.reason='gold-absent-or-invalid';report.status='partial';continue;}}
    const current=this.metadataAdmin();if(Date.parse(job.latest)<now-DAY&&current.callsToday>=AUTO_META_DAILY-RECENT_PAID_RESERVE){step.reason=report.status='recent-budget-reserved';continue;}
    if(!this.access.paidReady(keyHash)||current.callsToday>=AUTO_META_DAILY||this.access.paidUsed()>=this.access.settings().cap){step.reason=!this.access.paidReady(keyHash)?'paid-disabled':current.callsToday>=AUTO_META_DAILY?'daily-limit':'shared-limit';report.status='budget-or-disabled';continue;}
-   const early=job.next_at>Date.now();
+   if(job.extra){
+    if(!this.historyRecoveryEnabled()||this.extraDue(job)==null||this.extraDue(job)>Date.now())continue;
+    this.saveState({last:Date.now()},6);
+   }
+   const early=!job.extra&&job.next_at>Date.now();
    if(early){const gate=this.lookupEligibility(job);if(!gate.eligible){report.status='partial';continue;}this.sql.exec("INSERT INTO auto_metadata_lookup VALUES(?,1,?,'running','') ON CONFLICT(match_id) DO UPDATE SET checks=checks+1,next_at=excluded.next_at,status='running',reason=''",matchId,Date.now()+LOOKUP_INTERVAL);}
-   let out;try{out=await this.score({account,matchId,requirePaid:true},x=>x,true,early)}catch{out={status:'metadata-unavailable'}}
+   let out;try{out=await this.score({account,matchId,requirePaid:true,refreshSource:!!job.extra||cacheResult==='partial'},x=>x,true,early)}catch{out={status:'metadata-unavailable'}}
    report.checked++;report.paidRequests+=out.paidRequests||0;report.lastResult=out.status;report.lastReason=out.reason||null;report.providerDiagnostic=out.providerDiagnostic||null;
    step.paid=out.paidRequests||0;step.reason=out.providerDiagnostic&&out.reason==='parse-request-upstream-http-400'?'parse-rejected-'+out.providerDiagnostic:out.reason||out.status;
    if(early){
@@ -617,6 +642,7 @@ export class FreeMetadataEngine{
     // Only bypass an incomplete shared scorecard.
     const read=cache.match;
     cache.match=async key=>{
+     if(scheduled&&data.refreshSource===true&&new URL(key.url).pathname.endsWith('/locator/'+matchId))return undefined;
      const hit=await read(key);
      if(hit&&new URL(key.url).pathname.endsWith('/match/'+matchId)){
       const scores=this.cloud.archived(matchId);
