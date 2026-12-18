@@ -443,3 +443,6 @@ Full History Recovery adds one final source check per incomplete three-attempt j
 
 Dashboard → Connect local recorder in a directory-picker browser. Pick Midway-Local/<Friend ID> once per tab and confirm. Reads Midway.json and numbered .observed.json files while visible every 30 seconds. Replay records use the normal personal backup path. Local observations appear by match ID in the expanded match, never become confirmed outcomes or cloud statistics. The owner can separately enable automatic recovery under the replay panel and select game/dota/replays to share eligible event tables with the group, including locally complete matches. No automatic sharing from the recorder connector.
 Private assets 5d0f5a630e1b9486845c92099976a90f22b00db5. Merge commit and Worker deploy required.
+
+## Dashboard retry behavior
+Private history requests check membership and the Companion throttle before charging a daily grant. During a retry delay the dashboard accepts cloud updates, distinguishes server, network and Steam failures and reuses the run token. Sync details counts partial scorecards separately from history-only runs. A partial scorecard with all required fields except gold is labelled separately. No synthetic gold or new provider budget. Private dashboard 2891415af33250d13e8c5598376646ddb04b090f. Use a merge commit and deploy the Worker.

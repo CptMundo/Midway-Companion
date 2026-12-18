@@ -55,3 +55,17 @@ assert.equal((await handle(batchReq(['123'],{metadataMatch:'124'}),privateEnv,pr
 mode='free';assert.equal((await handle(batchReq(['123']),privateEnv,provider,undefined,batchProvider)).status,409);assert.equal(entered,3);
 assert.equal((await handle(req({account:'12345',metadataMatches:['123']}),env,provider,undefined,batchProvider)).status,400);
 console.log('Turbo batch concurrent execution, bounded input, paid authorization and partial results verified.');
+
+{
+ const ops=[];
+ const historyEnv={...privateEnv,FREE_METADATA:{idFromName:()=>1,get:()=>({fetch:async url=>{
+  const op=url.split('/').at(-1);ops.push(op);
+  return Response.json(op==='info'?{member:{account:'12345'}}:{ok:true,session:'fixture',used:1,limit:15});
+ }})}};
+ const historyReq=()=>new Request(privateOrigin+'/api/steam-sync',{method:'POST',headers:metadataRequest().headers,body:JSON.stringify({account:'12345',known:[]})});
+ const limited=await handle(historyReq(),{...historyEnv,SYNC_LIMITER:{limit:async()=>({success:false})}},provider);
+ assert.equal(limited.status,429);assert.equal(limited.headers.get('Retry-After'),'60');
+ assert.equal((await limited.json()).reason,'companion-rate-limit');assert.deepEqual(ops,['info']);
+ const accepted=await handle(historyReq(),historyEnv,provider);
+ assert.equal(accepted.status,200);assert.deepEqual(ops,['info','info','grant']);
+}

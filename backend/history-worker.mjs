@@ -53,16 +53,28 @@ export async function handle(request,env,provider=syncSteam,profileProvider=look
  const ip=request.headers.get('CF-Connecting-IP');if(!ip)return send(403,{error:'Untrusted connection'});
  try{
   let grant=null;const run=request.headers.get('X-Midway-Run');
-  if(isPrivate){grant=await privateRPC(env,'grant',{token:sessionToken(request),run,account:body.account});if(!grant.ok)return send(grant.code||403,{error:grant.reason||'Access denied'});}
+  const claim=()=>privateRPC(env,'grant',{token:sessionToken(request),run,account:body.account});
   const metadataBeta=env.METADATA_BETA==='1'&&!!env.METADATA_LIMITER&&!!(env.FREE_METADATA||metadataProvider);
   const batch=body.metadataMatches!=null,metadata=body.metadataMatch!=null||batch;
+  // Reject invalid identities before applying per-account rate limits. A rejected
+  // history request must not spend a daily sync or start its five-minute cooldown.
+  if(isPrivate&&!metadata){
+   const {member}=await privateRPC(env,'info',{token:sessionToken(request)});
+   if(!member)return send(401,{error:'Sign in again'});
+   if(member.account!==body.account)return send(403,{error:'Account not authorized'});
+  }
+  if(isPrivate&&metadata){grant=await claim();if(!grant.ok)return send(grant.code||403,{error:grant.reason||'Access denied'});}
   if(metadata&&!metadataBeta)return send(503,{error:'Metadata beta unavailable'});
   // Separate budgets: metadata makes no Steam API calls. The shared global limit still applies.
   const paidFast=isPrivate&&grant?.metadataMode==='paid'&&!!env.PAID_METADATA_LIMITER;
   if(batch&&!paidFast)return send(409,{error:'Turbo unavailable; reload the portal to use normal sync'});
   const limiter=metadata?(paidFast?env.PAID_METADATA_LIMITER:env.METADATA_LIMITER):env.SYNC_LIMITER;
   const checks=await Promise.all([limiter.limit({key:'ip:'+ip}),limiter.limit({key:'account:'+body.account}),env.GLOBAL_LIMITER.limit({key:'all'}),...(metadata?[limiter.limit({key:'all'})]:[])]);
-  if(checks.some(x=>!x.success))return send(429,{error:metadata?'Metadata request limit':'Too many sync requests. Try again later.'});
+  if(checks.some(x=>!x.success)){
+   headers['Retry-After']='60';
+   return send(429,{error:metadata?'Metadata request limit':'Companion request limit',reason:'companion-rate-limit',retrySeconds:60});
+  }
+  if(isPrivate&&!metadata){grant=await claim();if(!grant.ok)return send(grant.code||403,{error:grant.reason||'Access denied'});}
   if(batch){
    // A transport batch is bounded to three. Each score still reserves its own paid call atomically in the Durable Object.
    const results=await Promise.all(body.metadataMatches.map(async matchId=>{try{const result=await (metadataProvider||((args)=>freeMetadataProvider(env,args)))({account:body.account,matchId,base:request.url,session:grant.session,run,requirePaid:true,turbo:true});return {...result,accountId:body.account,matchId}}catch{return {status:'metadata-busy',reason:'free-storage-unavailable',accountId:body.account,matchId}}}));
