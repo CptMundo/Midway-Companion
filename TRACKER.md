@@ -411,3 +411,5 @@ Item projections appear once above sockets. The expanded editor retains the per-
 Build Planner · One skill card per augment with counts by rarity. Edit preserves individual item links and rarities. Only offer equipment when an item slot is available or assigned. Ability levels show base progression where known, with partial gains labelled up to the last documented level. Counter Helix thresholds from https://dotaantiques.com/augments/counter-helix. No extrapolation past level 4 for Axe.
 
 Build Planner · Shared base level per skill augment stack. Each row displays rarity, individual bonus and compact removal. Item links and saved copy IDs are preserved.
+
+Build Planner · Skills always use normal maximum values, ignoring previously saved manual levels. Skill rows show gains and Build impact shows totals. Do not extrapolate stats for bonus levels. Authenticated browser fixture checks Axe level and Battle Hunger lifesteal. Private frontend pinned to 1f82a30fba0fd3fdeaf092dc723b974140f0510c for the next Worker deploy.

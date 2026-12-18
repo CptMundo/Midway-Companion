@@ -1002,9 +1002,6 @@ header .steam-identity .peer-avatar{width:36px;height:36px;flex:0 0 36px;font-si
 @media(max-width:520px){.bp-category .bp-entry{padding:10px}.bp-entry .bp-gain{flex:1 1 100%}.bp-entry .bp-gain b{margin-left:auto}}
 
 /* Skill augments share one starting level. Keep each rarity next to its bonus. */
-.bp-entry .bp-shared-level{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;margin:12px 0 8px;font-size:13px}
-.bp-entry .bp-shared-level select{width:64px;min-width:0;flex:none;padding:6px}
-.bp-shared-level small{color:#bcb7d6}
 .bp-entry .bp-skill-mod{box-sizing:border-box;width:min(100%,460px);padding:8px}
 .bp-augment-line{display:grid;grid-template-columns:minmax(0,148px) minmax(0,1fr) 34px;gap:8px;align-items:center}
 .bp-augment-line strong{color:#99efd6;font-size:13px;overflow-wrap:anywhere}
@@ -1018,3 +1015,7 @@ header .steam-identity .peer-avatar{width:36px;height:36px;flex:0 0 36px;font-si
  .bp-augment-line button{grid-row:1;grid-column:2}
  .bp-augment-line strong{grid-column:1/-1}
 }
+
+.bp-entry .bp-level-effect{margin-top:8px}
+.bp-entry .bp-level-effect small{display:block;margin-top:4px}
+.bp-category[data-category="3"] .bp-loadout{align-items:start}

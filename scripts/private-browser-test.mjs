@@ -161,6 +161,26 @@ try{
  await page.clock.fastForward(7000);await page.waitForFunction(()=>document.querySelector('.pt-sync-caption')?.textContent.includes('1 matches awaiting advanced data')&&!document.querySelector('#ptStopSync'));assert.equal(calls.length,beforeQuick+3);assert.deepEqual(calls.at(-1).metadataMatches,['99999']);assert.equal(runHeaders.at(-1),runHeaders.at(-2));assert.ok((await page.locator('#ptMetadataCoverage').textContent()).includes('1/2'));assert.ok((await page.locator('#steamTracker').textContent()).includes('Recent match check finished'));
  const repaired=await page.evaluate(()=>JSON.parse(localStorage.getItem('midway-steam-tracker-v1')).profiles['123'].runs.find(r=>r.matchId==='99999'));
  assert.deepEqual([repaired.result,repaired.duration,repaired.difficulty],['win',900,4]);
+ // Exercise the actual private planner, with authenticated fixture and hashed CSP.
+ await page.locator('[data-v16-page=builds]').click();
+ await page.locator('#bpHero').selectOption('Axe');
+ await page.locator('[data-pool="3"]').click();
+ async function addAxeAugment(suffix,tier){
+  const row=page.locator('[data-build-id="u:item_dark_carnival_affix_axe_'+suffix+'"]');
+  await row.locator('[data-add-tier="'+tier+'"]').first().click();
+  await row.locator('[data-confirm-tier]').click();
+ }
+ await addAxeAugment('counter_helix_dc_level',3);
+ await addAxeAugment('counter_helix_dc_level',2);
+ assert.match(await page.locator('#bpList').innerText(),/4 → 7 \(\+3\)/);
+ await addAxeAugment('battle_hunger_dc_lifesteal_percent',2);
+ await addAxeAugment('battle_hunger_dc_lifesteal_percent',0);
+ const maxImpact=page.locator('#bpList .bp-impact');
+ assert.match(await maxImpact.innerText(),/21%\s*→\s*31%/);
+ assert.match(await maxImpact.innerText(),/24\s*→\s*42/);
+ assert.equal(await page.locator('#bpList [data-config=level]').count(),0);
+ assert.deepEqual(errors,[]);
+ await page.locator('#navTracker').click();
  await page.locator('.pt-private-bar form button').click();await page.waitForURL(origin+'/auth/logout');assert.ok((await page.locator('body').textContent()).includes('Signed out fixture'));
  console.log('Private browser app renders under hashed CSP, blocks unapproved inline script, and sends one account-bound explicit Resync.');
  const admin=await browser.newPage({viewport:{width:1440,height:900}});
