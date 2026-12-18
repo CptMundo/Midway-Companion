@@ -282,6 +282,10 @@ try{
   assert.equal(await page.locator('[data-mod]').count(),0);
   await staffCard.locator('[data-confirm-tier]').click();
   await page.locator('[data-category="4"] .bp-edit summary').last().click();
+  const impact=page.locator('#bpList .bp-impact');
+  assert.match(await impact.innerText(),/Staff of the Scion/);
+  assert.match(await impact.innerText(),/1\.032s/);
+  assert.match(await impact.innerText(),/Preview/);
   const staff=page.locator('[data-mod="u:arcane_bolt/cooldown"]');
   assert.equal(await staff.locator('.bp-field b').innerText(),'1.032s');
   assert.equal(await staff.locator('[data-config=slot] option').count(),1);
@@ -300,6 +304,9 @@ try{
   await boots.locator('select[data-slot="1"]').selectOption('');
   await secondStaff.locator('[data-config=slot]').selectOption('a:force@1');
   assert.match(await secondStaff.locator('.bp-stack').innerText(),/0\.6s/);
+  assert.equal(await impact.locator('.bp-impact-line').count(),1);
+  assert.match(await impact.innerText(),/0\.6s/);
+  assert.match(await impact.innerText(),/2\/2 socketed/);
   await staffCard.locator('[data-less]').click();
   assert.equal(await secondStaff.count(),0);
   assert.equal(await boots.locator('.bp-linked').count(),1);
@@ -321,6 +328,8 @@ try{
   assert.equal(await staff.locator('.bp-field b').innerText(),'0.96s');
   await bomb.locator('[data-config=slot]').selectOption('a:force@0');
   assert.equal(await bomb.locator('.bp-field b').innerText(),'445');
+  assert.match(await impact.innerText(),/445/);
+  assert.match(await impact.innerText(),/Amplifier/);
   await page.locator('[data-remove="a:force"]').click();
   assert.equal(await bomb.locator('.bp-field b').innerText(),'420');
   await page.locator('[data-build-id="'+bombId+'"] [data-add-tier="0"]').click();
@@ -334,6 +343,8 @@ try{
   assert.match(await secondBomb.locator('.bp-stack').innerText(),/570/);
   await secondBomb.locator('[data-config=tier]').selectOption('4');
   assert.match(await secondBomb.locator('.bp-stack').innerText(),/720/);
+  assert.match(await impact.innerText(),/720/);
+  assert.doesNotMatch(await impact.innerText(),/Amplifier/);
   await page.locator('[data-remove="'+bombId+'"]').click();
   assert.equal(await secondBomb.locator('.bp-field b').innerText(),'620');
   const cooldown=page.locator('[data-build-id^="u:"]:has-text("Sticky Bomb - Cooldown")').first();
