@@ -275,7 +275,9 @@ try{
   await boots.locator('select').last().selectOption('amp2');
   assert.equal(await boots.locator('.bp-diff b').last().innerText(),'2,765.63');
   await page.locator('[data-pool="4"]').click();
-  await page.locator('[data-build-id="u:arcane_bolt/cooldown"]').click();
+  const staffCard=page.locator('[data-build-id="u:arcane_bolt/cooldown"]');
+  assert.ok(await staffCard.locator('[data-add-tier="0"]').first().isDisabled());
+  await staffCard.locator('[data-add-tier="2"]').first().click();
   const staff=page.locator('[data-mod="u:arcane_bolt/cooldown"]');
   assert.equal(await staff.locator('.bp-field b').innerText(),'1.032s');
   assert.equal(await staff.locator('[data-config=slot] option').count(),1);
@@ -284,7 +286,8 @@ try{
   await staff.locator('[data-config=slot]').selectOption('a:force@0');
   assert.equal(await staff.locator('.bp-field b').innerText(),'0.9s');
   assert.equal(await boots.locator('.bp-linked').count(),1);
-  await page.locator('[data-build-id="u:arcane_bolt/cooldown"]').click();
+  await staffCard.locator('[data-add-tier="3"]').first().click();
+  assert.equal(await staffCard.locator('[data-add-tier="3"]').first().getAttribute('data-count'),'2');
   const secondStaff=page.locator('[data-mod="u:arcane_bolt/cooldown#2"]');
   assert.equal(await secondStaff.locator('[data-config=tier]').inputValue(),'3');
   assert.match(await secondStaff.locator('.bp-stack').innerText(),/1\/2 socketed/);
@@ -295,7 +298,7 @@ try{
   assert.equal(await boots.locator('.bp-linked').count(),1);
   await page.locator('[data-pool="3"]').click();
   const bombId='u:item_dark_carnival_affix_techies_sticky_bomb_damage';
-  await page.locator('[data-build-id="'+bombId+'"]').click();
+  await page.locator('[data-build-id="'+bombId+'"] [data-add-tier="0"]').click();
   const bomb=page.locator('[data-mod="'+bombId+'"]');
   await bomb.locator('[data-config=level]').selectOption('4');
   assert.equal(await bomb.locator('.bp-field b').innerText(),'420');
@@ -305,7 +308,7 @@ try{
   assert.equal(await bomb.locator('.bp-field b').innerText(),'445');
   await page.locator('[data-remove="a:force"]').click();
   assert.equal(await bomb.locator('.bp-field b').innerText(),'420');
-  await page.locator('[data-build-id="'+bombId+'"]').click();
+  await page.locator('[data-build-id="'+bombId+'"] [data-add-tier="0"]').click();
   const secondBomb=page.locator('[data-mod="'+bombId+'#2"]');
   assert.match(await secondBomb.locator('.bp-stack').innerText(),/520/);
   await secondBomb.locator('[data-config=tier]').selectOption('1');
@@ -314,6 +317,10 @@ try{
   assert.match(await secondBomb.locator('.bp-stack').innerText(),/720/);
   await page.locator('[data-remove="'+bombId+'"]').click();
   assert.equal(await secondBomb.locator('.bp-field b').innerText(),'620');
+  const cooldown=page.locator('[data-build-id^="u:"]:has-text("Sticky Bomb - Cooldown")').first();
+  await cooldown.locator('[data-add-tier="4"]').nth(1).press('Enter');
+  assert.equal(await cooldown.locator('[data-add-tier="4"]').first().getAttribute('data-count'),'1');
+  assert.equal(await page.locator('[data-mod] [data-config=tier][data-rank="4"]').count(),2);
   await bp.selectOption('Arc Warden');
   for(const [id,count] of [['caduceus',5],['hurricane_pike',4],['aghanims_shard',0]]){
    const button=page.locator('[data-build-id="i:'+id+'"]');
@@ -381,9 +388,9 @@ try{
   assert.equal(await page.locator('[data-build-id]').count(),35);
   await page.locator('[data-pool="3"]').click();
   assert.equal(await page.locator('[data-build-id]').count(),17);
-  await page.locator('[data-build-id]').first().click();
+  await page.locator('[data-build-id]').first().locator('[data-add-tier]:enabled').first().click();
   await page.locator('[data-pool="4"]').click();
-  await page.locator('[data-build-id]').first().click();
+  await page.locator('[data-build-id]').first().locator('[data-add-tier]:enabled').first().click();
   assert.equal(await page.locator('.bp-pick').count(),5);
   assert.ok(await page.locator('.bp-compare .souv-ranks').first().isVisible());
   await page.locator('#bpCopy').click();
