@@ -267,6 +267,8 @@ try{
   await bp.selectOption('Techies');
   await page.locator('[data-build-id="a:force"]').click();
   const boots=page.locator('[data-sockets="a:force"]');
+  const itemCard=page.locator('.bp-entry:has([data-sockets="a:force"])');
+  assert.ok(await itemCard.locator('.bp-stats').isVisible());
   await boots.locator('summary').click();
   for(const [i,v] of ['active0','active1','active1','active3','active0'].entries())await boots.locator('select').nth(i).selectOption(v);
   assert.deepEqual(await boots.locator('.bp-diff b').allTextContents(),['2,812.5','2,812.5']);
@@ -274,6 +276,9 @@ try{
   assert.equal(await boots.locator('.bp-diff').count(),9);
   await boots.locator('select').last().selectOption('amp2');
   assert.equal(await boots.locator('.bp-diff b').last().innerText(),'2,765.63');
+  await boots.locator('summary').click();
+  assert.match(await itemCard.locator('.bp-item-gains').innerText(),/2,765\.63/);
+  await boots.locator('summary').click();
   await page.locator('[data-pool="4"]').click();
   assert.ok(await page.locator('#bpList').evaluate(el=>el.getBoundingClientRect().bottom<=document.querySelector('#bpTabs').getBoundingClientRect().top));
   const staffCard=page.locator('[data-build-id="u:arcane_bolt/cooldown"]');
@@ -281,6 +286,9 @@ try{
   await staffCard.locator('[data-add-tier="2"]').first().click();
   assert.equal(await page.locator('[data-mod]').count(),0);
   await staffCard.locator('[data-confirm-tier]').click();
+  const staffGain=page.locator('[data-category="4"] .bp-bonuses').first();
+  assert.match(await staffGain.innerText(),/-14%/);
+  assert.match(await staffGain.innerText(),/-0\.168s/);
   await page.locator('[data-category="4"] .bp-edit summary').last().click();
   const impact=page.locator('#bpList .bp-impact');
   assert.match(await impact.innerText(),/Staff of the Scion/);
@@ -329,6 +337,7 @@ try{
   await bomb.locator('[data-config=slot]').selectOption('a:force@0');
   assert.equal(await bomb.locator('.bp-field b').innerText(),'445');
   assert.match(await impact.innerText(),/445/);
+  assert.match(await page.locator('[data-category="3"] .bp-bonuses').innerText(),/\+125/);
   assert.match(await impact.innerText(),/Amplifier/);
   await page.locator('[data-remove="a:force"]').click();
   assert.equal(await bomb.locator('.bp-field b').innerText(),'420');
@@ -344,6 +353,7 @@ try{
   await secondBomb.locator('[data-config=tier]').selectOption('4');
   assert.match(await secondBomb.locator('.bp-stack').innerText(),/720/);
   assert.match(await impact.innerText(),/720/);
+  assert.match(await page.locator('[data-category="3"] .bp-bonuses').last().innerText(),/≈ \+300/);
   assert.doesNotMatch(await impact.innerText(),/Amplifier/);
   await page.locator('[data-remove="'+bombId+'"]').click();
   assert.equal(await secondBomb.locator('.bp-field b').innerText(),'620');
