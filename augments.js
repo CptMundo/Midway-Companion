@@ -379,7 +379,7 @@ function builds(el,picker=null){
   const last=copies.at(-1);
   return '<div class="bp-entry"><div class="bp-pick">'+first.art+'<div><b>'+E(first.name)+'</b></div><button data-decrement="'+E(last.id)+'" aria-label="'+E(t('Remove one','Remover uma')+' · '+first.name)+'">−</button></div>'+
    '<div class="bp-bonuses">'+grades+(summary.used?'<small>'+summary.used+'</small>':'')+summary.join('')+'</div>'+(summary.effect||'')+
-   '<details class="bp-edit" data-sockets="'+E(first.id)+'" '+(expanded.has(first.id)?'open':'')+'><summary><b>'+t('Edit','Editar')+'</b></summary>'+controls+'</details></div>';
+   '<details class="bp-edit" data-sockets="'+E(rootId(first.id))+'" '+(expanded.has(rootId(first.id))?'open':'')+'><summary><b>'+t('Edit','Editar')+'</b></summary>'+controls+'</details></div>';
  }
  function editor(r,rows,expanded,impact){
   if(r.group===2)return r.more;
