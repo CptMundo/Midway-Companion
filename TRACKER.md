@@ -446,3 +446,6 @@ Private assets 5d0f5a630e1b9486845c92099976a90f22b00db5. Merge commit and Worker
 
 ## Dashboard retry behavior
 Private history requests check membership and the Companion throttle before charging a daily grant. During a retry delay the dashboard accepts cloud updates, distinguishes server, network and Steam failures and reuses the run token. Sync details counts partial scorecards separately from history-only runs. A partial scorecard with all required fields except gold is labelled separately. No synthetic gold or new provider budget. Private dashboard 2891415af33250d13e8c5598376646ddb04b090f. Use a merge commit and deploy the Worker.
+
+## Server-side match discovery
+Between hourly cycles the existing five-minute schedule checks one opted-in account per slot in the active window, with at most one exact sequence lookup for a fresh match. Reserve capacity for hourly sync within 510 automatic Steam calls per UTC day. No extra paid quota or desktop process required. Optional imports are under advanced tools. Results and advanced coverage remain separate. Private dashboard a6623f09d574e7e605ade6821a4d84917913b909. Use a merge commit and deploy the Worker. Check real event coverage after deploy.
