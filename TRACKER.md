@@ -435,3 +435,5 @@ Unrecognized matches · In --record mode candidate-latest.json is one replaceabl
 Live camp detection · Accept camp with seasonal_dark_carnival_ or unicycle_race_ abilities, retaining camp2 and _dc signals. Ignore the event helpers, race controls, high five and guild banner in skill peaks. Startup can recover the previous local candidate as a match-specific observation if not already saved. No verified results or uploads from GSI. No Worker change.
 
 Steam login · New sessions and their cookies expire 24 hours after sign-in. Existing expiry times, single-session revocation and sync grants are unchanged. Worker deploy required.
+
+Force Auto Sync · A spare Steam detail slot can retry one pending match per opted-in account from the last 24 hours. An unsuccessful early retry leaves the scheduled attempt count and timing intact. Existing caps, cooldown and paid provider rules remain. Admin Sync reports Steam page size, Midway candidates, fresh and older records, and exact responses per player. Deploy Worker. This cannot import observations stored on a player's PC.
