@@ -336,7 +336,8 @@ function builds(el,picker=null){
  if(get('Grid'))get('Grid').onclick=()=>builds(el,'switch');
  get('Hero').onchange=e=>pick(e.target.value);
  if(!heroPick||picker){
-  body.innerHTML='<div class="bp-picker"><h3>'+ (picker==='new'?t('New build · Choose a hero','Nova build · Escolhe um herói'):t('Choose a hero','Escolhe um herói'))+'</h3>'+(heroPick?'<button id="bpBack">'+t('Back to build','Voltar à build')+'</button>':'')+'</div><div class="bp-grid bp-heroes">'+heroes.map(h=>'<button data-pick-hero="'+E(h)+'" aria-pressed="'+(heroPick===h)+'">'+icon(h)+'<span>'+E(h)+'</span></button>').join('')+'</div>';
+  body.innerHTML='<div class="bp-picker"><h3>'+ (picker==='new'?t('New build · Choose a hero','Nova build · Escolhe um herói'):t('Choose a hero','Escolhe um herói'))+'</h3><button id="bpManage">'+t('Manage heroes','Gerir heróis')+'</button>'+(heroPick?'<button id="bpBack">'+t('Back to build','Voltar à build')+'</button>':'')+'</div><div class="bp-grid bp-heroes">'+heroes.map(h=>'<button data-pick-hero="'+E(h)+'" aria-pressed="'+(heroPick===h)+'">'+icon(h)+'<span>'+E(h)+'</span></button>').join('')+'</div>';
+  if(get('Manage'))get('Manage').onclick=openPool;
   if(get('Back'))get('Back').onclick=()=>builds(el);
   if(get('Grid'))get('Grid').remove();get('Start')?.remove();
   body.onclick=e=>{const b=e.target.closest('[data-pick-hero]');if(b)pick(b.dataset.pickHero)};
@@ -391,7 +392,7 @@ function builds(el,picker=null){
   if(!state.unlocked.includes(heroPick))state.unlocked.push(heroPick);
   state.hero=heroPick;state.pins=pins;state.runAugments=upgrades;
   plan().runId??=crypto.randomUUID();
-  state.runGuide={id:plan().runId,hero:heroPick,shop,goals};
+  state.runGuide={id:plan().runId,hero:heroPick,shop,goals,selection:JSON.stringify([plan().picks,plan().modifiers])};
   saveBuild();showRun();
  };
  const groups=[t('Shop','Loja'),'Antiques','Souvenirs',t('Skill augments','Augments de skills'),t('Souvenir augments','Augments de Souvenirs')];
@@ -458,6 +459,12 @@ function builds(el,picker=null){
  function paint(){
   get('Warning').textContent=warning;
   const picks=plan().picks,rows=picks.map(resolve).filter(Boolean);
+  const unchanged=sameRun()&&state.runGuide.selection===JSON.stringify([plan().picks,plan().modifiers]);
+  get('Start').hidden=unchanged;
+  if(get('Resume')){
+   get('Resume').hidden=sameRun()&&!unchanged&&rows.length>0;
+   get('Resume').classList.toggle('primary',unchanged);
+  }
   get('Start').disabled=!rows.length;
   get('Start').textContent=sameRun()?t('Update run','Atualizar run'):t('Start run','Iniciar run');
   const gold=n=>n.toLocaleString(document.documentElement.lang)+' '+t('gold','ouro');
@@ -573,6 +580,11 @@ function builds(el,picker=null){
  paint();
 }
 window.midwayBuildDraw=builds;
+window.midwayEditRun=()=>{
+ const b=book[state.hero],index=b?.plans?.findIndex?.(p=>p?.runId===state.runGuide?.id)??-1;
+ if(index<0)return;
+ choose(state.hero);current().index=index;saveBuild();builds(document.getElementById('extraContent'));
+};
 if(extraPage==='builds')builds(document.getElementById('extraContent'));
 document.getElementById('midwayLanguage')?.addEventListener('change',()=>{if(extraPage==='builds')builds(document.getElementById('extraContent'))});
 
