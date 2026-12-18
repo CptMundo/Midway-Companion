@@ -320,8 +320,12 @@ function builds(el,picker=null){
   if(!heroPick&&state.hero)choose(state.hero);
  }
  const opts=heroes.map(h=>'<option '+(h===heroPick?'selected':'')+' value="'+E(h)+'">'+E(h)+'</option>').join('');
- el.innerHTML='<section class="bp" data-no-i18n><div class="bp-header">'+(heroPick?icon(heroPick):'')+'<div><h2>Build Planner</h2><small>'+t('Saved in this browser · Separate from your active run','Guardado neste browser · Independente da run atual')+'</small></div>'+(heroPick?'<button id="bpGrid">'+t('Change hero','Mudar herói')+'</button>':'')+'<select id="bpHero" aria-label="'+t('Hero','Herói')+'"><option disabled '+(!heroPick?'selected':'')+'>'+t('Choose a hero','Escolhe um herói')+'</option>'+opts+'</select></div><p id="bpWarning" role="alert"></p><div id="bpBody"></div></section>';
+ el.innerHTML='<section class="bp" data-no-i18n><div class="bp-header">'+(heroPick?icon(heroPick):'')+'<div><h2>Run Planner</h2><small>'+t('Choose a hero, plan your build and start your run.','Escolhe o herói, prepara a build e inicia a run.')+'</small></div>'+(hasRunPlan()?'<button id="bpResume">'+t('Resume','Retomar')+' · '+E(state.hero)+'</button>':'')+(heroPick?'<button id="bpStart" class="primary" disabled></button><button id="bpGrid">'+t('Change hero','Mudar herói')+'</button>':'')+'<select id="bpHero" aria-label="'+t('Hero','Herói')+'"><option disabled '+(!heroPick?'selected':'')+'>'+t('Choose a hero','Escolhe um herói')+'</option>'+opts+'</select></div><p id="bpWarning" role="alert"></p><div id="bpBody"></div></section>';
  const get=id=>el.querySelector('#bp'+id),body=get('Body');
+ function showRun(){
+  tab='run';egView(false);render();startRunFocus();recordView();
+ }
+ if(get('Resume'))get('Resume').onclick=showRun;
  function redraw(){saveBuild();builds(el)}
  function pick(h){
   const exists=Array.isArray(book[h]?.plans);
@@ -334,7 +338,7 @@ function builds(el,picker=null){
  if(!heroPick||picker){
   body.innerHTML='<div class="bp-picker"><h3>'+ (picker==='new'?t('New build · Choose a hero','Nova build · Escolhe um herói'):t('Choose a hero','Escolhe um herói'))+'</h3>'+(heroPick?'<button id="bpBack">'+t('Back to build','Voltar à build')+'</button>':'')+'</div><div class="bp-grid bp-heroes">'+heroes.map(h=>'<button data-pick-hero="'+E(h)+'" aria-pressed="'+(heroPick===h)+'">'+icon(h)+'<span>'+E(h)+'</span></button>').join('')+'</div>';
   if(get('Back'))get('Back').onclick=()=>builds(el);
-  if(get('Grid'))get('Grid').remove();
+  if(get('Grid'))get('Grid').remove();get('Start')?.remove();
   body.onclick=e=>{const b=e.target.closest('[data-pick-hero]');if(b)pick(b.dataset.pickHero)};
   return;
  }
@@ -371,6 +375,25 @@ function builds(el,picker=null){
  }
  const b=current(),entries=catalog(heroPick),lookup=new Map(entries.map(x=>[x.id,x]));
  const resolve=id=>{const r=lookup.get(rootId(id));return r&&r.id!==id?{...r,id}:r};
+ const sameRun=()=>state.hero===heroPick&&!!plan().runId&&state.runGuide?.id===plan().runId;
+ get('Start').onclick=()=>{
+  const rows=plan().picks.map(resolve).filter(Boolean);
+  if(!rows.length)return;
+  const update=sameRun();
+  if(!state.unlocked.includes(heroPick)&&!confirm(t('Add this hero to your available heroes?','Adicionar este herói aos teus heróis disponíveis?')))return;
+  if(!update&&(hasRunPlan()||state.runSouvenirs?.length||state.runAugments?.length||Object.keys(state.freeInventory||{}).length||state.shopOffers?.length||state.shopGold||state.rerollGold)&&!confirm(t('Replace the current run and clear its purchases? Saved builds are kept.','Substituir a run atual e limpar as compras? As builds guardadas ficam intactas.')))return;
+  const pins=rows.filter(r=>r.group===1).map(r=>r.id.slice(2));
+  const shop=rows.filter(r=>r.group===0).map(r=>({key:r.id,n:r.name,price:r.cost}));
+  const goals=rows.filter(r=>r.group===2).map(r=>r.name);
+  const upgrades=rows.filter(r=>r.group>=3).map(r=>({id:rootId(r.id).slice(2),tier:chosenRank(r,r.id).i}));
+  if(!update){clearRunExtras();state.checked=[];collapsedTargets.clear()}
+  else state.checked=state.checked.filter(k=>pins.includes(k.split(':')[0])||shop.some(r=>r.key===k));
+  if(!state.unlocked.includes(heroPick))state.unlocked.push(heroPick);
+  state.hero=heroPick;state.pins=pins;state.runAugments=upgrades;
+  plan().runId??=crypto.randomUUID();
+  state.runGuide={id:plan().runId,hero:heroPick,shop,goals};
+  saveBuild();showRun();
+ };
  const groups=[t('Shop','Loja'),'Antiques','Souvenirs',t('Skill augments','Augments de skills'),t('Souvenir augments','Augments de Souvenirs')];
  const options=b.plans.map((p,i)=>'<option value="'+i+'" '+(i===b.index?'selected':'')+'>'+E(p.name||'Build '+(i+1))+'</option>').join('');
  body.innerHTML='<div class="bp-layout"><aside><div class="bp-tools"><div class="bp-order">'+t('My builds','As minhas builds')+'</div><div class="bp-row"><select id="bpPlans" aria-label="Build">'+options+'</select><button id="bpNew">+ '+t('New','Nova')+'</button></div><label class="bp-rename">'+t('Build name','Nome da build')+'<input id="bpName" maxlength="48" aria-label="'+t('Build name','Nome da build')+'" value="'+E(plan().name)+'"></label><div class="bp-row"><button id="bpCopy">'+t('Duplicate','Duplicar')+'</button><button id="bpDelete">'+t('Delete','Apagar')+'</button></div></div><div id="bpList"></div></aside><div class="bp-catalog"><div id="bpTabs"></div><input type="search" aria-label="'+t('Search by name or effect','Pesquisar por nome ou efeito')+'" id="bpSearch" placeholder="'+t('Search by name or effect · range, lifesteal, armor…','Pesquisar por nome ou efeito · alcance, lifesteal, armor…')+'" value="'+E(search)+'"><div class="bp-grid" id="bpCards"></div><p class="notice">'+t('Base prices before discounts. Regular shop pool','Preços base antes de descontos. Itens normais da loja')+' · <a href="https://dotaantiques.com/items" target="_blank" rel="noopener noreferrer">Dota Antiques</a> · 16/12/2026 · <a href="https://midwaywiki.com/items" target="_blank" rel="noopener noreferrer">Sockets · Midway Wiki</a></p></div></div>';
@@ -435,6 +458,8 @@ function builds(el,picker=null){
  function paint(){
   get('Warning').textContent=warning;
   const picks=plan().picks,rows=picks.map(resolve).filter(Boolean);
+  get('Start').disabled=!rows.length;
+  get('Start').textContent=sameRun()?t('Update run','Atualizar run'):t('Start run','Iniciar run');
   const gold=n=>n.toLocaleString(document.documentElement.lang)+' '+t('gold','ouro');
   const total=rows.reduce((n,r)=>n+r.cost,0),left=budget.amount-total;
   const guide='<div class="bp-guide'+(left<0?' over':'')+'" role="status"><div><b>'+t('Target','Objetivo')+'</b><b>'+gold(budget.amount)+'</b></div><progress max="'+Math.max(1,budget.amount)+'" value="'+Math.min(total,budget.amount)+'"></progress><b>'+gold(Math.abs(left))+' '+(left<0?t('over budget','acima do orçamento'):t('left','disponível'))+'</b><small>'+
