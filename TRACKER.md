@@ -405,3 +405,5 @@ The build summary groups shop items and antiques in purchase order, followed by 
 Build impact · Summary below items or below the wider loadout. Uses the same projections as the editors. Includes base souvenir descriptions and skill or souvenir changes, level, socket counts, preview status and amplifier use. Per-augment estimates only. Unspecified interactions, caps and rounding are not simulated.
 
 Build Planner · Item cards show base stats, active and passive effects and projected socket values. Souvenir descriptions stay on the selected card. Each skill or souvenir copy displays its own bonus before opening Edit. Build impact groups the affected fields. Approximate Ancient bonuses use ≈.
+
+Item projections appear once above sockets. The expanded editor retains the per-socket amplifier breakdown.
