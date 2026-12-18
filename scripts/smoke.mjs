@@ -258,6 +258,29 @@ try{
   assert.equal(saved.find(r=>r.matchId==='200').steamComparison.result,'win');
   assert.equal(saved.find(r=>r.matchId==='201').source,'steam-sequence');
   assert.ok(!saved.some(r=>r.matchId==='999'));
+  const isolated=await browser.newContext({storageState:await page.context().storageState()});
+  try{
+   const local=await isolated.newPage();
+   await local.route('**/*',r=>r.request().url().startsWith(url)?r.continue():r.abort());
+   await local.goto(url);
+   await local.locator('#navTracker').click();
+   await local.evaluate(()=>{
+    window.__reads=0;
+    window.MidwayReplay.parse=async(bytes,account)=>{
+     window.__reads++;
+     const id=new TextDecoder().decode(bytes).split('.')[0];
+     if(id!=='999')throw Error('Unrelated');
+     return {schema:'midway-steam-runs-v1',accountId:account,runs:[{matchId:id,hero:'Axe',result:'win',difficulty:3,date:'2026-12-08T12:00:00Z',duration:1000,itemIds:[],source:'midway-replay',classification:'dark-carnival-metadata',stats:{damage:1000,deaths:2,healing:0,bossDamage:2,damageTaken:22,kills:3,goldEarned:4500},items:[],souvenirs:[],augments:[]}]};
+    };
+   });
+   await local.locator('#ptLocalFiles').setInputFiles(folder);
+   await local.waitForFunction(()=>document.querySelector('#ptLocalResults')?.textContent.includes('1 new matches'));
+   const reads=await local.evaluate(()=>window.__reads);
+   await local.locator('#ptLocalFiles').setInputFiles(folder);
+   await local.waitForFunction(()=>document.querySelector('#ptLocalResults')?.textContent.includes('0 new matches'));
+   assert.equal(await local.evaluate(()=>window.__reads),reads*2-1);
+   assert.equal(await local.evaluate(()=>JSON.parse(localStorage.getItem('midway-steam-tracker-v1')).profiles['12345'].runs.filter(x=>x.matchId==='999').length),1);
+  }finally{await isolated.close()}
  }finally{await fs.rm(folder,{recursive:true,force:true});}
  {
   const runsBefore=await page.evaluate(()=>JSON.stringify([state.hero,state.pins,state.runAugments,state.runSouvenirs]));
