@@ -413,6 +413,7 @@ export class FreeMetadataEngine{
      if(!p)return;
      if(event.account)p.players[event.account]=event.done?'history-checked':'checking-history';
      if(event.done&&event.state&&event.state!=='ok')p.steamIssues.push({account:event.account,state:event.state,reason:event.reason||event.state});
+     if(event.done&&event.history)(p.historyChecks??=[]).push({account:event.account,...event.history});
      p.steam={total:event.total,processed:event.processed,matches:event.matches,calls:event.calls,errors:event.errors};
      p.percent=event.total?Math.floor(50*event.processed/event.total):50;write();
     },()=>this.historyRecoveryEnabled());
