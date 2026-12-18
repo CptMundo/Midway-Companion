@@ -80,6 +80,18 @@ export class AutoSync{
  const newest=new Set(fresh.map(r=>r.matchId));
  return [...ready.values()].sort((a,b)=>Number(newest.has(b.matchId))-Number(newest.has(a.matchId))||a.attempts-b.attempts||(BigInt(a.matchId)>BigInt(b.matchId)?-1:BigInt(a.matchId)<BigInt(b.matchId)?1:0)).slice(0,2);
  }
+ manualRetry(account,now,selected){
+ // Only use an unused detail slot for a recent, pending Steam lookup.
+ for(const row of this.recoveryTargets(account,[],now+DAY)){
+  if(selected.some(t=>t.matchId===row.matchId))continue;
+  const job=this.sql.exec('SELECT next_at,status FROM match_recovery WHERE match_id=?',row.matchId).toArray()[0];
+  if(job?.status!=='pending'||!(job.next_at>now))continue;
+  const own=this.cloud.archived(row.matchId).find(p=>p.account===account);
+  const age=now-Date.parse(own?.date);
+  if(age>=0&&age<=DAY)return {matchId:row.matchId,sequence:row.sequence};
+ }
+ return null;
+ }
  recordRecovery(id,now){
  const prev=this.sql.exec('SELECT attempts FROM match_recovery WHERE match_id=?',id).toArray()[0],attempts=(prev?.attempts||0)+1,ok=this.cloud.outcome(id).result!=='unknown';
  this.sql.exec('INSERT INTO match_recovery VALUES(?,?,?,?) ON CONFLICT(match_id) DO UPDATE SET attempts=excluded.attempts,next_at=excluded.next_at,status=excluded.status',id,attempts,now+Math.min(24,2**attempts)*HOUR,ok?'recovered':attempts>=MAX_RECOVERY_ATTEMPTS?'unavailable':'pending');
@@ -104,11 +116,12 @@ export class AutoSync{
  if(!key||!response.ok)return response;const raw=await response.text();if(raw.length>1000000)throw Error('auto-size');memo.set(key,raw);return new Response(raw,{status:200});
  };
  try{for(const account of users){if(!active())break;if(!this.access.member(account)||!this.status(account).optedIn)continue;
- checks++;update();progress({account,total:users.length,processed,matches,calls,errors});let state='ok';issue='';
+ checks++;update();progress({account,total:users.length,processed,matches,calls,errors});let state='ok',history=null;issue='';
  try{
  const seen=this.sql.exec('SELECT match_id FROM auto_seen WHERE account=? ORDER BY LENGTH(match_id) DESC,match_id DESC LIMIT 2000',account).toArray().map(r=>r.match_id);
  const out=await syncSteam({account,apiKey:this.env.STEAM_API_KEY,known:seen,maxLookups:0,fetchImpl:request});
  const fresh=out.runs.filter(validBackupRun);
+ history={returned:out.discovered,eligible:out.eligible,fresh:fresh.length,older:0,attempted:0,received:0,retried:false};
  // The newest page always runs first. Persist a historical cursor and spend at most one of the two existing follow-up requests on it.
  const historyState=this.sql.exec('SELECT cursor FROM auto_history_cursor WHERE account=?',account).toArray()[0];
  const pendingCursor=historyState?.cursor??(!historyState||out.runs.length===out.eligible?out.nextCursor:null);
@@ -117,13 +130,17 @@ export class AutoSync{
   detailLimit=1;
   try{const backfill=await syncSteam({account,apiKey:this.env.STEAM_API_KEY,cursor:pendingCursor,known:[...new Set([...seen,...fresh.map(r=>r.matchId)])],maxLookups:0,fetchImpl:request});older=backfill.runs.filter(validBackupRun);nextCursor=backfill.nextCursor===pendingCursor?null:backfill.nextCursor;}catch{issue||='history-backfill-failed';state='partial';}
  }
+ history.older=older.length;
  const discovered=[...new Map([...older,...fresh].map(r=>[r.matchId,r])).values()];
  this.cloud.reconcileBasic(account);
  const targets=this.recoveryTargets(account,discovered,clock()).map(({matchId,sequence})=>({matchId,sequence})).slice(0,detailLimit);
+ const retry=forced&&targets.length<detailLimit?this.manualRetry(account,clock(),targets):null;
+ if(retry)targets.push(retry);
  const candidate=targets.length<detailLimit&&recoverInventory()?this.inventoryTarget(account):null;
  const inventory=candidate&&!targets.some(t=>t.matchId===candidate.matchId)?candidate:null;
  if(inventory)targets.push(inventory);
  let details=[],attempted=[];if(targets.length&&active()){try{const d=await syncSteam({account,apiKey:this.env.STEAM_API_KEY,details:targets,maxLookups:detailLimit,fetchImpl:request});details=d.runs.filter(validBackupRun);attempted=d.attempted||[];
+ history.attempted=attempted.length;history.received=details.length;history.retried=!!retry&&attempted.includes(retry.matchId);
  if(this.access.member(account)&&this.status(account).optedIn)for(const id of attempted)if(id!==d.retryable)this.sql.exec('INSERT OR IGNORE INTO inventory_checked VALUES(?,?)',account,id);
  attempted=attempted.filter(id=>id!==inventory?.matchId);if(d.retryable){issue||='details-delayed';state='partial'}}catch{issue||='details-failed';state='partial'}}
  if(!this.access.member(account)||!this.status(account).optedIn)continue;
@@ -136,12 +153,12 @@ export class AutoSync{
  for(let i=0;i<combined.length;i+=10)this.cloud.save(account,combined.slice(i,i+10),true);
  if(combined.length)this.cloud.observeSteam(account,combined);
  this.cloud.reconcileBasic(account);
- for(const id of attempted)if(active()||details.some(r=>r.matchId===id))this.recordRecovery(id,clock());
+ for(const id of attempted)if(id===retry?.matchId?details.some(r=>r.matchId===id&&['win','loss'].includes(r.result)):active()||details.some(r=>r.matchId===id))this.recordRecovery(id,clock());
  this.ctx.storage.transactionSync(()=>{this.sql.exec('INSERT INTO auto_history_cursor VALUES(?,?) ON CONFLICT(account) DO UPDATE SET cursor=excluded.cursor',account,nextCursor);for(const run of combined)this.sql.exec('INSERT INTO auto_seen VALUES(?,?,?,?,0) ON CONFLICT(account,match_id) DO UPDATE SET sequence=COALESCE(excluded.sequence,auto_seen.sequence),detailed=MAX(auto_seen.detailed,excluded.detailed)',account,run.matchId,run.sequence||null,run.source==='steam-sequence'?1:0);for(const id of attempted)this.sql.exec('UPDATE auto_seen SET attempts=attempts+1 WHERE account=? AND match_id=? AND detailed=0',account,id)});
  for(const run of discovered)if(!tickIds.has(run.matchId)){tickIds.add(run.matchId);matches++}
  if(!out.discovered&&state==='ok')state='no-public-history';if(state==='partial')partial=true;
  }catch(e){issue||=safeSteamError(e)?.reason||'temporarily-unavailable';errors++;state='temporarily-unavailable'}
- this.sql.exec('UPDATE auto_players SET last_at=?,status=? WHERE account=?',clock(),state,account);update();processed++;progress({account,done:true,state,reason:issue,total:users.length,processed,matches,calls,errors});
+ this.sql.exec('UPDATE auto_players SET last_at=?,status=? WHERE account=?',clock(),state,account);update();processed++;progress({account,done:true,state,history,reason:issue,total:users.length,processed,matches,calls,errors});
  }
  // A later teammate's exact Steam details can fill gaps for an account checked earlier in this cycle.
  for(const account of users)if(this.access.member(account)&&this.status(account).optedIn){try{this.cloud.reconcileBasic(account)}catch{partial=true}}
