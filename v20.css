@@ -1016,6 +1016,16 @@ header .steam-identity .peer-avatar{width:36px;height:36px;flex:0 0 36px;font-si
  .bp-augment-line strong{grid-column:1/-1}
 }
 
-.bp-entry .bp-level-effect{margin-top:8px}
-.bp-entry .bp-level-effect small{display:block;margin-top:4px}
-.bp-category[data-category="3"] .bp-loadout{align-items:start}
+.bp-category .bp-loadout:has(.bp-family){align-items:start;grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr))}
+.bp-family{min-width:0;background:#1e1e31;border:1px solid #424052;border-radius:12px;padding:12px;overflow-wrap:anywhere}
+.bp-family>.bp-impact-name{color:#c5d9ff;font-size:15px}
+.bp-category .bp-family .bp-entry{background:none;border:0;border-top:1px solid #ffffff18;border-radius:0;padding:8px 0 0;margin:10px 0 0}
+.bp-family .bp-pick{display:flex;justify-content:space-between;min-height:30px}
+.bp-family .bp-pick button[data-decrement]{width:30px;min-width:30px;height:30px;padding:0;flex:none}
+.bp-family .bp-grades{display:flex;flex-wrap:wrap;gap:8px;font-size:12px;margin-top:4px}
+.bp-family .bp-bonuses{border:0;margin:7px 0 0;padding:0}
+.bp-family .bp-edit{margin-top:6px}
+.bp-impact-group h4{font-size:13px;margin:14px 0 0;color:#a7cfff}
+.bp-impact-group+.bp-impact-group h4{color:#89e7c6}
+.bp-impact-name small{margin-left:auto;white-space:nowrap;color:#c0bcd1;font-weight:400}
+.bp-impact-line>div{min-width:0}
