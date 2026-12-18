@@ -1029,3 +1029,8 @@ header .steam-identity .peer-avatar{width:36px;height:36px;flex:0 0 36px;font-si
 .bp-impact-group+.bp-impact-group h4{color:#89e7c6}
 .bp-impact-name small{margin-left:auto;white-space:nowrap;color:#c0bcd1;font-weight:400}
 .bp-impact-line>div{min-width:0}
+
+.bp-level-impact,.bp-direct-impact{margin-top:12px;border-top:1px solid #424259;padding-top:10px;font-size:12px;color:#d5c6ff}
+.bp-level-impact .bp-impact-line{color:#ecebf4;border:0;margin-top:6px;padding-top:2px}
+.bp-level-impact .bp-impact-line strong{color:#b4e9ff}
+.bp-direct-impact{color:#8de6ce;font-weight:700}
