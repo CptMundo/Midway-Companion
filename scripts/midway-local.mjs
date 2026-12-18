@@ -8,13 +8,29 @@ import {pathToFileURL} from 'node:url';
 import '../replay-parser.js';
 
 const port=37941;
-export function observe(data,steam,prev){
+export function parseGsi(raw){
+ return JSON.parse(raw,(key,value,ctx)=>key==='steamid'&&typeof value==='number'&&/^\d{17}$/.test(ctx?.source)?ctx.source:value);
+}
+export function inspectFrame(data,steam){
  const {map,player,hero,abilities}=data||{};
- const id=String(map?.matchid??'');
- if(!/^[1-9]\d{0,15}$/.test(id)||String(player?.steamid)!==steam||!/^npc_dota_hero_[a-z0-9_]{1,60}$/.test(hero?.name))return;
- const before=prev?.matchId===id&&prev.hero===hero.name?prev:null;
- const skills=Object.values(abilities||{}).filter(a=>/^[a-z][a-z0-9_]{1,75}$/.test(a?.name)&&Number.isInteger(a.level)&&a.level>0&&a.level<=100).slice(0,32);
- if(!before&&map.name!=='camp2'&&!skills.some(a=>a.name.endsWith('_dc')))return;
+ const raw=String(map?.matchid??map?.match_id??'');
+ const id=/^[1-9]\d{0,15}$/.test(raw)?raw:null;
+ const skills=Object.values(abilities||{}).filter(a=>typeof a?.name==='string'&&/^[a-z][a-z0-9_]{1,75}$/.test(a.name)&&Number.isInteger(a.level)&&a.level>0&&a.level<=100).slice(0,32);
+ const event=/(?:^|[\\/])camp2(?:\.vmap(?:_c)?)?$/i.test(map?.name??'')||skills.some(a=>a.name.endsWith('_dc'));
+ const sid=String(player?.steamid??'');
+ const account=String(player?.accountid??player?.account_id??'');
+ const owner=/^\d{17}$/.test(steam)&&Boolean(sid||account)&&(!sid||sid===steam)&&(!account||account===String(BigInt(steam)-76561197960265728n));
+ const validHero=typeof hero?.name==='string'&&/^npc_dota_hero_[a-z0-9_]{1,60}$/.test(hero.name);
+ const reason=!map?'Waiting for map':!sid&&!account?'Missing player ID':!owner?'Different player':!validHero?'Missing hero':
+  !id&&raw!==''&&raw!=='0'?'Invalid match ID':!event?'No Midway marker':!id?'Event without match ID':'Midway detected';
+ return {reason,id,event,skills,ready:['Midway detected','Event without match ID','No Midway marker'].includes(reason)};
+}
+export function observe(data,steam,prev){
+ const {player,hero}=data||{};
+ const {id,skills,event,ready}=inspectFrame(data,steam);
+ if(!ready)return;
+ const before=id&&prev?.matchId===id&&prev.hero===hero.name?prev:null;
+ if(!before&&!event)return;
  const levels={...before?.highestObserved};
  for(const a of skills)levels[a.name]=Math.max(typeof levels[a.name]==='number'?levels[a.name]:0,a.level);
  if(Object.keys(levels).length>128)return;
@@ -29,7 +45,7 @@ export function listen(token,accept){
   try{
    let size=0;const chunks=[];
    for await(const b of req){size+=b.length;if(size>262144)return end(413);chunks.push(b)}
-   await accept(JSON.parse(Buffer.concat(chunks)));
+   await accept(parseGsi(Buffer.concat(chunks).toString('utf8')));
    end(200);
   }catch{end(400)}
  });
@@ -84,16 +100,26 @@ async function main(){
   await writeFile(cfg,config,{flag:'wx'});
  }
  const steam=String(76561197960265728n+BigInt(account));
- let first=true,pending=Promise.resolve();
+ let first=true,lastStatus='',lastFrame=0,pending=Promise.resolve();
+ let lastEvent=null;
  const server=listen(token,data=>{
   if(first){first=false;console.log('Dota connected. Waiting for event data.')}
   pending=pending.then(async()=>{
-   const id=String(data?.map?.matchid??'');
-   if(!/^[1-9]\d{0,15}$/.test(id))return;
-   const file=join(out,id+'.observed.json'),prev=await load(file,null);
+   const {id,ready,reason,skills}=inspectFrame(data,steam);
+   const file=join(out,id?id+'.observed.json':'unlinked-latest.json');
+   const prev=ready?await load(file,null):null;
    const current=observe(data,steam,prev);
+   const status=[current&&id?'Tracking Midway':reason,id?'match ID present':'no match ID',skills.length+' skills'].join(' | ');
+   if(status!==lastStatus||Date.now()-lastFrame>60000){
+    if(status!==lastStatus)console.log(status);
+    lastFrame=Date.now();
+    await save(join(out,'gsi-status.json'),{at:new Date(lastFrame).toISOString(),status,lastEvent:current?new Date(lastFrame).toISOString():lastEvent});
+    if(current)lastEvent=new Date(lastFrame).toISOString();
+    lastStatus=status;
+   }
+   if(current&&!id&&prev)delete prev.observedAt;
    if(current&&JSON.stringify(current)!==JSON.stringify(prev)){
-    await save(file,current);
+    await save(file,id?current:{...current,observedAt:new Date().toISOString()});
     console.log(current.hero,current.highestObserved);
    }
   }).catch(()=>console.error('Could not save observation.'));
