@@ -271,11 +271,14 @@ try{
   assert.ok(await itemCard.locator('.bp-stats').isVisible());
   await boots.locator('summary').click();
   for(const [i,v] of ['active0','active1','active1','active3','active0'].entries())await boots.locator('select').nth(i).selectOption(v);
-  assert.deepEqual(await boots.locator('.bp-diff b').allTextContents(),['2,812.5','2,812.5']);
+  assert.deepEqual(await itemCard.locator('.bp-item-line b').allTextContents(),['2,812.5','2,812.5']);
   await boots.locator('select').first().selectOption('stats0');
-  assert.equal(await boots.locator('.bp-diff').count(),9);
+  assert.equal(await itemCard.locator('.bp-item-line').count(),9);
   await boots.locator('select').last().selectOption('amp2');
-  assert.equal(await boots.locator('.bp-diff b').last().innerText(),'2,765.63');
+  assert.equal(await itemCard.locator('.bp-item-line b').last().innerText(),'2,765.63');
+  assert.equal(await boots.locator('.bp-results,.bp-item-line').count(),0);
+  assert.equal(await itemCard.locator('.bp-item-gains').count(),1);
+  assert.ok(await boots.locator('.bp-amplified').isVisible());
   await boots.locator('summary').click();
   assert.match(await itemCard.locator('.bp-item-gains').innerText(),/2,765\.63/);
   await boots.locator('summary').click();
