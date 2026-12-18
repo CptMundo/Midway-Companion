@@ -74,7 +74,7 @@ const abilityBases={"hoodwink_acorn_shot":{"bounce_count":[5,6,7,8],"acorn_shot_
 const reductions=new Set(["gyrocopter_side_gunner_spawn_ability_dc.sidegunner_fire_rate","bex_howling_mass.horror_release_threshold","bex_tendril.attack_rate_tooltip","item_dark_carnival_relic_moon_glaive.damage_reduction_percent","item_dark_carnival_relic_side_gunner.sidegunner_fire_rate","item_dark_carnival_relic_trample_hooves.step_distance","item_dark_carnival_relic_bandits_net.pulse_interval","item_dark_carnival_relic_conifer_caltrops.tree_distance","item_dark_carnival_relic_chilling_cane.bonus_manacost_pct","item_dark_carnival_relic_kraken_shell.damage_cleanse","item_dark_carnival_relic_proximity_mine.distance_per_mine","item_dark_carnival_relic_deploy_turrets.missile_spawn_interval","item_dark_carnival_relic_revenant_charm.base_attack_time","item_dark_carnival_relic_spare_coil.attack_rate"]);
 function augmentEditor(r,rows){
  const cfg=plan().modifiers?.[r.id]||{};
- const tiers=buildRanks().map((name,i)=>({name:name+(i===4?' ≈':''),i})).filter(({i})=>r.groups.some(g=>g.values.some(v=>!!buildValue(v,i))));
+ const tiers=availableRanks(r);
  if(!tiers.length)return '';
  const tier=tiers.find(x=>x.i===cfg.tier)?.i??tiers[0].i;
  const fields=r.groups.flatMap(g=>g.values.map(v=>{
@@ -224,10 +224,27 @@ function explain(v){
  const start=v.tiers.findIndex(x=>Number(x)!==0);
  return (descriptions[key]||statName(key))+(start>0?' · '+t('From ','A partir de ')+rank()[start]:'');
 }
-function comparison(a){
+const availableRanks=r=>buildRanks().map((name,i)=>({name:name+(i===4?' ≈':''),i})).filter(({i})=>r.groups.some(g=>g.values.some(v=>!!buildValue(v,i))));
+function comparison(a,ids=[]){
+ const ranks=availableRanks(a),counts=[0,0,0,0,0];
+ for(const id of ids){
+  const tier=ranks.find(x=>x.i===plan().modifiers?.[id]?.tier)??ranks[0];
+  if(tier)counts[tier.i]++;
+ }
+ let row=0;
  return '<div class="bp-compare">'+a.groups.map(g=>
  (a.groups.length>1?'<b>'+E(g.name)+'</b>':'')+
- g.values.map(v=>'<div class="bp-measure">'+E(explain(v))+'</div><div class="souv-ranks">'+buildRanks().map((name,i)=>'<div class="souv-rank rank-'+i+'"><small>'+E(name)+'</small><b>'+(Number.isFinite(buildValue(v,i))?(i===4&&v.tiers.length===4?'≈':'')+E(buildValue(v,i)):'—')+'</b></div>').join('')+'</div>').join('')).join('')+'</div>';
+ g.values.map(v=>{
+  const index=row++;
+  return '<div class="bp-measure">'+E(explain(v))+'</div><div class="souv-ranks">'+buildRanks().map((name,i)=>{
+   const value=buildValue(v,i),enabled=ranks.some(x=>x.i===i);
+   const label=t('Add ','Adicionar ')+a.name+' · '+name+' · '+explain(v);
+   const number=Number.isFinite(value)?(i===4&&v.tiers.length===4?'≈':'')+E(value):'—';
+   return '<button type="button" class="souv-rank rank-'+i+'" data-add-tier="'+i+'" data-effect="'+index+'" data-count="'+counts[i]+'" '+(enabled?'':'disabled ')+
+    'aria-label="'+E(enabled?label:name+' · '+t('Unavailable','Indisponível'))+' · '+number+' · ×'+counts[i]+'">'+
+    '<small>'+E(name)+'</small><b>'+number+'</b><em>'+(counts[i]?'×'+counts[i]+' +':enabled?'+':'—')+'</em></button>';
+  }).join('')+'</div>';
+ }).join('')).join('')+'</div>';
 }
 function catalog(h){
 
@@ -310,8 +327,9 @@ function builds(el,picker=null){
    const section=subset.filter(x=>x.group===i);
    if(!section.length)return '';
    return (page===0?'<h3 class="bp-section">'+(i?'Antiques':t('Regular shop','Loja normal'))+' <span>'+section.length+'</span></h3>':'')+section.map(r=>{
-   const copies=picks.filter(id=>rootId(id)===r.id).length,on=copies>0;
-   return '<article><button data-build-id="'+E(r.id)+'" aria-pressed="'+on+'">'+r.art+'<span><b>'+E(r.name)+'</b><small>'+(r.cost?gold(r.cost):'')+(r.cost&&r.info?' · ':'')+E(r.info)+'</small>'+(r.group<=1?'<small class="bp-cap">Sockets · '+socketState(r).label+'</small>':'')+'</span><strong class="bp-add">'+(on&&r.group>=3?'×'+copies+t(' + Add',' + Adicionar'):on?t('✓ Added','✓ Na build'):t('+ Add','+ Adicionar'))+'</strong></button>'+r.more+'</article>';
+   const ids=picks.filter(id=>rootId(id)===r.id),on=ids.length>0;
+   if(r.group>=3)return '<article data-build-id="'+E(r.id)+'" class="bp-augment'+(on?' has-copies':'')+'"><div class="bp-aug-head">'+r.art+'<div><b>'+E(r.name)+'</b>'+(r.info?'<small>'+E(r.info)+'</small>':'')+'</div><small aria-live="polite">'+(on?'×'+ids.length+t(' in build',' na build'):t('Pick rarity','Escolhe a raridade'))+'</small></div>'+comparison(r,ids)+'</article>';
+   return '<article><button data-build-id="'+E(r.id)+'" aria-pressed="'+on+'">'+r.art+'<span><b>'+E(r.name)+'</b><small>'+(r.cost?gold(r.cost):'')+(r.cost&&r.info?' · ':'')+E(r.info)+'</small>'+(r.group<=1?'<small class="bp-cap">Sockets · '+socketState(r).label+'</small>':'')+'</span><strong class="bp-add">'+(on?t('✓ Added','✓ Na build'):t('+ Add','+ Adicionar'))+'</strong></button>'+r.more+'</article>';
    }).join('');
   }).join('')||'<p>'+t('No matches','Sem resultados')+'</p>';
   for(const img of body.querySelectorAll('img')){img.addEventListener('error',()=>img.remove(),{once:true});if(img.complete&&!img.naturalWidth)img.remove()}
@@ -373,14 +391,16 @@ function builds(el,picker=null){
   const d=btn.dataset;
   if(d.unlink){detach(d.unlink);saveBuild();paint();return}
   if(d.pool!==undefined){page=Number(d.pool);search='';get('Search').value='';paint();return}
-  const id=d.buildId||d.remove||d.move,r=id&&resolve(id);if(!r)return;
+  const card=btn.closest(".bp-augment"),id=card?.dataset.buildId||d.buildId||d.remove||d.move,r=id&&resolve(id);if(!r)return;
   const p=plan().picks,i=p.indexOf(id);
-  if(d.buildId&&r.group>=3){
+  if(card&&r.group>=3){
+   const tier=Number(d.addTier);
+   if(!availableRanks(r).some(x=>x.i===tier))return;
    if(r.parent&&!p.includes(r.parent))p.push(r.parent);
    const previous=p.findLast(key=>rootId(key)===id);
    let key=id,n=2;
    while(p.includes(key))key=id+'#'+n++;
-   if(previous)(plan().modifiers??={})[key]={...plan().modifiers[previous]};
+   (plan().modifiers??={})[key]={...plan().modifiers?.[previous],tier};
    p.push(key);
   }else if(d.move){if(i>0)[p[i-1],p[i]]=[p[i],p[i-1]]}
   else if(i>=0){
@@ -391,6 +411,7 @@ function builds(el,picker=null){
    plan().picks=p.filter(k=>k!==id&&!linked.includes(k));
   }else{if(r.parent&&!p.includes(r.parent))p.push(r.parent);p.push(id)}
   saveBuild();paint();
+  if(card)Array.from(get("Cards").querySelectorAll(".bp-augment")).find(x=>x.dataset.buildId===id)?.querySelector('[data-add-tier="'+d.addTier+'"][data-effect="'+d.effect+'"]')?.focus({preventScroll:true});
  };
  paint();
 }
