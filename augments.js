@@ -225,7 +225,11 @@ function explain(v){
  return (descriptions[key]||statName(key))+(start>0?' · '+t('From ','A partir de ')+rank()[start]:'');
 }
 const availableRanks=r=>buildRanks().map((name,i)=>({name:name+(i===4?' ≈':''),i})).filter(({i})=>r.groups.some(g=>g.values.some(v=>!!buildValue(v,i))));
-function comparison(a,ids=[]){
+function chosenRank(r,id){
+ const ranks=availableRanks(r);
+ return ranks.find(x=>x.i===plan().modifiers?.[id]?.tier)??ranks[0];
+}
+function comparison(a,ids=[],selected){
  const ranks=availableRanks(a),counts=[0,0,0,0,0];
  for(const id of ids){
   const tier=ranks.find(x=>x.i===plan().modifiers?.[id]?.tier)??ranks[0];
@@ -238,11 +242,11 @@ function comparison(a,ids=[]){
   const index=row++;
   return '<div class="bp-measure">'+E(explain(v))+'</div><div class="souv-ranks">'+buildRanks().map((name,i)=>{
    const value=buildValue(v,i),enabled=ranks.some(x=>x.i===i);
-   const label=t('Add ','Adicionar ')+a.name+' · '+name+' · '+explain(v);
+   const label=t('Select ','Selecionar ')+a.name+' · '+name+' · '+explain(v);
    const number=Number.isFinite(value)?(i===4&&v.tiers.length===4?'≈':'')+E(value):'—';
-   return '<button type="button" class="souv-rank rank-'+i+'" data-add-tier="'+i+'" data-effect="'+index+'" data-count="'+counts[i]+'" '+(enabled?'':'disabled ')+
+   return '<button type="button" class="souv-rank rank-'+i+'" aria-pressed="'+(selected===i)+'" data-add-tier="'+i+'" data-effect="'+index+'" data-count="'+counts[i]+'" '+(enabled?'':'disabled ')+
     'aria-label="'+E(enabled?label:name+' · '+t('Unavailable','Indisponível'))+' · '+number+' · ×'+counts[i]+'">'+
-    '<small>'+E(name)+'</small><b>'+number+'</b><em>'+(counts[i]?'×'+counts[i]+' +':enabled?'+':'—')+'</em></button>';
+    '<small>'+E(name)+'</small><b>'+number+'</b><em>'+(counts[i]?'×'+counts[i]:enabled?(selected===i?'✓':''):'—')+'</em></button>';
   }).join('')+'</div>';
  }).join('')).join('')+'</div>';
 }
@@ -302,11 +306,25 @@ function builds(el,picker=null){
   body.onclick=e=>{const b=e.target.closest('[data-pick-hero]');if(b)pick(b.dataset.pickHero)};
   return;
  }
+ const selections=new Map();
+ function actions(r,ids){
+  const tier=selections.get(r.id),rank=availableRanks(r).find(x=>x.i===tier);
+  const matches=rank?ids.filter(id=>chosenRank(r,id)?.i===tier):[];
+  const last=matches.at(-1);
+  return '<div class="bp-actions"><span aria-live="polite">'+(rank?E(rank.name)+' · ×'+matches.length:t('Select a rarity','Seleciona a raridade'))+'</span>'+
+   '<button type="button" data-less '+(last?'':'disabled')+'>'+t('− Remove','− Remover')+'</button>'+
+   '<button type="button" data-confirm-tier '+(rank?'':'disabled')+'>'+t('+ Add','+ Adicionar')+'</button></div>';
+ }
+ function editor(r,rows,expanded){
+  if(r.group<3)return sockets(r,expanded.has(r.id),rows);
+  const rank=chosenRank(r,r.id);
+  return '<details class="bp-edit" data-sockets="'+E(r.id)+'" '+(expanded.has(r.id)?'open':'')+'><summary>'+rarityMarker[rank.i]+' '+E(rank.name)+' · '+t('Edit & results','Editar e resultados')+'</summary>'+augmentEditor(r,rows)+'</details>';
+ }
  const b=current(),entries=catalog(heroPick),lookup=new Map(entries.map(x=>[x.id,x]));
  const resolve=id=>{const r=lookup.get(rootId(id));return r&&r.id!==id?{...r,id}:r};
  const groups=[t('Shop','Loja'),'Antiques','Souvenirs',t('Skill augments','Augments de skills'),t('Souvenir augments','Augments de Souvenirs')];
  const options=b.plans.map((p,i)=>'<option value="'+i+'" '+(i===b.index?'selected':'')+'>'+E(p.name||'Build '+(i+1))+'</option>').join('');
- body.innerHTML='<div class="bp-layout"><aside><div class="bp-order">'+t('My builds','As minhas builds')+'</div><div class="bp-row"><select id="bpPlans" aria-label="Build">'+options+'</select><button id="bpNew">+ '+t('New','Nova')+'</button></div><label class="bp-rename">'+t('Build name','Nome da build')+'<input id="bpName" maxlength="48" aria-label="'+t('Build name','Nome da build')+'" value="'+E(plan().name)+'"></label><div class="bp-row"><button id="bpCopy">'+t('Duplicate','Duplicar')+'</button><button id="bpDelete">'+t('Delete','Apagar')+'</button></div><div id="bpList"></div></aside><div class="bp-catalog"><div id="bpTabs"></div><input type="search" aria-label="'+t('Search by name or effect','Pesquisar por nome ou efeito')+'" id="bpSearch" placeholder="'+t('Search by name or effect · range, lifesteal, armor…','Pesquisar por nome ou efeito · alcance, lifesteal, armor…')+'" value="'+E(search)+'"><div class="bp-grid" id="bpCards"></div><p class="notice">'+t('Base prices before discounts. Regular shop pool','Preços base antes de descontos. Itens normais da loja')+' · <a href="https://dotaantiques.com/items" target="_blank" rel="noopener noreferrer">Dota Antiques</a> · 16/12/2026 · <a href="https://midwaywiki.com/items" target="_blank" rel="noopener noreferrer">Sockets · Midway Wiki</a></p></div></div>';
+ body.innerHTML='<div class="bp-layout"><aside><div class="bp-tools"><div class="bp-order">'+t('My builds','As minhas builds')+'</div><div class="bp-row"><select id="bpPlans" aria-label="Build">'+options+'</select><button id="bpNew">+ '+t('New','Nova')+'</button></div><label class="bp-rename">'+t('Build name','Nome da build')+'<input id="bpName" maxlength="48" aria-label="'+t('Build name','Nome da build')+'" value="'+E(plan().name)+'"></label><div class="bp-row"><button id="bpCopy">'+t('Duplicate','Duplicar')+'</button><button id="bpDelete">'+t('Delete','Apagar')+'</button></div></div><div id="bpList"></div></aside><div class="bp-catalog"><div id="bpTabs"></div><input type="search" aria-label="'+t('Search by name or effect','Pesquisar por nome ou efeito')+'" id="bpSearch" placeholder="'+t('Search by name or effect · range, lifesteal, armor…','Pesquisar por nome ou efeito · alcance, lifesteal, armor…')+'" value="'+E(search)+'"><div class="bp-grid" id="bpCards"></div><p class="notice">'+t('Base prices before discounts. Regular shop pool','Preços base antes de descontos. Itens normais da loja')+' · <a href="https://dotaantiques.com/items" target="_blank" rel="noopener noreferrer">Dota Antiques</a> · 16/12/2026 · <a href="https://midwaywiki.com/items" target="_blank" rel="noopener noreferrer">Sockets · Midway Wiki</a></p></div></div>';
  const budget=window.midwayBuildBudget?.()||{count:0,amount:35000};
  function paint(){
   get('Warning').textContent=warning;
@@ -315,10 +333,10 @@ function builds(el,picker=null){
   const total=rows.reduce((n,r)=>n+r.cost,0),left=budget.amount-total;
   const guide='<div class="bp-guide'+(left<0?' over':'')+'" role="status"><div><b>'+t('Target','Objetivo')+'</b><b>'+gold(budget.amount)+'</b></div><progress max="'+Math.max(1,budget.amount)+'" value="'+Math.min(total,budget.amount)+'"></progress><b>'+gold(Math.abs(left))+' '+(left<0?t('over budget','acima do orçamento'):t('left','disponível'))+'</b><small>'+
     (budget.count>=5?t('Median gold earned across '+budget.count+' recorded matches.','Mediana do ouro ganho em '+budget.count+' partidas com dados.'):t('Estimate from 4 replays. Personal median after 5 matches with gold data.','Estimativa de 4 replays. Mediana pessoal após 5 partidas com ouro registado.'))+' '+t('Before discounts and other purchases.','Antes de descontos e outras compras.')+'</small></div>';
-  const expanded=new Set([...body.querySelectorAll('.bp-sockets[open]')].map(d=>d.dataset.sockets));
+  const expanded=new Set([...body.querySelectorAll('[data-sockets][open]')].map(d=>d.dataset.sockets));
   get('Cards').dataset.page=page;
-  get('List').innerHTML='<div class="bp-total"><b>'+E(heroPick)+'</b><strong>'+gold(total)+'</strong></div>'+guide+'<div class="bp-order">'+t('Purchase order','Ordem de compra')+'</div>'+
-   (rows.length?rows.map((r,i)=>'<div class="bp-pick">'+r.art+'<div><small>'+E(groups[r.group])+E(copyLabel(r.id,rows))+(r.parent?' · '+E(r.info):'')+'</small><b>'+E(r.name)+'</b></div><button data-move="'+E(r.id)+'" '+(!i?'disabled':'')+' aria-label="'+t('Move up','Subir')+' '+E(r.name)+'">↑</button><button data-remove="'+E(r.id)+'" aria-label="'+t('Remove','Remover')+' '+E(r.name)+'">×</button></div>'+(r.group>=3?augmentEditor(r,rows):sockets(r,expanded.has(r.id),rows))).join(''):'<p class="notice">'+t('Pick items in purchase order. Add souvenirs and upgrades to plan the run.','Escolhe itens por ordem de compra. Acrescenta Souvenirs e melhorias para planear a run.')+'</p>');
+  get('List').innerHTML='<div class="bp-balance"><div class="bp-total"><b>'+E(heroPick)+'</b><strong>'+gold(total)+'</strong></div>'+guide+'</div><div class="bp-order">'+t('Your build','A tua build')+' · '+rows.length+'</div><div class="bp-loadout">'+
+   (rows.length?rows.map((r,i)=>'<div class="bp-entry"><div class="bp-pick"><span class="bp-num">'+(i+1)+'</span>'+r.art+'<div><small>'+E(groups[r.group])+E(copyLabel(r.id,rows))+(r.parent?' · '+E(r.info):'')+'</small><b>'+E(r.name)+'</b></div><button data-move="'+E(r.id)+'" '+(!i?'disabled':'')+' aria-label="'+t('Move earlier','Antecipar')+' '+E(r.name)+'">←</button><button data-remove="'+E(r.id)+'" aria-label="'+t('Remove','Remover')+' '+E(r.name)+'">×</button></div>'+editor(r,rows,expanded)+'</div>').join(''):'<p class="notice">'+t('Pick items in purchase order. Add souvenirs and upgrades to plan the run.','Escolhe itens por ordem de compra. Acrescenta Souvenirs e melhorias para planear a run.')+'</p>')+'</div>';
   const inPool=(x,i)=>i===0?x.group<=1:x.group===i;
   get('Tabs').innerHTML=groups.map((g,i)=>i===1?'':'<button data-pool="'+i+'" aria-pressed="'+(page===i)+'">'+(i===0?t('Items','Itens'):E(g))+' · '+entries.filter(x=>inPool(x,i)).length+'</button>').join('');
   const words=normalize(search).match(/(?:attack|cast) range|\S+/g)||[];
@@ -328,7 +346,7 @@ function builds(el,picker=null){
    if(!section.length)return '';
    return (page===0?'<h3 class="bp-section">'+(i?'Antiques':t('Regular shop','Loja normal'))+' <span>'+section.length+'</span></h3>':'')+section.map(r=>{
    const ids=picks.filter(id=>rootId(id)===r.id),on=ids.length>0;
-   if(r.group>=3)return '<article data-build-id="'+E(r.id)+'" class="bp-augment'+(on?' has-copies':'')+'"><div class="bp-aug-head">'+r.art+'<div><b>'+E(r.name)+'</b>'+(r.info?'<small>'+E(r.info)+'</small>':'')+'</div><small aria-live="polite">'+(on?'×'+ids.length+t(' in build',' na build'):t('Pick rarity','Escolhe a raridade'))+'</small></div>'+comparison(r,ids)+'</article>';
+   if(r.group>=3)return '<article data-build-id="'+E(r.id)+'" class="bp-augment'+(on?' has-copies':'')+'"><div class="bp-aug-head">'+r.art+'<div><b>'+E(r.name)+'</b>'+(r.info?'<small>'+E(r.info)+'</small>':'')+'</div><small aria-live="polite">'+(on?'×'+ids.length+t(' in build',' na build'):'')+'</small></div>'+comparison(r,ids,selections.get(r.id))+actions(r,ids)+'</article>';
    return '<article><button data-build-id="'+E(r.id)+'" aria-pressed="'+on+'">'+r.art+'<span><b>'+E(r.name)+'</b><small>'+(r.cost?gold(r.cost):'')+(r.cost&&r.info?' · ':'')+E(r.info)+'</small>'+(r.group<=1?'<small class="bp-cap">Sockets · '+socketState(r).label+'</small>':'')+'</span><strong class="bp-add">'+(on?t('✓ Added','✓ Na build'):t('+ Add','+ Adicionar'))+'</strong></button>'+r.more+'</article>';
    }).join('');
   }).join('')||'<p>'+t('No matches','Sem resultados')+'</p>';
@@ -392,9 +410,21 @@ function builds(el,picker=null){
   if(d.unlink){detach(d.unlink);saveBuild();paint();return}
   if(d.pool!==undefined){page=Number(d.pool);search='';get('Search').value='';paint();return}
   const card=btn.closest(".bp-augment"),id=card?.dataset.buildId||d.buildId||d.remove||d.move,r=id&&resolve(id);if(!r)return;
-  const p=plan().picks,i=p.indexOf(id);
-  if(card&&r.group>=3){
+  const p=plan().picks,top=btn.getBoundingClientRect().top;
+  if(card&&d.addTier!==undefined){
    const tier=Number(d.addTier);
+   if(!availableRanks(r).some(x=>x.i===tier))return;
+   selections.set(id,tier);
+   const ids=p.filter(k=>rootId(k)===id);
+   card.querySelector('.bp-compare').outerHTML=comparison(r,ids,tier);
+   card.querySelector('.bp-actions').outerHTML=actions(r,ids);
+   card.querySelector('[data-add-tier="'+tier+'"][data-effect="'+d.effect+'"]').focus({preventScroll:true});
+   return;
+  }
+  const removeId=card&&d.less!==undefined?p.findLast(k=>rootId(k)===id&&chosenRank(r,k)?.i===selections.get(id)):id;
+  const i=p.indexOf(removeId);
+  if(card&&d.confirmTier!==undefined){
+   const tier=selections.get(id);
    if(!availableRanks(r).some(x=>x.i===tier))return;
    if(r.parent&&!p.includes(r.parent))p.push(r.parent);
    const previous=p.findLast(key=>rootId(key)===id);
@@ -404,14 +434,21 @@ function builds(el,picker=null){
    p.push(key);
   }else if(d.move){if(i>0)[p[i-1],p[i]]=[p[i],p[i-1]]}
   else if(i>=0){
-   const linked=p.filter(k=>resolve(k)?.parent===id);
+   const linked=p.filter(k=>resolve(k)?.parent===removeId);
    if(linked.length&&!confirm(t('Remove the associated augments too?','Remover também os Augments associados?')))return;
-   for(const key of [id,...linked])if(key.startsWith('u:')){detach(key);if(plan().modifiers)delete plan().modifiers[key]}
-   if(plan().sockets)delete plan().sockets[id];
-   plan().picks=p.filter(k=>k!==id&&!linked.includes(k));
-  }else{if(r.parent&&!p.includes(r.parent))p.push(r.parent);p.push(id)}
+   for(const key of [removeId,...linked])if(key.startsWith('u:')){detach(key);if(plan().modifiers)delete plan().modifiers[key]}
+   if(plan().sockets)delete plan().sockets[removeId];
+   plan().picks=p.filter(k=>k!==removeId&&!linked.includes(k));
+  }else if(!card){if(r.parent&&!p.includes(r.parent))p.push(r.parent);p.push(id)}
   saveBuild();paint();
-  if(card)Array.from(get("Cards").querySelectorAll(".bp-augment")).find(x=>x.dataset.buildId===id)?.querySelector('[data-add-tier="'+d.addTier+'"][data-effect="'+d.effect+'"]')?.focus({preventScroll:true});
+  if(card||d.buildId){
+   const next=Array.from(get('Cards').querySelectorAll('[data-build-id]')).find(x=>x.dataset.buildId===id);
+   const action=card?next?.querySelector(d.less!==undefined?'[data-less]':'[data-confirm-tier]'):next;
+   if(action){
+    window.scrollBy({top:action.getBoundingClientRect().top-top,behavior:'instant'});
+    (action.disabled?next.querySelector('[data-confirm-tier]'):action).focus({preventScroll:true});
+   }
+  }
  };
  paint();
 }
