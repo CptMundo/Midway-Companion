@@ -409,3 +409,5 @@ Build Planner · Item cards show base stats, active and passive effects and proj
 Item projections appear once above sockets. The expanded editor retains the per-socket amplifier breakdown.
 
 Build Planner · One skill card per augment with counts by rarity. Edit preserves individual item links and rarities. Only offer equipment when an item slot is available or assigned. Ability levels show base progression where known, with partial gains labelled up to the last documented level. Counter Helix thresholds from https://dotaantiques.com/augments/counter-helix. No extrapolation past level 4 for Axe.
+
+Build Planner · Shared base level per skill augment stack. Each row displays rarity, individual bonus and compact removal. Item links and saved copy IDs are preserved.
