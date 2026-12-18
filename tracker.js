@@ -505,7 +505,7 @@ function syncProgressMarkup(all){
 function performanceCards(metrics,total){return '<div class="pt-metric-grid">'+metrics.map(([k,a])=>'<article class="pt-metric-card"><div class="pt-metric-heading" title="'+a.count+'/'+total+' '+t('measured runs','runs medidas')+'"><small>'+esc(label(k))+'</small></div><div class="pt-metric-details"><span class="pt-value-avg">'+t('Avg','Média')+'<b>'+nf(a.average)+'</b></span><span class="pt-value-best">'+(k==='deaths'?t('Most deaths','Mais mortes'):t('Best run','Melhor run'))+'<b>'+nf(a.best)+'</b></span><span class="pt-value-total">'+t('Total','Total')+'<b>'+nf(a.count?a.total:null)+'</b></span></div></article>').join('')+'</div>';}
 function difficultyCards(groups){return groups.length?'<div class="pt-difficulty-grid">'+[...groups].sort((a,b)=>Number(a.key)-Number(b.key)).map(g=>'<article class="pt-metric-card"><div class="topline"><b>D'+esc(g.key)+'</b><strong class="pt-difficulty-rate">'+percent(g.winRate)+'</strong></div><div class="pt-metric-details"><span>'+t('Runs','Runs')+' <b>'+g.runs+'</b></span><span>'+t('Wins','Vitórias')+' <b>'+(g.wins+g.losses?g.wins:'—')+'</b></span></div><div class="pt-win-track"><i style="width:'+Math.max(0,Math.min(100,(g.winRate||0)))+'%"></i></div><div class="pt-metric-details">'+['damage','healing'].filter(k=>MidwayStats.showCombat&&g.metrics[k].count).map(k=>'<span>'+(k==='damage'?t('Avg damage','Dano médio'):t('Avg healing','Cura média'))+' <b>'+nf(g.metrics[k].average)+'</b></span>').join('')+'</div></article>').join('')+'</div>':'<p class="pt-unavailable">'+t('Difficulty data is not available yet.','Dados de dificuldade ainda indisponíveis.')+'</p>';}
 let partyReplayStatus='',partyReplayBusy=false;
-let replayWatch=null;
+let replayWatch=null,partyBatch=null,localReplayMessage='';
 const replayPriority=r=>!knownNumber(r.stats?.damage??r.archivedDamage)||!r.difficulty||!Array.isArray(r.souvenirs)||!Array.isArray(r.items);
 function watchControls(){
  if(typeof window.showDirectoryPicker!=='function')return '';
@@ -597,12 +597,39 @@ function partyReplayPanel(){
  const priority=r=>!knownNumber(r.stats?.damage??r.archivedDamage)||!r.difficulty||!Array.isArray(r.souvenirs);
  const targets=gaps.sort((a,b)=>Number(priority(b))-Number(priority(a))||Date.parse(b.date)-Date.parse(a.date)).slice(0,5);
  const list=targets.length?'<p><b>'+t('Suggested replay IDs','IDs de replay sugeridos')+'</b></p>'+targets.map(r=>'<p><code>'+esc(r.matchId)+'</code> · '+esc(r.hero)+' · '+esc(new Date(r.date).toLocaleDateString(pt()?'pt-PT':'en-GB'))+'</p>').join(''):'';
- return '<details id="partyReplayPanel" '+(partyReplayStatus?'open':'')+'><summary>'+t('Recover a match from Dota replay · Owner','Recuperar partida por replay do Dota · Admin')+'</summary><p class="notice">'+t('Download the replay in Dota, then choose its .dem file under game/dota/replays. Choose a group replay even if you did not play. Local automatic scanning uses your history. The file stays here. Confirm before sharing the event table with the private server.','Transfere o replay no Dota e escolhe o ficheiro .dem em game/dota/replays. Podes escolher um replay do grupo mesmo sem teres jogado. A leitura automática local usa o teu histórico. O ficheiro fica neste computador. Confirma antes de partilhar a tabela do evento com o servidor privado.')+'</p>'+watchControls()+list+'<button id="pickPartyReplay" type="button" '+(partyReplayBusy||busy||autoDetail?'disabled':'')+'>'+t('Choose replay','Escolher replay')+'</button><input hidden type="file" id="partyReplayFile" accept=".dem"><p id="partyReplayStatus" role="status">'+esc(partyReplayStatus)+'</p></details>';
+ return '<details id="partyReplayPanel" '+(partyReplayStatus?'open':'')+'><summary>'+t('Recover a match from Dota replay · Owner','Recuperar partida por replay do Dota · Admin')+'</summary><p class="notice">'+t('Download the replay in Dota, then choose its .dem file under game/dota/replays. Choose a group replay even if you did not play. Local automatic scanning uses your history. The file stays here. Confirm before sharing the event table with the private server.','Transfere o replay no Dota e escolhe o ficheiro .dem em game/dota/replays. Podes escolher um replay do grupo mesmo sem teres jogado. A leitura automática local usa o teu histórico. O ficheiro fica neste computador. Confirma antes de partilhar a tabela do evento com o servidor privado.')+'</p>'+'<p class="notice">'+t('Select several .dem files for the group. One confirmation per batch, about 12 seconds per match.','Seleciona vários .dem para o grupo. Uma confirmação por lote, cerca de 12 segundos por partida.')+'</p>'+(partyBatch?'<button type="button" id="stopPartyBatch">'+t('Stop after this match','Parar após esta partida')+'</button>':'')+watchControls()+list+'<button id="pickPartyReplay" type="button" '+(partyReplayBusy||busy||autoDetail?'disabled':'')+'>'+t('Choose replays','Escolher replays')+'</button><input hidden type="file" id="partyReplayFile" accept=".dem" multiple><p id="partyReplayStatus" role="status">'+esc(partyReplayStatus)+'</p></details>';
 }
-async function recoverPartyReplay(file,watch=null,expected=null){
- if(!file||partyReplayBusy||busy||autoDetail||!privateMode||!window.MidwayPrivateAdmin)return;
+async function recoverSelection(files){
+ if(files.length<2)return recoverPartyReplay(files[0]);
+ if(!privateMode||!window.MidwayPrivateAdmin||partyBatch||partyReplayBusy||busy||autoDetail||replayWatch)return;
  const selected=store.account;
- const report=message=>{partyReplayStatus=message;const node=document.getElementById('partyReplayStatus');if(node)node.textContent=message};
+ if(!window.confirm(files.length+t(' replays. Share match IDs, times, four-slot event tables and eligible player IDs with the private server? Only archived, opted-in players can be updated. Full files stay local.',' replays. Partilhar IDs e tempos das partidas, tabelas dos quatro jogadores e IDs elegíveis com o servidor privado? Só jogadores com histórico e Auto Sync ativo podem ser atualizados. Os ficheiros ficam no PC.')))return;
+ const batch=partyBatch={selected,seenTotal:files.length,seen:new Set(),stop:false,updated:0,skipped:0,failed:[],processed:0};
+ const summary=()=>batch.processed+'/'+files.length+' · '+batch.updated+t(' matches updated',' partidas atualizadas')+' · '+batch.skipped+t(' unchanged or duplicate',' sem alterações ou duplicadas')+(batch.failed.length?' · '+t('Check: ','Verificar: ')+batch.failed.slice(0,8).join(', '):'');
+ partyReplayBusy=true;
+ try{
+  for(const file of files){
+   if(batch.stop||store.account!==selected||!window.MidwayPrivateAdmin)break;
+   partyReplayStatus=summary()+' · '+file.name;render();
+   const outcome=await recoverPartyReplay(file,null,null,batch);
+   batch.processed++;
+   if(outcome==='updated')batch.updated++;
+   else if(outcome==='unchanged')batch.skipped++;
+   else batch.failed.push(file.name+' ('+(outcome||'busy')+')');
+   partyReplayStatus=summary();render();
+   if(batch.processed<files.length&&!batch.stop)await new Promise(resolve=>{const timer=setTimeout(resolve,12500);batch.wake=()=>{clearTimeout(timer);resolve()}});
+  }
+ }finally{
+  partyBatch=null;partyReplayBusy=false;
+  partyReplayStatus=(batch.stop?t('Stopped · ','Parado · '):'')+summary();
+  render();
+  if(batch.updated)await refreshAutoCloud();
+ }
+}
+async function recoverPartyReplay(file,watch=null,expected=null,batch=null){
+ if(!file||(partyReplayBusy&&(!batch||batch!==partyBatch))||busy||autoDetail||!privateMode||!window.MidwayPrivateAdmin)return;
+ const selected=store.account;
+ const report=message=>{partyReplayStatus=(batch?(batch.processed+1)+'/'+batch.seenTotal+' · ':'')+message;const node=document.getElementById('partyReplayStatus');if(node)node.textContent=partyReplayStatus};
  partyReplayBusy=true;
  try{
   if(!/\.dem$/i.test(file.name)||file.size>256*1024*1024)throw Error('file');
@@ -611,24 +638,30 @@ async function recoverPartyReplay(file,watch=null,expected=null){
   if(selected!==store.account)throw Error('account');
   const {matchId,start,duration}=packet;
   if(watch&&(watch!==replayWatch||watch.account!==selected||matchId!==expected))throw Error('account');
+  if(batch){
+   if(batch.selected!==selected||batch.stop)return 'stopped';
+   if(batch.seen.has(matchId))return 'unchanged';
+  }
   const preview=await cloudRequest('owner-replay',{preview:true,matchId,start,duration});
   if(!Array.isArray(preview.accounts)||!preview.accounts.length||(watch&&!preview.accounts.includes(selected)))throw Error('owner-match-unavailable');
   const players=packet.players.filter(p=>preview.accounts.includes(p.account));
   if(!players.length||(watch&&!players.some(p=>p.account===selected)))throw Error('account');
-  if(!watch&&!window.confirm('#'+matchId+' · '+players.length+' '+t('eligible player(s). Send the match event table for all four slots and eligible player IDs to the private server? Only matching Auto Sync members will be updated.','jogador(es) elegíveis. Enviar a tabela do evento dos quatro lugares e os IDs elegíveis ao servidor privado? Só os membros correspondentes com Auto Sync serão atualizados.'))){
+  if(!watch&&!batch&&!window.confirm('#'+matchId+' · '+players.length+' '+t('eligible player(s). Send the match event table for all four slots and eligible player IDs to the private server? Only matching Auto Sync members will be updated.','jogador(es) elegíveis. Enviar a tabela do evento dos quatro lugares e os IDs elegíveis ao servidor privado? Só os membros correspondentes com Auto Sync serão atualizados.'))){
    report(t('Cancelled. No scores sent.','Cancelado. Nenhum resultado enviado.'));return;
   }
   report(t('Checking saved history…','A verificar o histórico…'));
   if(selected!==store.account||watch&&watch!==replayWatch)throw Error('account');
   const result=await cloudRequest('owner-replay',{matchId,start,duration,players,table:packet.table});
   if(result.error||result.matchId!==matchId)throw Error(result.error||'invalid-response');
+  if(batch){if(result.failed)return 'partial';batch.seen.add(matchId);return result.updated?'updated':'unchanged'}
   report('#'+matchId+' · '+result.updated+t(' updated · ',' atualizados · ')+result.unchanged+t(' unchanged · ',' sem alterações · ')+result.failed+t(' failed',' falharam'));
   if(result.updated)await refreshAutoCloud();
   return result.failed===0;
  }catch(err){
   const reasons={'owner-match-unavailable':t('Check Auto Sync and the participants’ archived match.','Confirma o Auto Sync e o histórico dos participantes.'),'conflicting-record':t('Replay conflicts with saved results. No change.','O replay contradiz o histórico. Nada alterado.'),'cloud-429':t('Rate limit. Try again later.','Limite de pedidos. Tenta mais tarde.'),'file':t('Choose an uncompressed .dem up to 256 MB.','Escolhe um .dem descomprimido até 256 MB.')};
+  if(batch){if(['cloud-401','cloud-403','cloud-429'].includes(err.message))batch.stop=true;return Object.hasOwn(reasons,err.message)||/^cloud-\d+$/.test(err.message)?err.message:'invalid'}
   report(reasons[err.message]||t('Could not validate the replay or save the results. Check the match and session.','Não foi possível validar o replay ou guardar os resultados. Confirma a partida e a sessão.'));
- }finally{partyReplayBusy=false;render()}
+ }finally{if(!batch){partyReplayBusy=false;render()}}
 }
 function render(){
  if(!['all','win','loss'].includes(filter))filter='all';
@@ -654,6 +687,7 @@ function render(){
  (advancedAvailable&&all.length?'<div class="pt-sync-summary"><div class="pt-sync-summary-line"><span>'+t('Advanced match details','Detalhes avançados')+'</span><b>'+synced+' / '+all.length+'</b></div><div class="pt-sync-meter" role="progressbar" aria-label="'+t('Advanced match details','Detalhes avançados')+'" aria-valuemin="0" aria-valuemax="'+all.length+'" aria-valuenow="'+synced+'"><i style="width:'+(synced/all.length*100)+'%"></i></div>'+(paused?'<small class="pt-sync-warning">'+esc(pauseDetails(p))+'</small>':'')+'<details class="pt-sync-diagnostics" '+(syncDiagnosticsOpen?'open':'')+'><summary>'+t('Sync details','Detalhes da sincronização')+'</summary><div class="pt-metadata-status"><small id="ptMetadataCoverage">'+synced+'/'+all.length+' '+t('matches with advanced stats','partidas com estatísticas avançadas')+' · '+t('OpenDota · protected quota','OpenDota · quota protegida')+((p.metadataPausedUntil||0)>Date.now()?' · '+t('temporarily paused','temporariamente suspenso')+' · '+esc(pauseDetails(p)):'')+(all.some(isMetadata)?' · '+all.filter(isMetadata).length+' '+t('provisional','provisórias'):'')+'</small><small>'+esc(metadataQueueSummary(all,p))+'</small>'+(MidwayStats.showCombat?'<small>'+esc(coreStats.filter(k=>allMetrics[k].count).map(k=>label(k)+': '+allMetrics[k].count+'/'+all.length).join(' · '))+'</small>':'')+(!p.metadataEnabled?'<small>'+t('Resync includes public advanced stats (provisional; HTTP may be used).','Resync inclui estatísticas públicas avançadas (provisórias; pode usar HTTP).')+'</small>':'')+'</div></details></div>':'')+
  syncProgressMarkup(all)+
  (!busy&&!autoDetail&&/^(Sync failed|Falha de sincronização|Sync stopped|Sincronização interrompida|Automatic details stopped|Detalhes automáticos interrompidos|Advanced stats .*paused|Estatísticas avançadas temporariamente suspensas|Recent match check finished|Consulta recente concluída|Recent history saved|Histórico recente guardado)/.test(status)?'<p class="notice" role="status">'+esc(status)+'</p>':'')+
+ (store.account?'<div class="toolbar"><button type="button" id="ptLocalSync" '+(busy||autoDetail||partyReplayBusy?'disabled':'')+'>'+t('Sync from Dota folder','Sincronizar pasta do Dota')+'</button><input id="ptLocalFiles" type="file" webkitdirectory multiple hidden><small>'+t('Select game/dota/replays · Your missing matches only','Escolhe game/dota/replays · Só as tuas partidas em falta')+'</small></div><p class="notice" id="ptLocalResults" role="status">'+esc(localReplayMessage)+'</p>':'')+
  partyReplayPanel()+(privateMode?autoCycleCard()+'<div class="pt-cloud-line"><span id="ptCloudState" role="status">'+esc(cloudLabel())+'</span><button id="ptCloudRetry" type="button">'+t('Retry backup','Repetir backup')+'</button><small><b>'+t('Hourly Auto Sync (admin managed)','Auto Sync de hora a hora (gerido pelo administrador)')+'</b></small>'+(autoState?.source==='player-off'&&!autoState.optedIn?'<button type="button" id="ptAutoAuthorize" '+(autoPreferenceBusy?'disabled':'')+'>'+t('Authorize Auto Sync again','Autorizar Auto Sync novamente')+'</button>':'')+'<small>'+esc(autoStatusText())+'</small>'+(autoNextLabel()?'<small id="ptNextAuto">'+t('Next scheduled: ','Próximo previsto: ')+esc(autoNextLabel())+' (CH)</small>':'')+'</div>':'')+
  '<span hidden id="ptDetailCount">'+detailed+'/'+all.length+'</span><p hidden id="ptStatus">'+esc(status)+'</p>'+
  (!syncEndpoint()?'<p class="notice">'+t('Online history service unavailable.','Serviço de histórico indisponível.')+'</p>':'')+
@@ -694,41 +728,48 @@ function render(){
 
  const watcher=document.getElementById('watchReplays');if(watcher)watcher.onclick=()=>void toggleReplayWatch();
  const picker=document.getElementById('partyReplayFile');
- if(picker){document.getElementById('pickPartyReplay').onclick=()=>picker.click();picker.onchange=()=>void recoverPartyReplay(picker.files[0])}
+ if(picker){const pick=document.getElementById('pickPartyReplay');pick.disabled=pick.disabled||!!replayWatch;pick.onclick=()=>picker.click();picker.onchange=()=>{const files=[...picker.files];picker.value='';void recoverSelection(files)}}
+ const stopBatch=document.getElementById('stopPartyBatch');
+ if(stopBatch)stopBatch.onclick=()=>{if(partyBatch){partyBatch.stop=true;partyBatch.wake?.();stopBatch.disabled=true}};
+ const local=document.getElementById('ptLocalFiles');
+ if(local){
+  document.getElementById('ptLocalSync').onclick=()=>local.click();
+  local.onchange=()=>void importReplays([...local.files],true,true);
+ }
  document.getElementById('replayImport').onclick=()=>{try{selectAccount();document.getElementById('replayFile').click()}catch(e){status=e.message;render()}};
- async function importReplays(files,folderMode=false){
-  if(busy||autoDetail||!files.length)return;
+ async function importReplays(files,folderMode=false,discover=false){
+  if(partyReplayBusy||busy||autoDetail||!files.length)return;
   const selected=store.account,existing=new Map((profile().runs||[]).map(r=>[r.matchId,r])),chosen=[],seen=new Set();let compressed=0,skipped=0;
   for(const file of files){
    if(folderMode){
     const m=file.name.match(/^(\d{1,20})\.dem$/i);
     if(!m){if(/\.dem\.bz2$/i.test(file.name))compressed++;else skipped++;continue;}
     const id=m[1],known=existing.get(id);
-    if(!known||known.source==='midway-replay'||seen.has(id)){skipped++;continue;}
+    if((discover?(known&&fullScorecard(known)):(!known||known.source==='midway-replay'))||seen.has(id)){skipped++;continue;}
     seen.add(id);chosen.push({file,expected:id});
    }else chosen.push({file,expected:null});
   }
-  const skipNote=folderMode?' · '+skipped+' '+t('unrelated/already verified files skipped','ficheiros não relacionados/já verificados ignorados')+(compressed?' · '+compressed+' '+t('compressed files need extraction','ficheiros comprimidos precisam de extração'):''):'';
-  if(!chosen.length){status=t('No matching unverified .dem replays in this folder.','Sem replays .dem correspondentes por verificar nesta pasta.')+skipNote;render();return;}
+  const skipNote=folderMode?' · '+skipped+' '+t('files skipped','ficheiros não relacionados/já verificados ignorados')+(compressed?' · '+compressed+' '+t('compressed files need extraction','ficheiros comprimidos precisam de extração'):''):'';
+  if(!chosen.length){status=t('No matching unverified .dem replays in this folder.','Sem replays .dem correspondentes por verificar nesta pasta.')+skipNote;if(discover)localReplayMessage=status;render();return;}
   busy=true;let ok=0,failed=[],added=0,upgraded=0;
-  status=t('Reading replays…','A ler replays…');render();
+  status=t('Reading replays…','A ler replays…');if(discover)localReplayMessage=status;render();
   try{for(let i=0;i<chosen.length;i++){
    const {file,expected}=chosen[i];
    try{
     if(file.size>256*1024*1024)throw Error('Replay exceeds 256 MB');
     if(!window.MidwayReplay)throw Error('Replay parser unavailable');
-    const x=await window.MidwayReplay.parse(await file.arrayBuffer(),selected,pct=>{const node=document.getElementById('ptStatus');if(node)node.textContent=(i+1)+'/'+chosen.length+' · '+file.name+' · '+pct+'%'});
+    const x=await window.MidwayReplay.parse(await file.arrayBuffer(),selected,pct=>{const node=document.getElementById(discover?'ptLocalResults':'ptStatus');if(node)node.textContent=(i+1)+'/'+chosen.length+' · '+file.name+' · '+pct+'%'});
     if(store.account!==selected||accountId(x.accountId)!==selected||x.runs?.length!==1||x.runs[0].source!=='midway-replay'||(expected&&x.runs[0].matchId!==expected))throw Error('Replay identity mismatch');
     const before=(profile().runs||[]).find(r=>r.matchId===x.runs[0].matchId);
-    ingest(x);if(!before)added++;else if(before.source!=='midway-replay')upgraded++;ok++;
+    ingest(x);if(!before)added++;else if(discover||before.source!=='midway-replay')upgraded++;ok++;
    }catch(err){failed.push(file.name+': '+err.message)}
-  }}finally{busy=false;status=ok+'/'+chosen.length+' '+t('replays processed','replays processados')+' · '+added+' '+t('new matches','novas partidas')+' · '+upgraded+' '+t('matches upgraded','partidas enriquecidas')+skipNote+(failed.length?' · '+failed.slice(0,10).join(' | ')+(failed.length>10?' …':''):'');render()}
+  }}finally{busy=false;status=ok+'/'+chosen.length+' '+t('replays processed','replays processados')+' · '+added+' '+t('new matches','novas partidas')+' · '+upgraded+' '+t('matches upgraded','partidas enriquecidas')+skipNote+(failed.length?' · '+failed.slice(0,10).join(' | ')+(failed.length>10?' …':''):'');if(discover)localReplayMessage=status;render()}
  }
  document.getElementById('replayFile').onchange=e=>importReplays([...e.target.files]);
  document.getElementById('ptReplayFolder').onclick=()=>{try{selectAccount();document.getElementById('ptFolderFile').click()}catch(e){status=e.message;render()}};
  document.getElementById('ptFolderFile').onchange=e=>importReplays([...e.target.files],true);
  document.getElementById('steamImport').onclick=()=>document.getElementById('steamFile').click();
- document.getElementById('steamFile').onchange=async e=>{try{const file=e.target.files[0];if(!file)return;if(file.size>20000000)throw Error('Backup exceeds 20 MB');ingest(JSON.parse(await file.text()));heroFilter=difficultyFilter=filter='all';selectedDay=calendarMonth='';}catch(err){status=err.message}render()};
+ document.getElementById('steamFile').onchange=async e=>{try{const file=e.target.files[0];if(!file)return;if(file.size>20000000)throw Error('Backup exceeds 20 MB');const data=JSON.parse(await file.text());ingest(data);localReplayMessage=data.runs.length+t(' matches read from backup. Existing match IDs are merged.',' partidas lidas do backup. IDs repetidos são combinados.');heroFilter=difficultyFilter=filter='all';selectedDay=calendarMonth='';}catch(err){status=err.message;localReplayMessage=status}render()};
  document.getElementById('steamExport').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({schema:'midway-steam-runs-v1',accountId:store.account,...profile(),teammateProfiles:undefined,profileLookup:undefined,peerRecoveryAttempted:undefined,peerRecoverySupported:undefined},null,2)],{type:'application/json'}));a.download='midway-player-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
  document.getElementById('ptMore')?.addEventListener('click',()=>{pageSize+=20;render()});
  for(const b of el.querySelectorAll('[data-pt-delete]'))b.onclick=()=>{if(busy||autoDetail||!confirm(t('Remove this imported match from this profile?','Remover esta partida importada deste perfil?')))return;const old=profile().runs;try{profile().runs=old.filter(r=>r.matchId!==b.dataset.ptDelete);save();render()}catch(e){profile().runs=old;status=e.message;render()}};
