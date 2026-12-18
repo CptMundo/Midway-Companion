@@ -532,14 +532,20 @@ try{
    await reopened.locator('#bpStart').click({timeout:5000});
    assert.ok(await reopened.locator('#compactToggle').isVisible());
    assert.ok(await reopened.evaluate(()=>state.compact&&state.hero==='Axe'&&state.pins.includes('vambrace')));
-   await reopened.locator('#runShopping [data-buy]').first().click({timeout:5000});
+   assert.ok(await reopened.evaluate(()=>state.runGuide.goals.length>0&&state.runAugments.length===2&&!state.runSouvenirs.length));
+   await reopened.locator('#runShopping [data-buy="i:assault"]').click({timeout:5000});
    const progress=await reopened.evaluate(()=>state.checked);
    assert.ok(progress.length);
    await reopened.locator('#compactToggle').click();
+   assert.equal(await reopened.locator('#bpStart').isVisible(),false);
+   await reopened.locator('#bpHero').selectOption('Lina');
    await reopened.locator('#bpResume').click({timeout:5000});
    assert.deepEqual(await reopened.evaluate(()=>state.checked),progress);
    await reopened.locator('#compactToggle').click();
-   await reopened.locator('#bpStart').click();
+   assert.equal(await reopened.locator('#bpHero').inputValue(),'Axe');
+   await reopened.locator('[data-remove="a:vambrace"]').click();
+   await reopened.locator('#bpStart').click({timeout:5000});
+   assert.ok(await reopened.evaluate(()=>!state.pins.length&&state.compact));
    assert.deepEqual(await reopened.evaluate(()=>state.checked),progress);
    await reopened.locator('#navPlanner').click();
    for(const pool of [3,4]){
