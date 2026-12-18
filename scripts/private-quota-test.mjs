@@ -187,6 +187,12 @@ try{
  const metrics=auto.admin(now+2*3600000);assert.equal(metrics.cycles.length,3);assert.equal(metrics.usage[0].calls,3);assert.equal(metrics.cycles[0].ended,now+2*3600000);
  const unknown={matchId:'1001',sequence:'1002',source:'steam-history',classification:'event-history-lobby-12-four-player',hero:'Axe',date:'2026-12-15T12:00:00Z',result:'unknown',itemIds:[],teammates:[{id:'200',hero:'Lina'}]};
  engine.cloud.observeSteam('123',[unknown]);assert.equal(auto.recoveryTargets('123',[],now)[0].matchId,'1001');auto.recordRecovery('1001',now);assert.equal(auto.recoveryTargets('123',[],now+3600000).length,0);assert.equal(auto.recoveryTargets('123',[],now+7200000)[0].matchId,'1001');
+ const retryAt=now+2*3600000;
+ auto.recordRecovery('1001',retryAt);
+ assert.deepEqual(auto.manualRetry('123',retryAt+1,[]),{matchId:'1001',sequence:'1002'});
+ assert.equal(auto.manualRetry('123',retryAt+1,[{matchId:'1001'}]),null);
+ assert.equal(auto.manualRetry('777',retryAt+1,[]),null);
+ assert.equal(auto.recoveryTargets('123',[],retryAt+1).length,0);
  assert.equal(auto.recoveryStats().pending,1);engine.cloud.observeSteam('123',[{...unknown,source:'steam-sequence',classification:'event-19-lobby-12-four-player',result:'win'}]);auto.recordRecovery('1001',now+7200000);assert.equal(auto.recoveryStats().recovered,1);assert.equal(auto.recoveryTargets('123',[],now+86400000).length,0);assert.equal(auto.recoveryTargets('200',[],now+86400000).length,0);
  // Party already knows the result, while the player's own cloud run is still unknown.
  const basic={...unknown,matchId:'1007',sequence:'1008',teammates:[{id:'200',hero:'Lina'}],duration:null};
@@ -222,6 +228,32 @@ try{
 }
 
 
+// A forced pass can recover a delayed result before its scheduled retry.
+{
+ const db3=new DatabaseSync(':memory:'),sql3={exec(q,...p){const st=db3.prepare(q);if(/^\s*SELECT/i.test(q)){const rows=st.all(...p);return {toArray:()=>rows,one:()=>rows[0]}}st.run(...p);return {toArray:()=>[]}}};
+ const ctx3={storage:{sql:sql3,transactionSync(fn){db3.exec('BEGIN IMMEDIATE');try{const v=fn();db3.exec('COMMIT');return v}catch(e){db3.exec('ROLLBACK');throw e}}}};
+ const env={PRIVATE_BETA:'1',PRIVATE_ADMIN_ID:'123',STEAM_API_KEY:'a'.repeat(32)},engine=new FreeMetadataEngine(ctx3,env),a=engine.access,auto=engine.auto;
+ const now=Date.parse('2026-12-15T10:00:00Z'),clock=()=>now;let calls=0;
+ const match={match_id:999,match_seq_num:888,start_time:Date.parse('2026-12-14T18:00:00Z')/1000,game_mode:19,lobby_type:12,radiant_win:true,duration:1200,players:[{account_id:123,hero_id:2,player_slot:0},{account_id:200,hero_id:25,player_slot:1},{account_id:300,hero_id:5,player_slot:2},{account_id:400,hero_id:35,player_slot:3}]};
+
+ auto.setEnabled(true);auto.setPlayer('123',true);
+ let available=false;
+ const provider=async url=>{
+  const seq=url.includes('BySequenceNum');
+  return Response.json({result:{status:1,matches:seq&&!available?[]:[match],results_remaining:0}});
+ };
+ await auto.run(now,provider,clock);
+ const retry=()=>sql3.exec('SELECT attempts,next_at FROM match_recovery WHERE match_id=?','999').one();
+ const initial=retry();assert.equal(initial.attempts,1);
+ const force=minutes=>auto.run(now+minutes*60000,provider,()=>now+minutes*60000,true);
+ assert.equal((await force(6)).calls,2);
+ assert.deepEqual(retry(),initial);
+ available=true;
+ const fixed=await force(12);
+ assert.equal(fixed.calls,2);assert.equal(fixed.matches,0);
+ assert.equal(engine.cloud.restore('123').runs.find(r=>r.matchId==='999').result,'win');
+ db3.close();
+}
 // Scheduled advanced scorecards: trusted match source, shared cache, deduplication, paid accounting without a session grant.
 {
  const d=new DatabaseSync(':memory:'),sql={exec(q,...p){const st=d.prepare(q);if(/^\s*(?:SELECT|WITH)\b/i.test(q)){const rows=st.all(...p);return {toArray:()=>rows,one:()=>rows[0]}}st.run(...p);return {toArray:()=>[]}}};
@@ -338,6 +370,7 @@ console.log('Scheduled scorecards: cache, shared matches, retry delay, authoriza
   const tick=async()=>await (await engine.fetch(new Request('https://metadata.internal/internal/auto-tick',{method:'POST',body:JSON.stringify({scheduledAt:now})}))).json();
   const first=await tick();assert.equal(first.status,'finished');assert.equal(first.metadata.recovered,1);assert.equal(first.metadata.paidRequests,1);
    const progress=engine.cycleProgress();assert.equal(progress.percent,100);assert.equal(progress.status,'finished');assert.equal(progress.steam.processed,2);assert.equal(progress.advanced.recovered,1);
+   assert.equal(progress.historyChecks.length,2);assert.equal(progress.historyChecks[0].eligible,1);
    assert.equal(progress.report.before.total,0);assert.equal(progress.report.after.complete,1);
    assert.equal(progress.report.counts.complete,1);assert.equal(progress.report.rows[0].paid,1);
    assert.ok(progress.report.rows[0].gained.includes('goldEarned'));assert.deepEqual(progress.report.rows[0].missing,[]);
