@@ -969,3 +969,37 @@ header .steam-identity .peer-avatar{width:36px;height:36px;flex:0 0 36px;font-si
 .bp-impact-line small{display:block;color:#c2bdd7;font-size:12px;margin-top:2px}
 .bp-impact-line strong{color:#8de6ce;font-size:15px}
 @media(max-width:899px){.bp-overview .bp-impact{margin-bottom:0}.bp-impact{padding:10px}}
+
+/* Build cards: base effects, per-copy bonuses and socket controls */
+.bp-category .bp-entry{background:linear-gradient(140deg,#242339,#1b1b2c 76%);border-color:#414159;border-radius:13px;padding:14px;text-align:left}
+.bp-category .bp-pick b{font-size:15px;letter-spacing:-.01em}
+.bp-entry .bp-pick button{background:#303044;border:1px solid #ffffff12;border-radius:8px}
+.bp-entry .bp-pick button:disabled{opacity:.3}
+.bp-entry .bp-pick button:enabled:hover{background:#494361}
+.bp-entry .bp-pick [data-remove]:hover{background:#522834}
+.bp-base,.bp-bonuses,.bp-item-gains{margin-top:12px;padding-top:10px;border-top:1px solid #ffffff15}
+.bp-base>small{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:#bfbad8;font-weight:650}
+.bp-entry .bp-stats{margin:7px 0 0;gap:5px}
+.bp-entry .bp-stats span{padding:3px 6px}
+.bp-entry .bp-effect{font-size:13px;line-height:1.5;margin:8px 0 0;color:#dedcec}
+.bp-entry .bp-effect b{color:#c8afff;margin-right:4px}
+.bp-entry .bp-effect.active b{color:#ffcf81}
+.bp-bonuses,.bp-item-gains{display:flex;flex-wrap:wrap;gap:6px}
+.bp-gain{display:inline-flex;align-items:baseline;flex-wrap:wrap;gap:4px 9px;max-width:100%;padding:6px 9px;border-radius:7px;background:#162e31;color:#d1eee8;font-size:13px;overflow-wrap:anywhere}
+.bp-gain b,.bp-item-line b{color:#91efd6;font-size:14px;font-variant-numeric:tabular-nums}
+.bp-gain small{color:#b6dcd4;font-size:12px}
+.bp-item-line{display:flex;flex-wrap:wrap;justify-content:space-between;width:100%;gap:5px;color:#d1cfe6;font-size:13px;font-variant-numeric:tabular-nums}
+.bp-entry .bp-edit summary{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 10px;color:#c4bfd9;font-size:12px;list-style:none}
+.bp-edit summary b{margin-left:auto;font-size:13px;color:#d4c3ff}
+.bp-edit summary b:after{content:' ⌄'}
+.bp-edit[open] summary b:after{content:' ⌃'}
+.bp-grade{font-weight:650;border-left:3px solid;padding-left:7px;color:#dddbe9}
+.bp-grade.rank-1{color:#8cdaad}.bp-grade.rank-2{color:#9cc8ff}.bp-grade.rank-3{color:#f2cc83}.bp-grade.rank-4{color:#ffb48c}
+.bp-entry .bp-edit summary:hover,.bp-entry .bp-sockets>summary:hover{color:white}
+.bp-category .bp-loadout{align-items:stretch}
+.bp-entry{display:flex;flex-direction:column}
+.bp-entry>.bp-bonuses,.bp-entry>.bp-item-gains,.bp-entry>.bp-base{margin-bottom:auto}
+.bp-entry>.bp-edit,.bp-entry>.bp-sockets{margin:12px 0 0}
+.bp-entry .bp-sockets>summary{padding:2px}
+@media(min-width:1050px){.bp-category[data-category="0"] .bp-loadout{grid-template-columns:repeat(auto-fit,minmax(min(335px,100%),1fr))}}
+@media(max-width:520px){.bp-category .bp-entry{padding:10px}.bp-entry .bp-gain{flex:1 1 100%}.bp-entry .bp-gain b{margin-left:auto}}
