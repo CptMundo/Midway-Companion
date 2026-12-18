@@ -281,7 +281,7 @@ try{
   await staffCard.locator('[data-add-tier="2"]').first().click();
   assert.equal(await page.locator('[data-mod]').count(),0);
   await staffCard.locator('[data-confirm-tier]').click();
-  await page.locator('.bp-edit summary').last().click();
+  await page.locator('[data-category="4"] .bp-edit summary').last().click();
   const staff=page.locator('[data-mod="u:arcane_bolt/cooldown"]');
   assert.equal(await staff.locator('.bp-field b').innerText(),'1.032s');
   assert.equal(await staff.locator('[data-config=slot] option').count(),1);
@@ -292,7 +292,7 @@ try{
   assert.equal(await boots.locator('.bp-linked').count(),1);
   await staffCard.locator('[data-add-tier="3"]').first().click();
   await staffCard.locator('[data-confirm-tier]').click();
-  await page.locator('.bp-edit summary').last().click();
+  await page.locator('[data-category="4"] .bp-edit summary').last().click();
   assert.equal(await staffCard.locator('[data-add-tier="3"]').first().getAttribute('data-count'),'2');
   const secondStaff=page.locator('[data-mod="u:arcane_bolt/cooldown#2"]');
   assert.equal(await secondStaff.locator('[data-config=tier]').inputValue(),'3');
@@ -307,7 +307,13 @@ try{
   const bombId='u:item_dark_carnival_affix_techies_sticky_bomb_damage';
   await page.locator('[data-build-id="'+bombId+'"] [data-add-tier="0"]').click();
   await page.locator('[data-build-id="'+bombId+'"] [data-confirm-tier]').click();
-  await page.locator('.bp-edit summary').last().click();
+  await page.locator('[data-category="3"] .bp-edit summary').last().click();
+  assert.deepEqual(await page.locator('#bpList .bp-category').evaluateAll(nodes=>nodes.map(x=>x.dataset.category)),['0','2','3','4']);
+  assert.equal(await page.locator('#bpList .bp-num').count(),1);
+  assert.equal(await page.locator('#bpList [data-move]').count(),0);
+  await page.setViewportSize({width:390,height:844});
+  assert.ok(await page.locator('#bpList').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+  await page.setViewportSize({width:1360,height:900});
   const bomb=page.locator('[data-mod="'+bombId+'"]');
   await bomb.locator('[data-config=level]').selectOption('4');
   assert.equal(await bomb.locator('.bp-field b').innerText(),'420');
@@ -319,7 +325,9 @@ try{
   assert.equal(await bomb.locator('.bp-field b').innerText(),'420');
   await page.locator('[data-build-id="'+bombId+'"] [data-add-tier="0"]').click();
   await page.locator('[data-build-id="'+bombId+'"] [data-confirm-tier]').click();
-  await page.locator('.bp-edit summary').last().click();
+  await page.locator('[data-category="3"] .bp-edit summary').last().click();
+  assert.equal(await page.locator('#bpList [data-category="0"]').count(),0);
+  assert.equal(await page.locator('#bpList [data-category="3"] h3 span').innerText(),'2');
   const secondBomb=page.locator('[data-mod="'+bombId+'#2"]');
   assert.match(await secondBomb.locator('.bp-stack').innerText(),/520/);
   await secondBomb.locator('[data-config=tier]').selectOption('1');
