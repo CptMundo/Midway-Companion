@@ -449,3 +449,6 @@ Private history requests check membership and the Companion throttle before char
 
 ## Server-side match discovery
 Between hourly cycles the existing five-minute schedule checks one opted-in account per slot in the active window, with at most one exact sequence lookup for a fresh match. Reserve capacity for hourly sync within 510 automatic Steam calls per UTC day. No extra paid quota or desktop process required. Optional imports are under advanced tools. Results and advanced coverage remain separate. Private dashboard a6623f09d574e7e605ade6821a4d84917913b909. Use a merge commit and deploy the Worker. Check real event coverage after deploy.
+
+## Unified Run Planner
+One Run Planner entry for both portals. Start a saved build, track purchases and Antique recipes, resume progress, or update changed targets. Editing returns to the active saved build. Souvenir goals require explicit acquisition. Augments carry their selected tiers. Existing planner and run URLs remain available. Private dashboard d764276cb923650abefe94b993ecb8d1d5629f27. Merge commit and Worker deploy required.
