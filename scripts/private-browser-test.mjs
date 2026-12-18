@@ -182,6 +182,11 @@ try{
  assert.equal(await page.locator('#bpList [data-config=slot]').count(),0);
  assert.match(await maxImpact.innerText(),/21%\s*→\s*31%/);
  assert.match(await maxImpact.innerText(),/24\s*→\s*42/);
+ assert.match(await maxImpact.innerText(),/160\s*→\s*≈ 220/);
+ await addAxeAugment('battle_hunger_dc_level',3);
+ assert.match(await maxImpact.innerText(),/Other augments/);
+ assert.match(await maxImpact.innerText(),/24\s*→\s*≈ 32/);
+ assert.match(await maxImpact.innerText(),/24\s*→\s*42/);
  assert.equal(await page.locator('#bpList [data-config=level]').count(),0);
  assert.deepEqual(errors,[]);
  await page.locator('#navTracker').click();
