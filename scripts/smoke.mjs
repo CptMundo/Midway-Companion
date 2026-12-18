@@ -30,7 +30,7 @@ try{
  assert.equal(await page.locator('#replayImport').isVisible(),false);
  assert.equal(await page.locator('#heroDialog').evaluate(e=>e.open),false);
  assert.equal(await page.locator('#appNav button').first().getAttribute('id'),'navTracker');
- await page.locator('#navPlanner').click();
+ await page.evaluate(()=>{egView(false);render();recordView();if(!state.poolConfigured&&!$('heroDialog').open)openPool()});
  if(await page.locator('#heroDialog').evaluate(e=>e.open)) await page.locator('#poolSave').click();
  assert.equal(await page.locator('#manageHeroes').textContent(),'Manage heroes');
  assert.equal(await page.locator('#heroes .hero.on').count(),0);
@@ -74,7 +74,7 @@ try{
  await page.locator('#navSettings summary').click();
  await page.locator('[data-v16-page=quality]').click();
  assert.ok((await page.locator('#extraContent').textContent()).includes('Internal data coverage'));
- await page.locator('#navPlanner').click();
+ await page.evaluate(()=>{egView(false);render();recordView();if(!state.poolConfigured&&!$('heroDialog').open)openPool()});
  const key='midway-run-planner-v1';
  const previous=await page.evaluate(k=>JSON.parse(localStorage.getItem(k)),key);
  assert.ok(previous&&Array.isArray(previous.done));
@@ -528,6 +528,20 @@ try{
    assert.equal(await reopened.locator('#bpName').inputValue(),'Axe <test>');
    assert.equal(await reopened.locator('.bp-pick').count(),5);
    assert.equal(await reopened.locator('[data-sockets="a:vambrace"] select').first().inputValue(),'stats2');
+   reopened.on('dialog',d=>d.accept());
+   await reopened.locator('#bpStart').click({timeout:5000});
+   assert.ok(await reopened.locator('#compactToggle').isVisible());
+   assert.ok(await reopened.evaluate(()=>state.compact&&state.hero==='Axe'&&state.pins.includes('vambrace')));
+   await reopened.locator('#runShopping [data-buy]').first().click({timeout:5000});
+   const progress=await reopened.evaluate(()=>state.checked);
+   assert.ok(progress.length);
+   await reopened.locator('#compactToggle').click();
+   await reopened.locator('#bpResume').click({timeout:5000});
+   assert.deepEqual(await reopened.evaluate(()=>state.checked),progress);
+   await reopened.locator('#compactToggle').click();
+   await reopened.locator('#bpStart').click();
+   assert.deepEqual(await reopened.evaluate(()=>state.checked),progress);
+   await reopened.locator('#navPlanner').click();
    for(const pool of [3,4]){
     await reopened.locator('[data-pool="'+pool+'"]').click();
     const cells=reopened.locator('.bp-compare .souv-ranks').first().locator('.souv-rank');
@@ -770,7 +784,7 @@ try{
  assert.equal(await page.locator('#versusRight').count(),0);
  assert.equal(await page.locator('.party-ranking-info').count(),0);
  assert.equal(await page.locator('.party-leaderboard,.party-member-chip,.party-ranking-coverage,#partyRankLoad').count(),0);
- assert.equal(await page.locator('#navPlanner + [data-v16-page="builds"] + #navGroup').count(),1);
+ assert.equal(await page.locator('#navPlanner[data-v16-page="builds"] + #navGroup').count(),1);
  assert.equal(await page.locator('#navParty').textContent(),'Friends Scoreboard');
  assert.equal(await page.locator('#navGroup #navParty + #navActivity').count(),1);
  assert.equal(await page.evaluate(()=>localStorage.getItem('midway-steam-tracker-v1')),beforeParty);
@@ -885,7 +899,7 @@ try{
  // Import only exact catalog IDs from the active player's own scorecards. No additional API calls.
  await overview.setViewportSize({width:1440,height:900});
  await overview.evaluate(()=>{const k='midway-steam-tracker-v1',store=JSON.parse(localStorage.getItem(k)),runs=store.profiles['12345'].runs;const known=[{id:'item_dc_ballista',souvenir:false},{id:'item_dark_carnival_relic_eldwurms_heart',souvenir:true},{id:'item_dc_unknown',souvenir:false},{id:'item_dc_apex',souvenir:true}];runs[0].items=known;runs[1].items=known;runs[0].souvenirs=['item_dark_carnival_relic_eldwurms_heart'];store.profiles['99999']={runs:[{...runs[0],items:[{id:'item_dc_apex',souvenir:false}]}]};localStorage.setItem(k,JSON.stringify(store));window.midwayUnlockPlayedHeroes();});
- await overview.locator('#navPlanner').click();if(await overview.locator('#heroDialog').evaluate(e=>e.open))await overview.locator('#poolSave').click();
+ await overview.evaluate(()=>{egView(false);render();recordView();if(!state.poolConfigured&&!$('heroDialog').open)openPool()});if(await overview.locator('#heroDialog').evaluate(e=>e.open))await overview.locator('#poolSave').click();
  assert.ok((await overview.locator('#stats .stat').nth(0).textContent()).includes('1 / 26'));
  assert.ok((await overview.locator('#stats .stat').nth(1).textContent()).includes('1 / 184'));
  assert.ok(await overview.locator('#heroes [data-hero="Sniper"]').isVisible());
@@ -912,7 +926,7 @@ try{
  assert.equal(await overview.locator('#antiqueIndexCards .item').count(),25);
  await overview.locator('#antiqueIndexSearch').fill('Apex');
  assert.equal(await overview.locator('#antiqueIndexCards .item').count(),1);
- await overview.locator('#navPlanner').click();
+ await overview.evaluate(()=>{egView(false);render();recordView();if(!state.poolConfigured&&!$('heroDialog').open)openPool()});
  await overview.locator('#runTab').click();
  await overview.locator('#catalog [data-pin="ballista"]').click();
  await overview.locator('#catalogStart').click();
