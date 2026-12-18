@@ -296,31 +296,32 @@ try{
   const impact=page.locator('#bpList .bp-impact');
   assert.match(await impact.innerText(),/Staff of the Scion/);
   assert.match(await impact.innerText(),/1\.032s/);
-  assert.match(await impact.innerText(),/Preview/);
+  assert.match(await impact.innerText(),/Skill impact/);
+  assert.match(await impact.innerText(),/Souvenirs/);
+  assert.equal(await page.locator('#bpList [data-config=slot]').count(),0);
   const staff=page.locator('[data-mod="u:arcane_bolt/cooldown"]');
-  assert.equal(await staff.locator('.bp-field b').innerText(),'1.032s');
-  assert.equal(await staff.locator('[data-config=slot] option').count(),1);
+
   await boots.locator('select').first().selectOption('');
   await staff.locator('[data-config=tier]').selectOption('3');
-  await staff.locator('[data-config=slot]').selectOption('a:force@0');
-  assert.equal(await staff.locator('.bp-field b').innerText(),'0.9s');
-  assert.equal(await boots.locator('.bp-linked').count(),1);
+
+  assert.match(await impact.innerText(),/0\.96s/);
+
   await staffCard.locator('[data-add-tier="3"]').first().click();
   await staffCard.locator('[data-confirm-tier]').click();
-  await page.locator('[data-category="4"] .bp-edit summary').last().click();
+
   assert.equal(await staffCard.locator('[data-add-tier="3"]').first().getAttribute('data-count'),'2');
   const secondStaff=page.locator('[data-mod="u:arcane_bolt/cooldown#2"]');
   assert.equal(await secondStaff.locator('[data-config=tier]').inputValue(),'3');
-  assert.match(await secondStaff.locator('.bp-stack').innerText(),/1\/2 socketed/);
+
   await boots.locator('select[data-slot="1"]').selectOption('');
-  await secondStaff.locator('[data-config=slot]').selectOption('a:force@1');
-  assert.match(await secondStaff.locator('.bp-stack').innerText(),/0\.6s/);
+
   assert.equal(await impact.locator('.bp-impact-line').count(),1);
-  assert.match(await impact.innerText(),/0\.6s/);
-  assert.match(await impact.innerText(),/2\/2 socketed/);
+  assert.match(await impact.innerText(),/0\.72s/);
+  assert.equal(await page.locator('[data-category="4"] .bp-entry').count(),1);
+
   await staffCard.locator('[data-less]').click();
   assert.equal(await secondStaff.count(),0);
-  assert.equal(await boots.locator('.bp-linked').count(),1);
+
   await page.locator('[data-pool="3"]').click();
   const bombId='u:item_dark_carnival_affix_techies_sticky_bomb_damage';
   await page.locator('[data-build-id="'+bombId+'"] [data-add-tier="0"]').click();
@@ -335,13 +336,12 @@ try{
   const bomb=page.locator('[data-mod="'+bombId+'"]');
   assert.equal(await page.locator('[data-category="3"] [data-config=level]').count(),0);
   assert.match(await impact.innerText(),/420/);
-  await boots.locator('[data-unlink]').click();
-  assert.equal(await staff.locator('.bp-field b').innerText(),'0.96s');
-  await bomb.locator('[data-config=slot]').selectOption('a:force@0');
-  assert.match(await impact.innerText(),/445/);
-  assert.match(await impact.innerText(),/445/);
-  assert.match(await page.locator('[data-category="3"] .bp-bonuses').innerText(),/\+125/);
-  assert.match(await impact.innerText(),/Amplifier/);
+
+  assert.equal(await bomb.locator('[data-config=slot]').count(),0);
+  assert.match(await impact.innerText(),/0\.96s/);
+  assert.match(await page.locator('[data-category="3"] .bp-bonuses').innerText(),/\+100/);
+  assert.doesNotMatch(await impact.innerText(),/Amplifier|Preview|socketed/);
+
   await page.locator('[data-remove="a:force"]').click();
   assert.match(await impact.innerText(),/420/);
   await page.locator('[data-build-id="'+bombId+'"] [data-add-tier="0"]').click();
@@ -402,15 +402,16 @@ try{
   }
   assert.equal(await skill.count(),1);
   assert.match(await skill.innerText(),/Legendary ×2/);
-  assert.match(await skill.innerText(),/4 → 8 \(\+4\)/);
-  assert.match(await skill.innerText(),/unavailable at level 8/);
+  assert.match(await impact.innerText(),/4\s*→\s*8/);
+  assert.match(await impact.innerText(),/Counter Helix/);
+  assert.match(await impact.innerText(),/unavailable at level 8/);
   assert.equal(await skill.locator('[data-config=slot]').count(),0);
   await skill.locator('.bp-edit summary').click();
   const baseLevel=skill.locator('[data-config=level]');
   assert.equal(await baseLevel.count(),0);
 
   await skill.locator('[data-config=tier]').last().selectOption('2');
-  assert.match(await skill.innerText(),/4 → 7 \(\+3\)/);
+  assert.match(await impact.innerText(),/4\s*→\s*7/);
   assert.deepEqual(await skill.locator('.bp-augment-line strong').allTextContents(),['+2 levels','+1 level']);
   assert.doesNotMatch(await skill.innerText(),/Copy [12]/);
   for(const width of [1360,390]){
@@ -421,9 +422,7 @@ try{
   }
   await page.setViewportSize({width:1360,height:900});
   await skill.locator('[data-remove]').last().click();
-  assert.match(await skill.innerText(),/4 → 6 \(\+2\)/);
-
-
+  assert.match(await impact.innerText(),/4\s*→\s*6/);
 
   await skill.locator('[data-decrement]').click();
   await page.locator('[data-pool="0"]').click();
@@ -511,6 +510,40 @@ try{
     assert.equal(counts.length,4);
     assert.ok(counts.every(text=>Number(text.split(' · ').pop())>0),h+' '+counts);
    }
+   // Run every compatible augment through the real planner in an isolated browser context.
+   const fixtures=await reopened.evaluate(names=>{
+    const book={},expectations={};
+    for(const hero of names){
+     const picks=[],modifiers={},expected=[];
+     const add=(id,groups)=>{
+      const tier=[3,2,1,0].find(i=>groups.some(g=>g.values.some(v=>Number(v.tiers[i]))));
+      if(tier===undefined)return;
+      picks.push(id);modifiers[id]={tier};
+      expected.push([id,groups.filter(g=>g.values.some(v=>Number(v.tiers[tier]))).length]);
+     };
+     for(const r of window.MidwaySkillAugments.records.filter(x=>x.hero===hero))add('u:'+r.id,r.abilities);
+     for(const s of V18_DATA.filter(x=>v18Pool(x.name,hero)&&x.augments.length)){
+      picks.push('s:'+s.id);
+      for(const aug of s.augments)add('u:'+s.id+'/'+aug.id,[aug]);
+     }
+     book[hero]={index:0,plans:[{name:'Coverage',picks,modifiers}]};expectations[hero]=expected;
+    }
+    localStorage.setItem('midway-builds-v1-local',JSON.stringify({book,heroPick:names[0]}));
+    return expectations;
+   },allHeroes);
+   await reopened.reload();
+   await reopened.locator('[data-v16-page=builds]').click();
+   for(const h of allHeroes){
+    await reopened.locator('#bpHero').selectOption(h);
+    const seen=await reopened.locator('#bpList .bp-impact').evaluate(el=>{
+     const targets={};
+     for(const card of el.querySelectorAll('article'))for(const id of new Set([...card.querySelectorAll('[data-source]')].map(line=>line.dataset.source)))targets[id]=(targets[id]||0)+1;
+     return {targets,bad:/NaN|undefined|Infinity/.test(el.innerText)};
+    });
+    assert.ok(!seen.bad,h);
+    for(const [id,count] of fixtures[h])assert.equal(seen.targets[id],count,h+' '+id);
+   }
+   console.log('Impact coverage',allHeroes.length,'heroes',new Set(Object.values(fixtures).flat().map(x=>x[0])).size,'distinct augments');
   }finally{await restored.close()}
  }
  await page.locator('#navLibrary summary').click();await page.locator('[data-v16-page=augments]').click();
