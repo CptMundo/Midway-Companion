@@ -25,18 +25,26 @@ export function inspectFrame(data,steam){
   !id&&raw!==''&&raw!=='0'?'Invalid match ID':!event?'No Midway marker':!id?'Event without match ID':'Midway detected';
  return {reason,id,event,skills,ready:['Midway detected','Event without match ID','No Midway marker'].includes(reason)};
 }
-export function observe(data,steam,prev){
+export function observe(data,steam,prev,allowCandidate=false){
  const {player,hero}=data||{};
  const {id,skills,event,ready}=inspectFrame(data,steam);
  if(!ready)return;
  const before=id&&prev?.matchId===id&&prev.hero===hero.name?prev:null;
- if(!before&&!event)return;
+ if(!before&&!event&&!(allowCandidate&&id&&skills.length))return;
  const levels={...before?.highestObserved};
  for(const a of skills)levels[a.name]=Math.max(typeof levels[a.name]==='number'?levels[a.name]:0,a.level);
  if(Object.keys(levels).length>128)return;
  const out={matchId:id,hero:hero.name,highestObserved:levels};
  for(const k of ['kills','deaths','assists'])out[k]=Number.isSafeInteger(player[k])&&player[k]>=0?player[k]:before?.[k]??null;
  return out;
+}
+export function candidate(data,steam,previous){
+ const {id,event,ready}=inspectFrame(data,steam);
+ if(!id||!ready||event)return;
+ const row=observe(data,steam,previous,true);
+ if(!row)return;
+ const name=data.map.name;
+ return {...row,unverified:true,mapName:typeof name==='string'&&/^[a-z0-9_./-]{1,80}$/i.test(name)?name:null};
 }
 export function listen(token,accept){
  return createServer({requestTimeout:5000,headersTimeout:5000},async(req,res)=>{
@@ -102,14 +110,34 @@ async function main(){
  const steam=String(76561197960265728n+BigInt(account));
  let first=true,lastStatus='',lastFrame=0,pending=Promise.resolve();
  let lastEvent=null;
+ const pendingFile=join(out,'candidate-latest.json');
+ let latest=await load(pendingFile,null);
+ const verified=new Set();
+ function reportVerified(backup){
+  for(const r of backup.runs)if(r.source==='midway-replay')verified.add(r.matchId);
+  if(latest&&verified.has(latest.matchId)&&!latest.reported){
+   console.log('Candidate matched a verified Midway replay:',latest.matchId);
+   latest.reported=true;
+  }
+ }
  const server=listen(token,data=>{
   if(first){first=false;console.log('Dota connected. Waiting for event data.')}
   pending=pending.then(async()=>{
-   const {id,ready,reason,skills}=inspectFrame(data,steam);
+   const {id,ready,event,reason,skills}=inspectFrame(data,steam);
    const file=join(out,id?id+'.observed.json':'unlinked-latest.json');
    const prev=ready?await load(file,null):null;
-   const current=observe(data,steam,prev);
-   const status=[current&&id?'Tracking Midway':reason,id?'match ID present':'no match ID',skills.length+' skills'].join(' | ');
+   const current=observe(data,steam,prev??(event?latest:null));
+   const sample=!current&&ready&&id?candidate(data,steam,latest):null;
+   if(sample){
+    const {observedAt,reported,...prior}=latest||{};
+    if(JSON.stringify(prior)!==JSON.stringify(sample)){
+     latest={...sample,observedAt:new Date().toISOString()};
+     await save(pendingFile,latest);
+     if(reported&&prior.matchId===id)latest.reported=true;
+     console.log('Local sample only:',sample.mapName||'unknown map',sample.hero,sample.highestObserved);
+    }
+   }
+   const status=[current&&id?'Tracking Midway':sample?(verified.has(id)?'Replay confirms Midway':'Unverified match saved locally'):reason,id?'match ID present':'no match ID',skills.length+' skills'].join(' | ');
    if(status!==lastStatus||Date.now()-lastFrame>60000){
     if(status!==lastStatus)console.log(status);
     lastFrame=Date.now();
@@ -127,7 +155,7 @@ async function main(){
  });
  server.listen(port,'127.0.0.1',()=>console.log('Restart Dota with -gamestateintegration. Keep this window open. Output:',out));
  async function poll(){
-  try{await scan(dir,out,account,seen)}catch{console.error('Replay scan failed. Check folder and backup.')}
+  try{reportVerified(await scan(dir,out,account,seen))}catch{console.error('Replay scan failed. Check folder and backup.')}
   setTimeout(poll,30000);
  }
  await poll();

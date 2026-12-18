@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {observe,listen,inspectFrame,parseGsi} from './midway-local.mjs';
+import {candidate,observe,listen,inspectFrame,parseGsi} from './midway-local.mjs';
 import {once} from 'node:events';
 const steam='76561197960265729';
 const d={map:{matchid:'123',name:'camp2'},hero:{name:'npc_dota_hero_axe'},player:{steamid:steam,kills:3,name:'private'},abilities:{ability0:{name:'axe_counter_helix_dc',level:6}}};
@@ -21,6 +21,19 @@ assert.equal(observe({...noId,player:{steamid:steam,accountid:2}},steam),undefin
 assert.equal(inspectFrame({...d,player:{}},steam).reason,'Missing player ID');
 assert.equal(inspectFrame({...d,map:{matchid:12},abilities:{}},steam).reason,'No Midway marker');
 assert.equal(observe({...d,map:{match_id:123}},steam).matchId,'123');
+const other={...d,map:{name:'dota',matchid:'125'},abilities:{a:{name:'axe_counter_helix',level:5}}};
+assert.equal(observe(other,steam),undefined);
+const sample=candidate(other,steam);
+assert.equal(sample.unverified,true);
+assert.equal(sample.mapName,'dota');
+assert.equal(sample.highestObserved.axe_counter_helix,5);
+assert.equal(candidate(other,'76561197960265730'),undefined);
+assert.equal(candidate({...other,map:{matchid:'0'}},steam),undefined);
+assert.equal(candidate(d,steam),undefined);
+other.abilities.a.level=1;
+assert.equal(candidate(other,steam,sample).highestObserved.axe_counter_helix,5);
+other.map.matchid='126';
+assert.equal(candidate(other,steam,sample).highestObserved.axe_counter_helix,1);
 let received=0;
 const s=listen('test',()=>received++);
 s.listen(37941,'127.0.0.1');
