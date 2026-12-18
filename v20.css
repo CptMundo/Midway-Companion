@@ -850,11 +850,8 @@ header .steam-identity .peer-avatar{width:36px;height:36px;flex:0 0 36px;font-si
 .bp-amplified b{color:#d8c7ff}
 .bp-amplified small{font-size:12px;margin:3px 0}
 
-.bp-results{margin-top:10px;padding-top:10px;border-top:1px solid #49425e;font-size:13px}
-.bp-results h4{margin:10px 0 4px;font-weight:650;color:#d1bbff}
 .bp-diff{display:flex;justify-content:space-between;gap:5px;flex-wrap:wrap;padding:5px 0;color:#cdc8db;border-bottom:1px solid #ffffff0d;font-size:12px;font-variant-numeric:tabular-nums}
 .bp-diff b{color:#89e7c6;font-size:13px}
-.bp-results small{margin-top:8px;font-size:11px}
 
 .bp-mod{background:#151423;border:1px solid #37334d;border-radius:10px;padding:10px;margin-bottom:12px;font-size:13px}
 .bp-mod select{width:100%;min-width:0;font-size:12px;padding:8px 5px}
