@@ -276,6 +276,9 @@ try{
   assert.equal(await boots.locator('.bp-diff').count(),9);
   await boots.locator('select').last().selectOption('amp2');
   assert.equal(await boots.locator('.bp-diff b').last().innerText(),'2,765.63');
+  await boots.locator('summary').click();
+  assert.match(await itemCard.locator('.bp-item-gains').innerText(),/2,765\.63/);
+  await boots.locator('summary').click();
   await page.locator('[data-pool="4"]').click();
   assert.ok(await page.locator('#bpList').evaluate(el=>el.getBoundingClientRect().bottom<=document.querySelector('#bpTabs').getBoundingClientRect().top));
   const staffCard=page.locator('[data-build-id="u:arcane_bolt/cooldown"]');
