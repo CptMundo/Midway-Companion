@@ -953,3 +953,19 @@ header .steam-identity .peer-avatar{width:36px;height:36px;flex:0 0 36px;font-si
 .bp-entry .bp-mod select,.bp-entry .bp-sockets select{font-size:13px;min-height:36px}
 .bp-category .bp-entry{padding:12px;background:#1b1b2c}
 @media(min-width:900px){.bp-sections.bp-split{grid-template-columns:minmax(320px,1fr) minmax(0,2fr)}}
+
+.bp-overview{min-width:0}
+.bp-impact{min-width:0;margin-top:16px;text-align:left;background:#171728;border:1px solid #484261;border-radius:12px;padding:14px}
+.bp-impact:first-child{margin-top:0}
+.bp-impact h3{font-size:16px;margin:0;color:#ede8ff}
+.bp-impact p{font-size:12px;line-height:1.5;color:#c2bdd7;margin:5px 0 0}
+.bp-impact-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(275px,100%),1fr));align-items:start;gap:10px;margin-top:12px}
+.bp-impact-grid article{background:#222237;border-radius:9px;padding:12px;min-width:0;overflow-wrap:anywhere}
+.bp-impact-name,.bp-impact-line{display:flex;align-items:center;gap:9px;font-size:14px}
+.bp-impact-name{color:#f5f2ff}
+.bp-impact-name .icon,.bp-impact-name .skill-art{max-width:36px;max-height:32px;object-fit:contain;flex-shrink:0}
+.bp-impact-line{border-top:1px solid #3b3a51;margin-top:10px;padding-top:9px;justify-content:space-between;flex-wrap:wrap;line-height:1.4;font-size:13px}
+.bp-impact-line>div:last-child{margin-left:auto;text-align:right;font-variant-numeric:tabular-nums}
+.bp-impact-line small{display:block;color:#c2bdd7;font-size:12px;margin-top:2px}
+.bp-impact-line strong{color:#8de6ce;font-size:15px}
+@media(max-width:899px){.bp-overview .bp-impact{margin-bottom:0}.bp-impact{padding:10px}}
