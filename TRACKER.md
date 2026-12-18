@@ -403,3 +403,5 @@ Build Planner · Choose a rarity, then Add or Remove one matching copy. Remove t
 The build summary groups shop items and antiques in purchase order, followed by separate souvenir, skill augment and souvenir augment sections. Only populated groups appear. Moving an entry changes its order within its own group. Existing saved picks and sockets keep their IDs.
 
 Build impact · Summary below items or below the wider loadout. Uses the same projections as the editors. Includes base souvenir descriptions and skill or souvenir changes, level, socket counts, preview status and amplifier use. Per-augment estimates only. Unspecified interactions, caps and rounding are not simulated.
+
+Build Planner · Item cards show base stats, active and passive effects and projected socket values. Souvenir descriptions stay on the selected card. Each skill or souvenir copy displays its own bonus before opening Edit. Build impact groups the affected fields. Approximate Ancient bonuses use ≈.
