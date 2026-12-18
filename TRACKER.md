@@ -401,3 +401,5 @@ Ancient copies were observed in local replays. Where only four tiers are availab
 Build Planner · Choose a rarity, then Add or Remove one matching copy. Remove targets the last matching copy in build order and releases its socket. Use × on a specific entry for individual removal. The numbered build is above the catalog. Expand a rarity to edit sockets and inspect results.
 
 The build summary groups shop items and antiques in purchase order, followed by separate souvenir, skill augment and souvenir augment sections. Only populated groups appear. Moving an entry changes its order within its own group. Existing saved picks and sockets keep their IDs.
+
+Build impact · Summary below items or below the wider loadout. Uses the same projections as the editors. Includes base souvenir descriptions and skill or souvenir changes, level, socket counts, preview status and amplifier use. Per-augment estimates only. Unspecified interactions, caps and rounding are not simulated.
