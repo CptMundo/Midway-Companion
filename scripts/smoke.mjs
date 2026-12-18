@@ -275,9 +275,13 @@ try{
   await boots.locator('select').last().selectOption('amp2');
   assert.equal(await boots.locator('.bp-diff b').last().innerText(),'2,765.63');
   await page.locator('[data-pool="4"]').click();
+  assert.ok(await page.locator('#bpList').evaluate(el=>el.getBoundingClientRect().bottom<=document.querySelector('#bpTabs').getBoundingClientRect().top));
   const staffCard=page.locator('[data-build-id="u:arcane_bolt/cooldown"]');
   assert.ok(await staffCard.locator('[data-add-tier="0"]').first().isDisabled());
   await staffCard.locator('[data-add-tier="2"]').first().click();
+  assert.equal(await page.locator('[data-mod]').count(),0);
+  await staffCard.locator('[data-confirm-tier]').click();
+  await page.locator('.bp-edit summary').last().click();
   const staff=page.locator('[data-mod="u:arcane_bolt/cooldown"]');
   assert.equal(await staff.locator('.bp-field b').innerText(),'1.032s');
   assert.equal(await staff.locator('[data-config=slot] option').count(),1);
@@ -287,6 +291,8 @@ try{
   assert.equal(await staff.locator('.bp-field b').innerText(),'0.9s');
   assert.equal(await boots.locator('.bp-linked').count(),1);
   await staffCard.locator('[data-add-tier="3"]').first().click();
+  await staffCard.locator('[data-confirm-tier]').click();
+  await page.locator('.bp-edit summary').last().click();
   assert.equal(await staffCard.locator('[data-add-tier="3"]').first().getAttribute('data-count'),'2');
   const secondStaff=page.locator('[data-mod="u:arcane_bolt/cooldown#2"]');
   assert.equal(await secondStaff.locator('[data-config=tier]').inputValue(),'3');
@@ -294,11 +300,14 @@ try{
   await boots.locator('select[data-slot="1"]').selectOption('');
   await secondStaff.locator('[data-config=slot]').selectOption('a:force@1');
   assert.match(await secondStaff.locator('.bp-stack').innerText(),/0\.6s/);
-  await page.locator('[data-remove="u:arcane_bolt/cooldown#2"]').click();
+  await staffCard.locator('[data-less]').click();
+  assert.equal(await secondStaff.count(),0);
   assert.equal(await boots.locator('.bp-linked').count(),1);
   await page.locator('[data-pool="3"]').click();
   const bombId='u:item_dark_carnival_affix_techies_sticky_bomb_damage';
   await page.locator('[data-build-id="'+bombId+'"] [data-add-tier="0"]').click();
+  await page.locator('[data-build-id="'+bombId+'"] [data-confirm-tier]').click();
+  await page.locator('.bp-edit summary').last().click();
   const bomb=page.locator('[data-mod="'+bombId+'"]');
   await bomb.locator('[data-config=level]').selectOption('4');
   assert.equal(await bomb.locator('.bp-field b').innerText(),'420');
@@ -309,6 +318,8 @@ try{
   await page.locator('[data-remove="a:force"]').click();
   assert.equal(await bomb.locator('.bp-field b').innerText(),'420');
   await page.locator('[data-build-id="'+bombId+'"] [data-add-tier="0"]').click();
+  await page.locator('[data-build-id="'+bombId+'"] [data-confirm-tier]').click();
+  await page.locator('.bp-edit summary').last().click();
   const secondBomb=page.locator('[data-mod="'+bombId+'#2"]');
   assert.match(await secondBomb.locator('.bp-stack').innerText(),/520/);
   await secondBomb.locator('[data-config=tier]').selectOption('1');
@@ -319,6 +330,8 @@ try{
   assert.equal(await secondBomb.locator('.bp-field b').innerText(),'620');
   const cooldown=page.locator('[data-build-id^="u:"]:has-text("Sticky Bomb - Cooldown")').first();
   await cooldown.locator('[data-add-tier="4"]').nth(1).press('Enter');
+  assert.equal(await cooldown.locator('[data-add-tier="4"]').first().getAttribute('data-count'),'0');
+  await cooldown.locator('[data-confirm-tier]').press('Enter');
   assert.equal(await cooldown.locator('[data-add-tier="4"]').first().getAttribute('data-count'),'1');
   assert.equal(await page.locator('[data-mod] [data-config=tier][data-rank="4"]').count(),2);
   await bp.selectOption('Arc Warden');
@@ -389,8 +402,10 @@ try{
   await page.locator('[data-pool="3"]').click();
   assert.equal(await page.locator('[data-build-id]').count(),17);
   await page.locator('[data-build-id]').first().locator('[data-add-tier]:enabled').first().click();
+  await page.locator('[data-build-id]').first().locator('[data-confirm-tier]').click();
   await page.locator('[data-pool="4"]').click();
   await page.locator('[data-build-id]').first().locator('[data-add-tier]:enabled').first().click();
+  await page.locator('[data-build-id]').first().locator('[data-confirm-tier]').click();
   assert.equal(await page.locator('.bp-pick').count(),5);
   assert.ok(await page.locator('.bp-compare .souv-ranks').first().isVisible());
   await page.locator('#bpCopy').click();
