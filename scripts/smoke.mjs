@@ -409,7 +409,10 @@ try{
   assert.match(await skill.innerText(),/Legendary ×2/);
   assert.match(await impact.innerText(),/4\s*→\s*8/);
   assert.match(await impact.innerText(),/Counter Helix/);
-  assert.match(await impact.innerText(),/unavailable at level 8/);
+  assert.match(await impact.innerText(),/Pure damage per spin/);
+  assert.match(await impact.innerText(),/160\s*→\s*≈ 240/);
+  assert.match(await impact.innerText(),/\+80/);
+  assert.match(await impact.innerText(),/Unconfirmed: Attacks per spin/);
   assert.equal(await skill.locator('[data-config=slot]').count(),0);
   assert.ok(await skill.locator('.bp-edit[open]').isVisible());
   const baseLevel=skill.locator('[data-config=level]');
@@ -428,6 +431,7 @@ try{
   await page.setViewportSize({width:1360,height:900});
   await skill.locator('[data-remove]').last().click();
   assert.match(await impact.innerText(),/4\s*→\s*6/);
+  assert.match(await impact.innerText(),/160\s*→\s*≈ 200/);
 
   await skill.locator('[data-decrement]').click();
   await page.locator('[data-pool="0"]').click();
