@@ -1,5 +1,6 @@
 // Steam OpenID relying party, fixed provider and callback, no Steam credentials.
 const DAY=86400000,HOUR=3600000;
+export const SESSION_TTL_MS=DAY;
 export const STEAM='https://steamcommunity.com/openid/login';
 export const NS='http://specs.openid.net/auth/2.0';
 export const validAccount=s=>typeof s==='string'&&/^[1-9]\d{0,9}$/.test(s)&&Number(s)<4294967295;
@@ -68,7 +69,7 @@ export class PrivateAccess{
    const m=this.member(result.account);if(!m)return null;
    // One active session per account. New login revokes the old grant.
    this.sql.exec('DELETE FROM sessions WHERE account=?',m.account);this.sql.exec('DELETE FROM sync_grants WHERE account=?',m.account);
-   this.sql.exec('INSERT INTO sessions VALUES(?,?,?)',session,m.account,at+12*HOUR);return token;
+   this.sql.exec('INSERT INTO sessions VALUES(?,?,?)',session,m.account,at+SESSION_TTL_MS);return token;
   });
  }
  authHash(h,now=Date.now()){if(!validToken(h))return null;const row=this.sql.exec('SELECT account FROM sessions WHERE hash=? AND expires>?',h,now).toArray()[0];return row?this.member(row.account):null}
