@@ -254,6 +254,40 @@ try{
  assert.equal(engine.cloud.restore('123').runs.find(r=>r.matchId==='999').result,'win');
  db3.close();
 }
+// Bounded final pass, incomplete raw repair and account deduplication.
+{
+ const d=new DatabaseSync(':memory:'),sql={exec(q,...p){const st=d.prepare(q);if(/^\s*(?:SELECT|WITH)\b/i.test(q)){const rows=st.all(...p);return {toArray:()=>rows,one:()=>rows[0]}}st.run(...p);return {toArray:()=>[]}}};
+ const ctx={storage:{sql,transactionSync(fn){d.exec('BEGIN IMMEDIATE');try{const v=fn();d.exec('COMMIT');return v}catch(e){d.exec('ROLLBACK');throw e}}}};
+ const env={PRIVATE_BETA:'1',PRIVATE_ADMIN_ID:'123',OPENDOTA_API_KEY:'test-only'},engine=new FreeMetadataEngine(ctx,env),a=engine.access;
+ const originalNow=Date.now,originalFetch=globalThis.fetch;let now=Date.parse('2026-12-15T10:00:00Z'),calls=0;Date.now=()=>now;
+ try{
+  const token=randomToken();sql.exec('INSERT INTO sessions VALUES(?,?,?)',await hash(token),'123',now+86400000);
+  await a.admin(token,'add',{account:'200',label:'Friend',daily:15});await a.admin(token,'settings',{cap:20,enabled:true});
+  engine.auto.setEnabled(true);engine.auto.setPlayer('123',true);engine.auto.setPlayer('200',true);
+  globalThis.fetch=async(url,opts)=>{calls++;assert.equal(new URL(url).origin,'https://api.opendota.com');assert.equal(new Headers(opts.headers).get('Authorization'),'Bearer test-only');return new Response(null,{status:404})};
+  const steam=id=>({matchId:id,hero:'Axe',source:'steam-history',classification:'event-history-lobby-12-four-player',date:'2026-12-14T10:00:00Z',result:'unknown',itemIds:[],teammates:[{id:'200',hero:'Lina'}]});
+  for(const id of ['7771','7772']){
+   engine.cloud.observeSteam('123',[steam(id)]);
+   sql.exec("INSERT INTO auto_metadata_jobs VALUES(?,3,?,'unavailable')",id,now-1);
+  }
+  assert.equal(engine.historyRecoveryReport().extraPending,2);
+  assert.equal((await engine.recoverScheduledMetadata()).paidRequests,0);
+  engine.setHistoryRecovery(true);
+  assert.equal((await engine.recoverScheduledMetadata()).paidRequests,1);
+  assert.equal(engine.historyRecoveryReport().extraPending,1);
+  assert.equal((await engine.recoverScheduledMetadata()).paidRequests,0);
+  now+=15*60000;
+  assert.equal((await engine.recoverScheduledMetadata()).paidRequests,1);
+  assert.equal(engine.historyRecoveryReport().extraPending,0);
+  now+=15*60000;
+  assert.equal((await engine.recoverScheduledMetadata()).paidRequests,0);
+  engine.cloud.observeSteam('123',[steam('7773')]);
+  engine.repairStoredMetadata=async()=> 'partial';
+  assert.equal((await engine.recoverScheduledMetadata()).paidRequests,1);
+  assert.equal(calls,3);
+  assert.equal((await engine.recoverScheduledMetadata()).paidRequests,0);
+ }finally{Date.now=originalNow;globalThis.fetch=originalFetch;d.close()}
+}
 // Scheduled advanced scorecards: trusted match source, shared cache, deduplication, paid accounting without a session grant.
 {
  const d=new DatabaseSync(':memory:'),sql={exec(q,...p){const st=d.prepare(q);if(/^\s*(?:SELECT|WITH)\b/i.test(q)){const rows=st.all(...p);return {toArray:()=>rows,one:()=>rows[0]}}st.run(...p);return {toArray:()=>[]}}};
