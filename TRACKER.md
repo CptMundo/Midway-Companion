@@ -407,3 +407,5 @@ Build impact · Summary below items or below the wider loadout. Uses the same pr
 Build Planner · Item cards show base stats, active and passive effects and projected socket values. Souvenir descriptions stay on the selected card. Each skill or souvenir copy displays its own bonus before opening Edit. Build impact groups the affected fields. Approximate Ancient bonuses use ≈.
 
 Item projections appear once above sockets. The expanded editor retains the per-socket amplifier breakdown.
+
+Build Planner · One skill card per augment with counts by rarity. Edit preserves individual item links and rarities. Only offer equipment when an item slot is available or assigned. Ability levels show base progression where known, with partial gains labelled up to the last documented level. Counter Helix thresholds from https://dotaantiques.com/augments/counter-helix. No extrapolation past level 4 for Axe.
