@@ -57,6 +57,9 @@ try{
  await page.locator('#ptWaitNo').click();await continued;await page.locator('#ptWaitForAuto').waitFor({state:'detached'});assert.equal(calls.length,0);
  await page.evaluate(()=>{window.showDirectoryPicker=async()=>null});
  await page.locator('#ptWelcomeContinue').click();assert.equal(await page.locator('#ptWelcome').count(),0);
+ assert.equal(await page.locator('#linkRecorder').isVisible(),false);
+ assert.equal(await page.locator('#ptLocalSync').isVisible(),false);
+ await page.locator('#ptAdvanced summary').first().click();
  await page.locator('#partyReplayPanel summary').click();
  const replayCalls=[];
  await page.route('**/api/owner-replay',route=>{
