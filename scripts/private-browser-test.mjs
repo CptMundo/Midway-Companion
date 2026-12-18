@@ -99,7 +99,7 @@ try{
  await page.locator('#linkRecorder').click();
  nearSync=false;await page.reload({waitUntil:'domcontentloaded'});await page.locator('#ptSaveAccount').waitFor();assert.equal(await page.locator('#ptWelcome').count(),0);assert.equal(calls.length,0);
  await page.evaluate(()=>{const s=document.createElement('script');s.textContent='window.unapprovedScriptExecuted=true';document.body.append(s)});assert.equal(await page.evaluate(()=>window.unapprovedScriptExecuted),undefined);
- await page.locator('#navPlanner').click();
+ await page.evaluate(()=>{egView(false);render();recordView();if(!state.poolConfigured&&!$('heroDialog').open)openPool()});
  if(await page.locator('#heroDialog').evaluate(e=>e.open))await page.locator('#poolSave').click();
  await page.locator('#heroes [data-hero="Legion Commander"]').click();await page.locator('#catalog [data-pin]').first().click();
  const beforeFinish=await page.evaluate(()=>JSON.parse(localStorage.getItem('midway-run-planner-v1')));
@@ -174,7 +174,7 @@ try{
  await page.waitForFunction(()=>document.querySelector('.party-ranking-coverage')?.textContent.includes('210/210'));
  assert.equal(await page.locator('.party-award').count(),2,'Only damage and deaths are measured in the shared scores');
  assert.equal(calls.length,5);
- await page.locator('#navPlanner').click();assert.ok(await page.locator('#manageHeroes').isVisible());assert.deepEqual(errors,[]);
+ await page.evaluate(()=>{egView(false);render();recordView();if(!state.poolConfigured&&!$('heroDialog').open)openPool()});assert.ok(await page.locator('#manageHeroes').isVisible());assert.deepEqual(errors,[]);
  if(await page.locator('#heroDialog').evaluate(e=>e.open))await page.locator('#poolCancel').click();
  // A routine Auto Sync-enabled player has an old Steam-only match and one newly discovered match.
  // Old Steam detail retries must not block the new match's metadata, even when it is still Steam-basic.
