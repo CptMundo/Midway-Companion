@@ -329,13 +329,13 @@ function builds(el,picker=null){
   const last=copies.at(-1);
   return '<div class="bp-entry"><div class="bp-pick"><div><b>'+E(first.parent?first.name:first.name.split(' - ').slice(1).join(' - ')||first.name)+'</b></div><button data-decrement="'+E(last.id)+'" aria-label="'+E(t('Remove one','Remover uma')+' · '+first.name)+'">−</button></div>'+
    '<div class="bp-grades">'+grades+'</div><div class="bp-bonuses">'+summary.join('')+'</div>'+
-   '<details class="bp-edit" data-sockets="'+E(rootId(first.id))+'" '+(expanded.has(rootId(first.id))?'open':'')+'><summary><b>'+t('Edit augments','Editar augments')+'</b></summary>'+controls+'</details></div>';
+   '<details class="bp-edit" data-sockets="'+E(rootId(first.id))+'" '+(expanded.get(rootId(first.id))!==false?'open':'')+'><summary><b>'+t('Edit augments','Editar augments')+'</b></summary>'+controls+'</details></div>';
  }
  function editor(r,rows,expanded,impact){
   if(r.group===2)return r.more;
   if(r.group<2){
    const base=r.more.split('<details>')[0];
-   return '<div class="bp-base"><small>'+t('Base','Base')+'</small>'+base+'</div>'+sockets(r,expanded.has(r.id),rows);
+   return '<div class="bp-base"><small>'+t('Base','Base')+'</small>'+base+'</div>'+sockets(r,expanded.get(r.id),rows);
   }
 
  }
@@ -409,7 +409,7 @@ function builds(el,picker=null){
   const total=rows.reduce((n,r)=>n+r.cost,0),left=budget.amount-total;
   const guide='<div class="bp-guide'+(left<0?' over':'')+'" role="status"><div><b>'+t('Target','Objetivo')+'</b><b>'+gold(budget.amount)+'</b></div><progress max="'+Math.max(1,budget.amount)+'" value="'+Math.min(total,budget.amount)+'"></progress><b>'+gold(Math.abs(left))+' '+(left<0?t('over budget','acima do orçamento'):t('left','disponível'))+'</b><small>'+
     (budget.count>=5?t('Median gold earned across '+budget.count+' recorded matches.','Mediana do ouro ganho em '+budget.count+' partidas com dados.'):t('Estimate from 4 replays. Personal median after 5 matches with gold data.','Estimativa de 4 replays. Mediana pessoal após 5 partidas com ouro registado.'))+' '+t('Before discounts and other purchases.','Antes de descontos e outras compras.')+'</small></div>';
-  const expanded=new Set([...body.querySelectorAll('[data-sockets][open]')].map(d=>d.dataset.sockets));
+  const expanded=new Map([...body.querySelectorAll('details[data-sockets]')].map(d=>[d.dataset.sockets,d.open]));
   get('Cards').dataset.page=page;
   get('List').innerHTML='<div class="bp-balance"><div class="bp-total"><b>'+E(heroPick)+'</b><strong>'+gold(total)+'</strong></div>'+guide+'</div>'+loadout(rows,expanded,gold);
   const inPool=(x,i)=>i===0?x.group<=1:x.group===i;

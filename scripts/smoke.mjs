@@ -292,7 +292,7 @@ try{
   const staffGain=page.locator('[data-category="4"] .bp-bonuses').first();
   assert.match(await staffGain.innerText(),/-14%/);
   assert.match(await staffGain.innerText(),/-0\.168s/);
-  await page.locator('[data-category="4"] .bp-edit summary').last().click();
+  assert.ok(await page.locator('[data-category="4"] .bp-edit[open]').last().isVisible());
   const impact=page.locator('#bpList .bp-impact');
   assert.match(await impact.innerText(),/Staff of the Scion/);
   assert.match(await impact.innerText(),/1\.032s/);
@@ -326,7 +326,12 @@ try{
   const bombId='u:item_dark_carnival_affix_techies_sticky_bomb_damage';
   await page.locator('[data-build-id="'+bombId+'"] [data-add-tier="0"]').click();
   await page.locator('[data-build-id="'+bombId+'"] [data-confirm-tier]').click();
-  await page.locator('[data-category="3"] .bp-edit summary').last().click();
+  assert.ok(await page.locator('[data-category="3"] .bp-edit[open]').last().isVisible());
+  await page.locator('[data-category="4"] .bp-edit summary').click();
+  await page.locator('#bpSearch').fill('Sticky');
+  assert.equal(await page.locator('[data-category="4"] .bp-edit[open]').count(),0);
+  await page.locator('#bpSearch').fill('');
+  await page.locator('[data-category="4"] .bp-edit summary').click();
   assert.deepEqual(await page.locator('#bpList .bp-category').evaluateAll(nodes=>nodes.map(x=>x.dataset.category)),['0','2','3','4']);
   assert.equal(await page.locator('#bpList .bp-num').count(),1);
   assert.equal(await page.locator('#bpList [data-move]').count(),0);
@@ -406,7 +411,7 @@ try{
   assert.match(await impact.innerText(),/Counter Helix/);
   assert.match(await impact.innerText(),/unavailable at level 8/);
   assert.equal(await skill.locator('[data-config=slot]').count(),0);
-  await skill.locator('.bp-edit summary').click();
+  assert.ok(await skill.locator('.bp-edit[open]').isVisible());
   const baseLevel=skill.locator('[data-config=level]');
   assert.equal(await baseLevel.count(),0);
 

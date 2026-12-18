@@ -175,6 +175,7 @@ try{
  assert.match(await page.locator('#bpList .bp-impact').innerText(),/4\s*→\s*7/);
  await addAxeAugment('battle_hunger_dc_lifesteal_percent',2);
  await addAxeAugment('battle_hunger_dc_lifesteal_percent',0);
+ assert.equal(await page.locator('#bpList .bp-edit[open]').count(),2);
  const maxImpact=page.locator('#bpList .bp-impact');
  assert.equal(await maxImpact.locator('article').count(),2);
  assert.match(await maxImpact.innerText(),/Counter Helix/);
