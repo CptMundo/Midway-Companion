@@ -55,6 +55,7 @@ try{
  await page.locator('#ptSaveAccount').click();await page.locator('#ptWaitForAuto').waitFor();await page.keyboard.press('Escape');await page.locator('#ptWaitForAuto').waitFor({state:'detached'});assert.equal(calls.length,0);
  await page.locator('#ptSaveAccount').click();await page.locator('#ptWaitForAuto').waitFor();const continued=page.waitForEvent('dialog').then(async d=>{assert.ok(d.message().includes('Sync your public Midway history'));await d.dismiss()});
  await page.locator('#ptWaitNo').click();await continued;await page.locator('#ptWaitForAuto').waitFor({state:'detached'});assert.equal(calls.length,0);
+ await page.evaluate(()=>{window.showDirectoryPicker=async()=>null});
  await page.locator('#ptWelcomeContinue').click();assert.equal(await page.locator('#ptWelcome').count(),0);
  await page.locator('#partyReplayPanel summary').click();
  const replayCalls=[];
@@ -82,6 +83,17 @@ try{
  assert.deepEqual(replayCalls.slice(3).map(x=>x.matchId),['777','777','778','778']);
  assert.deepEqual(replayCalls.at(-1).players,[{account:'123'}]);
  await page.unroute('**/api/owner-replay');
+ await page.evaluate(()=>{
+  window.recorderReads=[];
+  window.showDirectoryPicker=async()=>({name:'123',async *keys(){yield 'listener.json';yield '777.observed.json';yield 'candidate-latest.json'},
+   async getFileHandle(name){window.recorderReads.push(name);if(name==='Midway.json')throw new DOMException('missing','NotFoundError');
+    return {getFile:async()=>new File([JSON.stringify({matchId:'777',hero:'npc_dota_hero_axe',highestObserved:{axe_counter_helix:6}})],name)};}});
+ });
+ page.once('dialog',d=>d.accept());
+ await page.locator('#linkRecorder').click({timeout:4000});
+ await page.waitForFunction(()=>document.getElementById('recorderNote')?.textContent.includes('0/1'),null,{timeout:4000});
+ assert.deepEqual(await page.evaluate(()=>window.recorderReads),['777.observed.json','Midway.json']);
+ await page.locator('#linkRecorder').click();
  nearSync=false;await page.reload({waitUntil:'domcontentloaded'});await page.locator('#ptSaveAccount').waitFor();assert.equal(await page.locator('#ptWelcome').count(),0);assert.equal(calls.length,0);
  await page.evaluate(()=>{const s=document.createElement('script');s.textContent='window.unapprovedScriptExecuted=true';document.body.append(s)});assert.equal(await page.evaluate(()=>window.unapprovedScriptExecuted),undefined);
  await page.locator('#navPlanner').click();
