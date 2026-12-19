@@ -954,7 +954,7 @@ const sandboxRelics=[["adepts_talon","Adept's Talon","Shodo Sai pode defletir qu
 ["blade_dance","Yurnero's Katana","Cada um dos teus ataques tem uma probabilidade de 15% de ser um golpe crítico. O golpe crítico causa 100% do dano + 1% por cada ponto de Agilidade. O teu próximo ataque aciona Swiftslash por 2s, concedendo 50 de rapidez de ataque. Cada ataque de Swiftslash é um golpe crítico. Cada ataque de Swiftslash é um golpe crítico. Ficas invulnerável durante 0.3s depois de terminar. Cooldown: 15s."],
 ["tailwind","Zaru'Kina Cape","Cada ataque gera uma acumulação que concede 6% de rapidez de movimento e 3% de evasão durante 6s. Remove o teu limite de rapidez de movimento."]];
 
-let sbGroup=0,sbLevel=1,sbSearch='';
+let sbGroup=0,sbLevel=1,sbSearch='',sbHero='';
 const sbNorm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/['’]/g,'').replace(/[_-]/g,' ');
 // Sandbox-only inventory from npc_items_custom and npc_items_levels_override.
 // Fields: internal ID, display name, summary, texture, experimental flag.
@@ -1168,9 +1168,9 @@ function sandboxCatalog(){
  const lists=[[],[],[]];
  const panorama='https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/';
  const eventIcon=icon=>panorama+'events/dark_carnival/pve/icons/augments/'+icon+'.png';
- function add(group,id,name,desc,image,more=''){
+ function add(group,id,name,desc,image,more='',skillHero=''){
   const command='dota_create_item '+id;
-  lists[group].push({command,name,desc,image,key:sbNorm([name,desc,more,command].join(' '))});
+  lists[group].push({command,name,desc,image,skillHero,key:sbNorm([name,desc,more,command].join(' '))});
  }
  for(const [name,,slug] of shop.items)add(0,slug==='boots_of_bearing'?'item_dc_boots_of_bearing':'item_'+slug,name,shopDetails[slug].filter(Boolean).join(' · '),icons[name]||normal(slug));
  for(const a of items)add(0,sandboxAntiques[a.id],a.name,(a.id==='wand'?'Experimental · ':'')+[...a.stats,...(ANTIQUE_EFFECTS[a.id]||[]).map(x=>x.text)].join(' · ')||a.effect,icons[a.name]||normal(slugs[a.name]),'Antique '+a.effect);
@@ -1208,9 +1208,9 @@ function sandboxCatalog(){
  const describe=values=>values.map(v=>explain(v)+' ('+v.tiers.filter(x=>Number(x)!==0).join(' / ')+')').join(' · ');
  for(const r of data.records){
   const legacy=r.id==='item_dark_carnival_affix_ursa_fury_swipes_dc_bonus_reset_time';
-  add(2,r.id,r.hero+' · '+r.name,(legacy?'Experimental · ':'')+r.abilities.map(a=>describe(a.values)).join(' · '),cdn+data.skillIcons[r.abilities[0].id].path);
+  add(2,r.id,r.hero+' · '+r.name,(legacy?'Experimental · ':'')+r.abilities.map(a=>describe(a.values)).join(' · '),cdn+data.skillIcons[r.abilities[0].id].path,'',r.hero);
  }
- add(2,'item_dark_carnival_affix_kez_raptor_dance_damage','Kez · Raptor Dance - Damage','Experimental · '+t('Increases Raptor Dance damage.','Aumenta o dano de Raptor Dance.'),cdn+data.skillIcons.kez_raptor_dance.path);
+ add(2,'item_dark_carnival_affix_kez_raptor_dance_damage','Kez · Raptor Dance - Damage','Experimental · '+t('Increases Raptor Dance damage.','Aumenta o dano de Raptor Dance.'),cdn+data.skillIcons.kez_raptor_dance.path,'','Kez');
  for(const r of V18_DATA)for(const a of r.augments){
   let id='relic_'+r.id+'_'+a.id;
   if(id==='relic_warped_saw_twisted_chakram_range')id='shredder_twisted_chakram_range';
@@ -1222,12 +1222,13 @@ function sandboxCatalog(){
    panorama+'control_icons/24px/eldritch_svg.png');
  }
  add(2,'item_dark_carnival_affix_support_ability_hoodwink_acorn_shot','Hoodwink · Acorn Shot Amplifier',
-  'Experimental · '+t('Boosts Acorn Shot augments.','Amplifica os augments de Acorn Shot.'),cdn+data.skillIcons.hoodwink_acorn_shot.path);
+  'Experimental · '+t('Boosts Acorn Shot augments.','Amplifica os augments de Acorn Shot.'),cdn+data.skillIcons.hoodwink_acorn_shot.path,'','Hoodwink');
  return lists;
 }
 function sandbox(host){
  const lists=sandboxCatalog(),copy=t('Copy','Copiar');
  const line=(cmd,label)=>`<div class="sb-line"><code>${E(cmd)}</code><button type="button" data-copy aria-label="${copy} · ${E(label)}">${copy}</button></div>`;
+ const skillHeroes=[...new Set(lists[2].map(r=>r.skillHero).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'en'));
  const map=()=>`map camp gamemode=19 customgamemode=dark_carnival difficulty=${sbLevel} nomapvalidation=1`;
  host.innerHTML=`<div class="sb" data-no-i18n>
  <section class="sb-guide"><h2>Sandbox <small>${t('Local lobby','Lobby local')}</small></h2>
@@ -1239,10 +1240,17 @@ function sandbox(host){
  <p>${t('Paste into the Dota console and press Enter.','Cola na consola do Dota e carrega em Enter.')}</p>${line(map(),'Midway')}</div>
  <div><b>03 · ${t('Select your hero','Seleciona o herói')}</b><p>${t('Run this once in the console. Then paste any command below.','Executa isto uma vez na consola. Depois cola os comandos da lista.')}</p>${line('sv_cheats 1','sv_cheats')}</div></div></section>
  <div class="sb-bar"><div role="group" aria-label="${t('Category','Categoria')}">${[t('Items','Itens'),'Souvenirs','Augments'].map((x,i)=>`<button type="button" data-sb="${i}">${x}</button>`).join('')}</div>
+ <select class="sb-hero" hidden aria-label="${t('Filter augments by hero','Filtrar augments por herói')}">
+ <option value="">${t('All heroes','Todos os heróis')}</option>
+ <option value="other">${t('Non-hero augments','Sem herói específico')}</option>
+ ${skillHeroes.map(h=>`<option value="${E(h)}">${E(h)}</option>`).join('')}
+ </select>
  <input type="search" placeholder="${t('Name, hero, effect or command','Nome, herói, efeito ou comando')}" aria-label="${t('Search commands','Pesquisar comandos')}">
  <output aria-live="polite"></output></div><p class="sb-note"></p><div class="sb-grid"></div><button type="button" class="sb-more">${t('Show more','Mostrar mais')}</button></div>`;
  const root=host.querySelector('.sb'),input=root.querySelector('input'),grid=root.querySelector('.sb-grid'),more=root.querySelector('.sb-more');
- const tabs=root.querySelectorAll('[data-sb]');
+ const tabs=root.querySelectorAll('[data-sb]'),heroSelect=root.querySelector('.sb-hero');
+ heroSelect.value=sbHero;
+ heroSelect.onchange=()=>{sbHero=heroSelect.value;refresh()};
  const glyph=['M5 3h14v4l-2 2v11H7V9L5 7zM8 7h8M12 11v6M9 14h6','M3 9h18v11H3zM2 6h20v4H2zM12 6v14M12 6Q5 -1 5 4Q5 6 12 6Q19 6 19 4Q19 -1 12 6','M12 2L22 10L12 22L2 10ZM2 10H22M12 2L8 10L12 22L16 10Z'];
  let matches,shown;
  function append(){
@@ -1256,7 +1264,11 @@ function sandbox(host){
   note.hidden=sbGroup!==0;
   note.textContent=t('Console items may have no sockets. For sockets, type -gold 99999 in chat and buy from the shop.','Os itens criados pela consola podem vir sem sockets. Para obter sockets, escreve -gold 99999 no chat e compra na loja.');
   const words=sbNorm(input.value).trim().split(/\s+/);
-  matches=lists[sbGroup].filter(r=>words.every(w=>r.key.includes(w)));shown=0;
+  heroSelect.hidden=sbGroup!==2;
+  matches=lists[sbGroup].filter(r=>{
+   if(sbGroup===2 && sbHero && (r.skillHero||'other')!==sbHero)return false;
+   return words.every(w=>r.key.includes(w));
+  });shown=0;
   root.querySelector('output').textContent=matches.length+' / '+lists[sbGroup].length;
   tabs.forEach((btn,i)=>btn.setAttribute('aria-pressed',String(i===sbGroup)));
   grid.textContent=matches.length?'':t('No matches. Try another keyword.','Sem resultados. Tenta outra palavra.');
@@ -1264,7 +1276,7 @@ function sandbox(host){
  }
  tabs.forEach((btn,i)=>btn.onclick=()=>{sbGroup=i;refresh()});
  more.onclick=append;input.value=sbSearch;input.oninput=()=>{sbSearch=input.value;refresh()};
- root.querySelector('select').onchange=e=>{sbLevel=Number(e.target.value);root.querySelector('code').textContent=map()};
+ root.querySelector('.sb-steps select').onchange=e=>{sbLevel=Number(e.target.value);root.querySelector('code').textContent=map()};
  root.addEventListener('click',async e=>{
   const btn=e.target.closest('[data-copy]');if(!btn)return;
   const code=btn.previousElementSibling;
