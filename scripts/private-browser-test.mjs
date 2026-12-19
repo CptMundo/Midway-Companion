@@ -205,7 +205,16 @@ try{
  await page.unroute('**/api/steam-sync');await page.unroute('**/api/auto-delta');
  // Exercise the actual private planner, with authenticated fixture and hashed CSP.
  await page.locator('[data-v16-page=builds]').click();
- await page.locator('#bpHero').selectOption('Axe');
+ if(await page.locator('#bpGrid').isVisible())await page.locator('#bpGrid').click();
+ await page.locator('[data-browse="3"]').click();
+ const firstAxe=page.locator('#bpResults [data-shop-key^="u:item_dark_carnival_affix_axe_"]').first();
+ const choice=await firstAxe.getAttribute('data-shop-key');
+ await firstAxe.click();
+ assert.equal(await page.locator('[data-pick-hero]').count(),1);
+ await page.locator('[data-pick-hero="Axe"]').click();
+ assert.ok(await page.locator('[data-mod="'+choice+'"]').isVisible());
+ await page.locator('[data-mod="'+choice+'"] button').last().click();
+ await page.locator('[data-pool="0"]').click();
  assert.equal(await page.locator('[data-build-id^="i:"]').count(),12);
  await page.locator('[data-pool="1"]').click();
  assert.equal(await page.locator('[data-build-id^="a:"]').count(),13);
