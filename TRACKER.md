@@ -452,3 +452,6 @@ Between hourly cycles the existing five-minute schedule checks one opted-in acco
 
 ## Unified Run Planner
 One Run Planner entry for both portals. Start a saved build, track purchases and Antique recipes, resume progress, or update changed targets. Editing returns to the active saved build. Souvenir goals require explicit acquisition. Augments carry their selected tiers. Existing planner and run URLs remain available. Private dashboard d764276cb923650abefe94b993ecb8d1d5629f27. Merge commit and Worker deploy required.
+
+## Hero item pools
+Distinct Regular items and Antiques tabs for saved builds and in-run shopping, with hero-specific inventories and explicit missing Antique counts. Shared selections survive switching tabs. Private dashboard f55551837806ebc69be21c935768f1dd1d4d4e65. Merge commit and Worker deploy required.

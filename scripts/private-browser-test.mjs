@@ -206,6 +206,10 @@ try{
  // Exercise the actual private planner, with authenticated fixture and hashed CSP.
  await page.locator('[data-v16-page=builds]').click();
  await page.locator('#bpHero').selectOption('Axe');
+ assert.equal(await page.locator('[data-build-id^="i:"]').count(),12);
+ await page.locator('[data-pool="1"]').click();
+ assert.equal(await page.locator('[data-build-id^="a:"]').count(),13);
+ assert.equal(await page.locator('[data-build-id^="i:"]').count(),0);
  await page.locator('[data-pool="3"]').click();
  async function addAxeAugment(suffix,tier){
   const row=page.locator('[data-build-id="u:item_dark_carnival_affix_axe_'+suffix+'"]');

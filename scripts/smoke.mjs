@@ -46,7 +46,19 @@ try{
  assert.equal(await page.locator('#catalog .item .item-abilities').count(),await page.locator('#catalog .item').count());
  assert.ok(await page.locator('#catalog .effect-active').first().isVisible());
  assert.ok(await page.locator('#catalog .effect-passive').first().isVisible());
- // Run workspace: shopping first, preserve planned purchases while switching tools.
+ assert.match(await page.locator('#heroes .hero.on small').innerText(),/Antique/i);
+ await page.locator('#shopTab').click();
+ const regular=page.locator('#catalog [data-shop-key]').first();
+ assert.ok(await regular.isVisible());
+ const shopKey=await regular.getAttribute('data-shop-key');
+ await regular.click();
+ assert.ok(await page.locator('#plan [data-buy="'+shopKey+'"]').isVisible());
+ await page.locator('#runTab').click();
+ assert.ok(await page.locator('#plan [data-buy="'+shopKey+'"]').isVisible());
+ await page.locator('#shopTab').click();
+ await regular.click();
+ assert.equal(await page.locator('#plan [data-buy="'+shopKey+'"]').count(),0);
+ await page.locator('#runTab').click();
  const pin=page.locator('#catalog [data-pin]').first(),pinId=await pin.getAttribute('data-pin');await pin.click();
  assert.ok(await page.locator('#runOverview .run-workspace-kpi').first().isVisible());
  assert.equal(await page.locator('[data-run-view="shopping"]').getAttribute('aria-pressed'),'true');
@@ -288,6 +300,7 @@ try{
   const bp=page.locator('#bpHero');
   assert.equal(await bp.locator('option').count(),32);
   await bp.selectOption('Techies');
+  await page.locator('[data-pool="1"]').click();
   await page.locator('[data-build-id="a:force"]').click();
   const boots=page.locator('[data-sockets="a:force"]');
   const itemCard=page.locator('.bp-entry:has([data-sockets="a:force"])');
@@ -404,16 +417,23 @@ try{
   assert.equal(await page.locator('article:has([data-build-id="i:caduceus"]) .bp-stats span').evaluateAll(nodes=>new Set(nodes.map(n=>getComputedStyle(n).color)).size),3);
   await bp.selectOption('Axe');
   assert.equal(await page.locator('[data-build-id^="i:"]').count(),12);
-  assert.equal(await page.locator('[data-build-id^="a:"]').count(),13);
-  assert.equal(await page.locator('.bp-section').count(),2);
+  assert.equal(await page.locator('[data-build-id^="a:"]').count(),0);
+  assert.equal(await page.locator('[data-pool="1"]').textContent(),'Antiques · 13');
   const search=page.locator('#bpSearch');
   await search.fill('life steal');
-  for(const id of ['i:satanic','a:paladin','i:ristuls_devotion'])assert.equal(await page.locator('[data-build-id="'+id+'"]').count(),1);
+  for(const id of ['i:satanic','i:ristuls_devotion'])assert.equal(await page.locator('[data-build-id="'+id+'"]').count(),1);
   assert.equal(await page.locator('article:has([data-build-id="i:satanic"]) .bp-effect').count(),2);
   await search.fill('range');
   assert.equal(await page.locator('[data-build-id="i:berserkers_sabatons"]').count(),0);
-  assert.equal(await page.locator('[data-build-id="a:penta"]').count(),1);
+
   assert.equal(await page.locator('[data-build-id="i:harpoon"]').count(),1);
+  await page.locator('[data-pool="1"]').click();
+  assert.equal(await page.locator('[data-build-id^="i:"]').count(),0);
+  assert.equal(await page.locator('[data-build-id^="a:"]').count(),13);
+  await search.fill('life steal');
+  assert.equal(await page.locator('[data-build-id="a:paladin"]').count(),1);
+  await search.fill('range');
+  assert.equal(await page.locator('[data-build-id="a:penta"]').count(),1);
   await search.fill('');
   assert.ok(await page.locator('.bp-guide progress').isVisible());
   await page.locator('#bpGrid').click();
@@ -487,6 +507,7 @@ try{
   const passive=page.locator('[data-sockets="i:assault"] select').first();
   assert.equal(await passive.locator('option[value^="amp"]').count(),4);
   assert.equal(await passive.locator('option[value^="active"]').count(),0);
+  await page.locator('[data-pool="1"]').click();
   await page.locator('[data-build-id="a:vambrace"]').click();
   const va=page.locator('[data-sockets="a:vambrace"]');
   await va.locator('summary').click();
@@ -559,7 +580,11 @@ try{
     await reopened.locator('#bpHero').selectOption(h);
     assert.ok((await reopened.locator('.bp-cap').allTextContents()).every(v=>/^Sockets · \d+$/.test(v)));
     const counts=await reopened.locator('#bpTabs button').allTextContents();
-    assert.equal(counts.length,4);
+    assert.equal(counts.length,5);
+    assert.equal(await reopened.locator('[data-build-id^="i:"]').count(),Number(counts[0].split(' · ').pop()),h);
+    await reopened.locator('[data-pool="1"]').click();
+    assert.equal(await reopened.locator('[data-build-id^="a:"]').count(),Number(counts[1].split(' · ').pop()),h);
+    assert.equal(await reopened.locator('[data-build-id^="i:"]').count(),0);
     assert.ok(counts.every(text=>Number(text.split(' · ').pop())>0),h+' '+counts);
    }
    // Run every compatible augment through the real planner in an isolated browser context.
