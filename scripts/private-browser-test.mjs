@@ -205,6 +205,9 @@ try{
  await page.unroute('**/api/steam-sync');await page.unroute('**/api/auto-delta');
  // Exercise the actual private planner, with authenticated fixture and hashed CSP.
  await page.locator('[data-v16-page=builds]').click();
+ await page.locator('#bpManage').click();
+ await page.locator('#poolAll').click();
+ await page.locator('#poolSave').click();
  if(await page.locator('#bpGrid').isVisible())await page.locator('#bpGrid').click();
  await page.locator('[data-browse="3"]').click();
  const firstAxe=page.locator('#bpResults [data-shop-key^="u:item_dark_carnival_affix_axe_"]').first();

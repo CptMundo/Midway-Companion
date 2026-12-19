@@ -312,9 +312,23 @@ try{
  {
   const runsBefore=await page.evaluate(()=>JSON.stringify([state.hero,state.pins,state.runAugments,state.runSouvenirs]));
   await page.locator('[data-v16-page=builds]').click();
-  const bp=page.locator('#bpHero');
-  assert.equal(await bp.locator('option').count(),32);
-  await bp.selectOption('Techies');
+  async function pickHero(p,h){
+   const hero=p.locator('[data-pick-hero="'+h+'"]');
+   if(!await hero.count())await p.locator('#bpReset').click({timeout:3000});
+   await hero.click({timeout:5000});
+  }
+  const shown=()=>page.locator('[data-pick-hero]').evaluateAll(nodes=>nodes.map(n=>n.dataset.pickHero));
+  await page.locator('#bpManage').click();
+  await page.locator('#poolFree').click();
+  await page.evaluate(()=>{if(state.hero)draftPool.add(state.hero)});
+  await page.locator('#poolSave').click();
+  assert.deepEqual(await shown(),await page.evaluate(()=>heroes.filter(h=>state.unlocked.includes(h))));
+  assert.ok((await shown()).length<31);
+  await page.locator('#bpManage').click();
+  await page.locator('#poolAll').click();
+  await page.locator('#poolSave').click();
+  assert.equal((await shown()).length,31);
+  await pickHero(page,'Techies');
   await page.locator('[data-pool="1"]').click();
   await page.locator('[data-build-id="a:force"]').click();
   const boots=page.locator('[data-sockets="a:force"]');
@@ -423,14 +437,14 @@ try{
   await cooldown.locator('[data-confirm-tier]').press('Enter');
   assert.equal(await cooldown.locator('[data-add-tier="4"]').first().getAttribute('data-count'),'1');
   assert.equal(await page.locator('[data-mod] [data-config=tier][data-rank="4"]').count(),2);
-  await bp.selectOption('Arc Warden');
+  await pickHero(page,'Arc Warden');
   for(const [id,count] of [['caduceus',5],['hurricane_pike',4],['aghanims_shard',0]]){
    const button=page.locator('[data-build-id="i:'+id+'"]');
    assert.equal(await button.locator('.bp-cap').innerText(),'Sockets · '+count);
    assert.ok(await button.locator('.bp-add').isVisible());
   }
   assert.equal(await page.locator('article:has([data-build-id="i:caduceus"]) .bp-stats span').evaluateAll(nodes=>new Set(nodes.map(n=>getComputedStyle(n).color)).size),3);
-  await bp.selectOption('Axe');
+  await pickHero(page,'Axe');
   assert.equal(await page.locator('[data-build-id^="i:"]').count(),12);
   assert.equal(await page.locator('[data-build-id^="a:"]').count(),0);
   assert.equal(await page.locator('[data-pool="1"]').textContent(),'Antiques · 13');
@@ -459,7 +473,10 @@ try{
   await target.click();
   const expectedHeroes=await page.evaluate(id=>heroes.filter(h=>v18Pool(V18_DATA.find(s=>s.id===id).name,h)),parent);
   assert.deepEqual(await page.locator('[data-pick-hero]').evaluateAll(nodes=>nodes.map(n=>n.dataset.pickHero)),expectedHeroes);
-  await page.locator('#bpMatch button').click();
+  await page.locator('[data-browse="1"]').click();
+  await page.locator('#bpResults [data-shop-key="a:vambrace"]').click();
+  assert.deepEqual(await shown(),await page.evaluate(list=>list.filter(h=>byId.vambrace.heroes.includes(h)),expectedHeroes));
+  await page.locator('#bpReset').click();
   assert.equal(await page.locator('[data-pick-hero]').count(),31);
   await page.locator('#bpBack').click();
   await page.locator('#bpNew').click();
@@ -473,6 +490,9 @@ try{
   }
   assert.equal(await skill.count(),1);
   assert.match(await skill.innerText(),/Legendary ×2/);
+  assert.deepEqual(await shown(),['Axe']);
+  await page.locator('#bpReset').click();
+  assert.equal((await shown()).length,31);
   assert.match(await impact.innerText(),/4\s*→\s*8/);
   assert.match(await impact.innerText(),/Counter Helix/);
   assert.match(await impact.innerText(),/Pure damage per spin/);
@@ -554,10 +574,10 @@ try{
   await va.locator('summary').click();
   await va.locator('select').first().selectOption('stats0');
   await page.locator('[data-remove="i:assault"]').click();
-  await bp.selectOption('Lina');
+  await pickHero(page,'Lina');
   assert.equal(await page.locator('.bp-pick').count(),0);
   assert.equal(await page.locator('[data-build-id="i:assault"]').count(),0);
-  await bp.selectOption('Axe');
+  await pickHero(page,'Axe');
   assert.equal(await page.locator('.bp-pick').count(),4);
   await page.locator('#bpPlans').selectOption('0');
   assert.equal(await page.locator('.bp-pick').count(),5);
@@ -577,16 +597,18 @@ try{
    assert.ok(await reopened.locator('#compactToggle').isVisible());
    assert.ok(await reopened.evaluate(()=>state.compact&&state.hero==='Axe'&&state.pins.includes('vambrace')));
    assert.ok(await reopened.evaluate(()=>state.runGuide.goals.length>0&&state.runAugments.length===2&&!state.runSouvenirs.length));
+   assert.equal(await reopened.locator('#runImpact .bp-impact-group').count(),2);
+   assert.ok(await reopened.locator('#runImpact .bp-impact-line').first().isVisible());
    await reopened.locator('#runShopping [data-buy="i:assault"]').click({timeout:5000});
    const progress=await reopened.evaluate(()=>state.checked);
    assert.ok(progress.length);
    await reopened.locator('#compactToggle').click();
    assert.equal(await reopened.locator('#bpStart').isVisible(),false);
-   await reopened.locator('#bpHero').selectOption('Lina');
+   await pickHero(reopened,'Lina');
    await reopened.locator('#bpResume').click({timeout:5000});
    assert.deepEqual(await reopened.evaluate(()=>state.checked),progress);
    await reopened.locator('#compactToggle').click();
-   assert.equal(await reopened.locator('#bpHero').inputValue(),'Axe');
+   assert.equal(await reopened.locator('#bpRoster [aria-pressed=true]').getAttribute('data-pick-hero'),'Axe');
    await reopened.locator('[data-remove="a:vambrace"]').click();
    await reopened.locator('#bpStart').click({timeout:5000});
    assert.ok(await reopened.evaluate(()=>!state.pins.length&&state.compact));
@@ -598,9 +620,9 @@ try{
     assert.equal(await cells.count(),5);
     assert.equal(await cells.evaluateAll(els=>new Set(els.map(x=>x.offsetTop)).size),1);
    }
-    const allHeroes=await reopened.locator('#bpHero option:not([disabled])').evaluateAll(options=>options.map(o=>o.value));
+    const allHeroes=await reopened.evaluate(()=>[...heroes]);
    for(const h of allHeroes){
-    await reopened.locator('#bpHero').selectOption(h);
+    await pickHero(reopened,h);
     assert.ok((await reopened.locator('.bp-cap').allTextContents()).every(v=>/^Sockets · \d+$/.test(v)));
     const counts=await reopened.locator('#bpTabs button').allTextContents();
     assert.equal(counts.length,5);
@@ -634,7 +656,7 @@ try{
    await reopened.reload();
    await reopened.locator('[data-v16-page=builds]').click();
    for(const h of allHeroes){
-    await reopened.locator('#bpHero').selectOption(h);
+    await pickHero(reopened,h);
     const seen=await reopened.locator('#bpList .bp-impact').evaluate(el=>{
      const targets={};
      for(const card of el.querySelectorAll('article'))for(const id of new Set([...card.querySelectorAll('[data-source]')].map(line=>line.dataset.source)))targets[id]=(targets[id]||0)+1;
