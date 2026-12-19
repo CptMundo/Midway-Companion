@@ -954,7 +954,7 @@ const sandboxRelics=[["adepts_talon","Adept's Talon","Shodo Sai pode defletir qu
 ["blade_dance","Yurnero's Katana","Cada um dos teus ataques tem uma probabilidade de 15% de ser um golpe crítico. O golpe crítico causa 100% do dano + 1% por cada ponto de Agilidade. O teu próximo ataque aciona Swiftslash por 2s, concedendo 50 de rapidez de ataque. Cada ataque de Swiftslash é um golpe crítico. Cada ataque de Swiftslash é um golpe crítico. Ficas invulnerável durante 0.3s depois de terminar. Cooldown: 15s."],
 ["tailwind","Zaru'Kina Cape","Cada ataque gera uma acumulação que concede 6% de rapidez de movimento e 3% de evasão durante 6s. Remove o teu limite de rapidez de movimento."]];
 
-let sbGroup=0,sbLevel=1,sbSearch='',sbHero='';
+let sbGroup=0,sbLevel=1,sbSearch='',sbHero='',sbRelicHero='';
 const sbNorm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/['’]/g,'').replace(/[_-]/g,' ');
 // Sandbox-only inventory from npc_items_custom and npc_items_levels_override.
 // Fields: internal ID, display name, summary, texture, experimental flag.
@@ -1202,11 +1202,11 @@ function sandboxCatalog(){
  const lists=[[],[],[]];
  const panorama='https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/';
  const eventIcon=icon=>panorama+'events/dark_carnival/pve/icons/augments/'+icon+'.png';
- function add(group,id,name,desc,image,more='',skillHero='',type=''){
+ function add(group,id,name,desc,image,more='',skillHero='',type='',pool=null){
   if(!type && group===0)type=sbAntiqueIds.has(id)?'antique':'gear';
   if(skillHero)type='skill';
   const command='dota_create_item '+id;
-  lists[group].push({command,name,desc,image,skillHero,type,key:sbNorm([name,desc,more,command].join(' '))});
+  lists[group].push({command,name,desc,image,skillHero,type,pool,key:sbNorm([name,desc,more,command].join(' '))});
  }
  for(const [name,,slug] of shop.items)add(0,slug==='boots_of_bearing'?'item_dc_boots_of_bearing':'item_'+slug,name,shopDetails[slug].filter(Boolean).join(' · '),icons[name]||normal(slug));
  for(const a of items)add(0,sandboxAntiques[a.id],a.name,(a.id==='wand'?'Experimental · ':'')+[...a.stats,...(ANTIQUE_EFFECTS[a.id]||[]).map(x=>x.text)].join(' · ')||a.effect,icons[a.name]||normal(slugs[a.name]),'Antique '+a.effect);
@@ -1226,7 +1226,8 @@ function sandboxCatalog(){
  const byRelic=new Map(V18_DATA.map(x=>[x.id,x]));
  for(const [id,name,pt] of sandboxRelics){
   const r=byRelic.get(id),en=r?.effect||({monkeys_paw:'Grants Tree Dance and Primal Spring to jump between trees and dive onto enemies.',riftshadow_crystal:'Creates a clone with your items, souvenirs, augments and 70% of your max HP. If either dies, both die.'})[id];
-  add(1,'item_dark_carnival_relic_'+id,name,t(en,pt),r?.image||art+'relic_'+id+'_png.png',[en,pt,...(r?.main||[])].join(' '));
+  add(1,'item_dark_carnival_relic_'+id,name,(r?'':t('Disabled in game · ','Desativado no jogo · '))+t(en,pt),
+   r?.image||art+'relic_'+id+'_png.png',[en,pt,...(r?.main||[]),...(r?.flex||[])].join(' '),'','',r);
  }
  for(const [id,name,en,pt] of [
   ['socket_tool_duplicate','Augment Duplicator','Copy the selected augment.','Duplica o augment selecionado.'],
@@ -1289,13 +1290,25 @@ function sandbox(host){
  const typeBar=root.querySelector('.sb-types');
  const types=[
   {antique:'Antiques',rubick:'Rubick · D6',gear:t('Other items','Outros itens')},
-  null,
+  {main:t('Main pool','Pool principal'),flex:t('Flex pool','Pool flex')},
   {skill:t('Hero skills','Habilidades'),souvenir:'Souvenirs',item:t('Items','Itens'),tools:t('Tools','Ferramentas'),npc:'NPCs',eldritch:'Eldritch'}
  ];
+ function poolFor(row){
+  if(row.pool?.main.includes(sbRelicHero))return 'main';
+  if(row.pool?.flex.includes(sbRelicHero))return 'flex';
+  return '';
+ }
  function drawTypes(){
-  typeBar.hidden=!types[sbGroup];
+  const souvenirs=sbGroup===1;
+  heroSelect.value=souvenirs?sbRelicHero:sbHero;
+  heroSelect.setAttribute('aria-label',souvenirs?t('Filter souvenirs by hero','Filtrar souvenirs por herói'):t('Filter augments by hero','Filtrar augments por herói'));
+  typeBar.hidden=souvenirs&&!sbRelicHero;
   typeBar.innerHTML=typeBar.hidden?'':Object.entries({all:t('All','Todos'),...types[sbGroup]}).map(([key,label])=>{
-   const count=lists[sbGroup].filter(r=>key==='all'||r.type===key).length;
+   const count=lists[sbGroup].filter(r=>{
+    if(!souvenirs)return key==='all'||r.type===key;
+    const pool=poolFor(r);
+    return key==='all'?!!pool:pool===key;
+   }).length;
    return `<button type="button" data-sb-type="${key}">${E(label)} <small>${count}</small></button>`;
   }).join('');
  }
@@ -1307,6 +1320,11 @@ function sandbox(host){
   refresh();
  };
  heroSelect.onchange=()=>{
+  if(sbGroup===1){
+   sbRelicHero=heroSelect.value;
+   if(!sbRelicHero)sbTypes[1]='all';
+   drawTypes();refresh();return;
+  }
   sbHero=heroSelect.value;
   if(sbHero==='other')sbTypes[2]='all';
   refresh();
@@ -1316,7 +1334,7 @@ function sandbox(host){
  let matches,shown;
  function append(){
   const page=matches.slice(shown,shown+36);
-  grid.insertAdjacentHTML('beforeend',page.map(r=>`<article><div class="sb-info"><span class="sb-thumb"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="${glyph[sbGroup]}"/></svg><img loading="lazy" src="${E(r.image)}" alt=""></span><div><h3>${E(r.name)}</h3><p>${E(r.desc)}</p></div></div>${line(r.command,r.name)}</article>`).join(''));
+  grid.insertAdjacentHTML('beforeend',page.map(r=>`<article><div class="sb-info"><span class="sb-thumb"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="${glyph[sbGroup]}"/></svg><img loading="lazy" src="${E(r.image)}" alt=""></span><div><h3>${E(r.name)}</h3>${sbGroup===1&&sbRelicHero?'<small>'+E(types[1][poolFor(r)])+'</small>':''}<p>${E(r.desc)}</p></div></div>${line(r.command,r.name)}</article>`).join(''));
   shown+=page.length;more.hidden=shown>=matches.length;
  }
  grid.addEventListener('error',e=>{if(e.target.tagName==='IMG')e.target.hidden=true},true);
@@ -1326,12 +1344,16 @@ function sandbox(host){
   note.textContent=t('Console items may have no sockets. For sockets, type -gold 99999 in chat and buy from the shop.','Os itens criados pela consola podem vir sem sockets. Para obter sockets, escreve -gold 99999 no chat e compra na loja.');
   const words=sbNorm(input.value).trim().split(/\s+/);
   const type=sbTypes[sbGroup];
-  heroSelect.hidden=sbGroup!==2||!['all','skill'].includes(type);
-  heroSelect.querySelector('[value="other"]').hidden=type==='skill';
+  heroSelect.hidden=sbGroup===0||(sbGroup===2&&!['all','skill'].includes(type));
+  const other=heroSelect.querySelector('[value="other"]');
+  other.disabled=other.hidden=sbGroup!==2||type==='skill';
   for(const btn of typeBar.children)btn.setAttribute('aria-pressed',String(type===btn.dataset.sbType));
   matches=lists[sbGroup].filter(r=>{
-   if(type!=='all' && r.type!==type)return false;
-   if(!heroSelect.hidden && sbHero && (r.skillHero||'other')!==sbHero)return false;
+   if(sbGroup===1 && sbRelicHero){
+    const pool=poolFor(r);
+    if(!pool || (type!=='all' && pool!==type))return false;
+   }else if(type!=='all' && r.type!==type)return false;
+   if(sbGroup===2 && !heroSelect.hidden && sbHero && (r.skillHero||'other')!==sbHero)return false;
    return words.every(w=>r.key.includes(w));
   });shown=0;
   root.querySelector('output').textContent=matches.length+' / '+lists[sbGroup].length;

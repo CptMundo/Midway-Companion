@@ -485,3 +485,6 @@ Sandbox → Augments combines exact hero selection with the existing text search
 
 ## Sandbox type filters
 Items split into 55 Antiques (including 24 experimental entries flagged IsAntique in the local Dark Carnival definitions), 2 Rubick D6 consumables and 193 other items. Augments split into 557 hero skills, 238 souvenir modifiers, 5 item effects, 4 tools, 20 NPC rewards and 11 Eldritch curses. Each tab retains its type while browsing. Hero choice applies to All and Hero skills only. Press All to clear the active hero/type. Search remains independent. Verified in Edge at widths 390 and 1440. No Planner or sync changes. Private assets 415693945de294e11783c94ff1f38c90c92d04a3. Merge commit and Worker deploy required.
+
+## Sandbox souvenir filter
+Souvenirs uses the existing 31-hero main/flex index. Choose a hero for All / Main pool / Flex pool counts and card labels. The hero selector is independent from Augments. All heroes restores 186 commands including Monkey's Paw and Riftshadow Crystal, flagged RelicDisabled in local game data. Search includes flex hero names. Verified results against every main/flex entry in Edge at 390 and 1440 px. Private assets d271f2aa1b502a75ac05ecc34c0c50c6666c780b. Merge commit and Worker deploy required.
