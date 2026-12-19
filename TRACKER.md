@@ -482,3 +482,6 @@ Rubick D6 Tome (Scepter) and Scroll (Shard) lead Items. Cleanser and Extractor s
 
 ## Sandbox augment hero filter
 Sandbox → Augments combines exact hero selection with the existing text search. The selector groups 557 skill records across 31 heroes. The remaining 278 entries, including tools and souvenir modifiers, appear under Non-hero augments. Switching categories retains the hero selection but applies it only to Augments. Verified every hero, search and copying in Edge at 390 and 1440 px. Private assets f8b83d13b2deebbb47febb83bd8c0db1b1333700 supersede the previous Sandbox pin. Merge commit and Worker deploy required.
+
+## Sandbox type filters
+Items split into 55 Antiques (including 24 experimental entries flagged IsAntique in the local Dark Carnival definitions), 2 Rubick D6 consumables and 193 other items. Augments split into 557 hero skills, 238 souvenir modifiers, 5 item effects, 4 tools, 20 NPC rewards and 11 Eldritch curses. Each tab retains its type while browsing. Hero choice applies to All and Hero skills only. Press All to clear the active hero/type. Search remains independent. Verified in Edge at widths 390 and 1440. No Planner or sync changes. Private assets 415693945de294e11783c94ff1f38c90c92d04a3. Merge commit and Worker deploy required.
