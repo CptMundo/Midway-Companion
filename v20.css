@@ -1123,3 +1123,5 @@ header .steam-identity .peer-avatar{width:36px;height:36px;flex:0 0 36px;font-si
 .sb-bar .sb-hero{padding:10px 12px;max-width:100%;border-color:#736096;background:#28213d}
 .sb-bar .sb-hero[hidden]{display:none}
 @media(max-width:680px){.sb-bar .sb-hero{flex:1 0 100%}}
+
+.sb-thumb img[hidden]{display:none}

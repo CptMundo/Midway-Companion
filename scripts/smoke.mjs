@@ -723,7 +723,13 @@ try{
    await find.fill(term);
    const card=box.locator('article').filter({hasText:id});
    assert.equal(await card.locator('code').textContent(),'dota_create_item '+id);
-   assert.ok(await card.locator('img').getAttribute('src'));
+   const image=card.locator('img');
+   assert.match(await image.getAttribute('src'),/^(https:\/\/|data:image\/)/);
+   if(term==='rubick scepter'){
+    await image.dispatchEvent('error');
+    assert.ok(await image.isHidden());
+    assert.ok(await card.locator('.sb-thumb svg').isVisible());
+   }
   }
   for (const [group,size] of [250,186,835].entries()) {
    await box.locator('[data-sb="'+group+'"]').click();

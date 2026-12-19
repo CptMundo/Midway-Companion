@@ -1258,7 +1258,7 @@ function sandbox(host){
   grid.insertAdjacentHTML('beforeend',page.map(r=>`<article><div class="sb-info"><span class="sb-thumb"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="${glyph[sbGroup]}"/></svg><img loading="lazy" src="${E(r.image)}" alt=""></span><div><h3>${E(r.name)}</h3><p>${E(r.desc)}</p></div></div>${line(r.command,r.name)}</article>`).join(''));
   shown+=page.length;more.hidden=shown>=matches.length;
  }
- grid.addEventListener('error',e=>{if(e.target.tagName==='IMG')e.target.remove()},true);
+ grid.addEventListener('error',e=>{if(e.target.tagName==='IMG')e.target.hidden=true},true);
  function refresh(){
   const note=root.querySelector('.sb-note');
   note.hidden=sbGroup!==0;
