@@ -1091,3 +1091,31 @@ header .steam-identity .peer-avatar{width:36px;height:36px;flex:0 0 36px;font-si
 #plan .route-buttons button[aria-pressed=true] strong:before{content:'✓ '}
 #plan .route-select select{min-width:0;width:100%;font-size:12px}
 #plan .run-item-stats .bp-stats,#plan .run-item-stats .bp-effect{margin:4px 0;font-size:12px}
+
+/* Local lobby commands */
+.sb{display:grid;gap:18px;min-width:0;grid-template-columns:minmax(0,1fr)}
+.sb-guide,.sb-grid article{border:1px solid var(--line);border-radius:15px;padding:17px;background:var(--panel);min-width:0}
+.sb-guide{background:linear-gradient(115deg,#28203c,#191d29 65%);border-color:#574774}
+.sb-guide small{display:inline-block;margin-left:8px;font-size:13px;color:var(--purple)}
+.sb-steps,.sb-grid{display:grid;gap:14px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.sb-steps{margin-top:14px;grid-template-columns:1fr 1.45fr 1fr}
+.sb-steps>div{min-width:0}
+.sb-steps b{color:var(--gold)}
+.sb-steps label{display:inline-block;margin-left:10px;font-size:13px}
+.sb select{padding:3px 6px}
+.sb p{font-size:14px;color:#c2cadd;margin:6px 0;overflow-wrap:anywhere}
+.sb-line,.sb-info,.sb-bar,.sb-bar>div{display:flex;align-items:center;gap:10px}
+.sb-line{padding:7px 8px 7px 12px;border-radius:9px;background:#10141f;margin-top:12px}
+.sb code{overflow-wrap:anywhere;white-space:normal;color:#98e1d4;flex:1;font:13px/1.45 monospace;user-select:all}
+.sb-line button{font-size:13px;padding:7px 10px}
+.sb-bar{flex-wrap:wrap}
+.sb-bar button[aria-pressed=true]{background:#493971;border-color:#ac90ec;color:#fff}
+.sb-bar input{flex:1;min-width:min(100%,260px);padding:11px 14px;background:#111522;border:1px solid var(--line);border-radius:10px}
+.sb-bar output{color:var(--muted);font-variant-numeric:tabular-nums}
+.sb-grid article{display:flex;flex-direction:column;justify-content:space-between}
+.sb-info{align-items:flex-start;overflow-wrap:anywhere}
+.sb-thumb{flex:none;position:relative;width:58px;height:48px;display:grid;place-items:center;background:#30274b;border-radius:9px;overflow:hidden}
+.sb-thumb svg{width:25px;fill:none;stroke:var(--purple);stroke-width:1.5}
+.sb-thumb img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#10141f}
+.sb-more{justify-self:center}
+@media(max-width:950px){.sb-steps,.sb-grid{grid-template-columns:minmax(0,1fr)}.sb-bar>div{gap:5px;flex-wrap:wrap}.sb-bar button{padding:8px;font-size:14px}.sb-guide,.sb-grid article{padding:12px}.sb-thumb{width:44px;height:40px}.sb-steps label{margin:4px}.sb code{font-size:12px}}
