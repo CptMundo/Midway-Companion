@@ -207,8 +207,8 @@ try{
  assert.equal(await page.locator('.pt-kpi').nth(3).locator('b').textContent(),'50.0%');
  assert.equal(await page.locator('#ptPerformanceOverview,[data-hero-sort="damage"],[data-hero-sort="healing"]').count(),0);
  assert.doesNotMatch(await page.locator('#ptDifficultyOverview').textContent(),/damage|healing/i);
- assert.equal(await page.locator('[data-pt-match="100"] .pt-run-metrics .pt-kpi').count(),1);
- assert.match(await page.locator('[data-pt-match="100"] .pt-run-metrics').textContent(),/Difficulty/);
+ assert.equal(await page.locator('[data-pt-match="100"] .pt-run-metrics .pt-kpi').count(),2);
+ assert.match(await page.locator('[data-pt-match="100"] .pt-run-metrics').textContent(),/Difficulty.*Gold300/);
  assert.equal(await page.locator('#ptDifficultyOverview .pt-metric-card').count(),2);
  assert.equal(await page.locator('#ptAdvancedBreakdown').count(),0);
  await page.locator('[data-hero-sort="winRate"]').click();assert.ok((await page.locator('#ptHeroStats tbody tr').first().textContent()).includes('Axe'));
@@ -873,7 +873,19 @@ try{
  await meta.route(configuredEndpoint,async route=>{const req=route.request().postDataJSON();if(req.metadataMatch){limitedCalls++;await route.fulfill({status:200,contentType:'application/json',headers:{'Access-Control-Allow-Origin':'*'},body:JSON.stringify({status:'metadata-paused',reason:'free-budget-paused',retryAt:Date.now()+3600000,accountId:'67893',matchId:req.metadataMatch})});return}await route.fulfill({status:200,contentType:'application/json',headers:{'Access-Control-Allow-Origin':'*'},body:JSON.stringify({schema:'midway-steam-runs-v1',accountId:'67893',metadataBeta:1,syncPace:2,maxDetailBatch:10,runs:[],nextCursor:null,checkedAt:new Date().toISOString(),warnings:[]})})});
  await meta.locator('#ptSaveAccount').click();await meta.waitForFunction(()=>document.querySelector('.beta-sync-head')?.textContent.includes('Fetching advanced event stats'));await meta.clock.fastForward(16000);
  await meta.waitForFunction(()=>document.querySelector('#ptMetadataCoverage')?.textContent.includes('temporarily paused'));assert.equal(limitedCalls,1);await meta.clock.fastForward(120000);assert.equal(limitedCalls,1);
- const savedAfterPause=await meta.evaluate(()=>JSON.parse(localStorage.getItem('midway-steam-tracker-v1')).profiles['67893']);assert.equal(savedAfterPause.runs.length,4);assert.ok(savedAfterPause.metadataPausedUntil>0);assert.equal(savedAfterPause.runs.find(r=>r.matchId==='901').stats.healing,87);assert.deepEqual(metaErrors,[]);await meta.close();
+ const savedAfterPause=await meta.evaluate(()=>JSON.parse(localStorage.getItem('midway-steam-tracker-v1')).profiles['67893']);assert.equal(savedAfterPause.runs.length,4);assert.ok(savedAfterPause.metadataPausedUntil>0);assert.equal(savedAfterPause.runs.find(r=>r.matchId==='901').stats.healing,87);assert.deepEqual(metaErrors,[]);
+ const coverageRows=Array.from({length:102},(_,i)=>{
+  const id=String(80000+i);
+  if(i>=91)return {...metaRows[0],matchId:id,sequence:String(90000+i)};
+  const row=tracked(id,'Lina','win',700,3,'2026-12-09T12:00:00Z');
+  if(i>=57)delete row.stats.goldEarned;
+  return row;
+ });
+ await meta.evaluate(runs=>localStorage.setItem('midway-steam-tracker-v1',JSON.stringify({account:'67893',profiles:{'67893':{runs,metadataBeta:true,syncEnabled:false}}})),coverageRows);
+ await meta.reload({waitUntil:'domcontentloaded'});
+ assert.match(await meta.locator('.pt-sync-diagnostics').textContent(),/91\/102 · 57 complete.*34 partial \(34 missing gold only\).*11 history only/);
+ assert.equal(await meta.locator('.pt-sync-meter').getAttribute('aria-valuenow'),'91');
+ assert.deepEqual(metaErrors,[]);await meta.close();
  // Party import is separate from the existing player's local history.
  await page.evaluate(()=>{const k='midway-steam-tracker-v1',s=JSON.parse(localStorage.getItem(k)),p=s.profiles[s.account];if(p.runs.length<3)throw Error('Need three fixture runs');p.runs.slice(0,3).forEach((r,i)=>{r.teammates=[{id:'98765',hero:'Axe'},...(i<2?[{id:'98766',hero:'Lina'}]:[])]});p.teammateProfiles={'98765':{name:'Frequent fixture',avatar:null,at:Date.now()},'98766':{name:'Rare fixture',avatar:null,at:Date.now()}};localStorage.setItem(k,JSON.stringify(s))});
  const beforeParty=await page.evaluate(()=>localStorage.getItem('midway-steam-tracker-v1'));
