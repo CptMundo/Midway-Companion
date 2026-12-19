@@ -29,11 +29,12 @@ const CACHE_MAX=512*1024,CACHE_ROWS=1000;
 const AUTO_META_BATCH=5,AUTO_META_ATTEMPTS=3,AUTO_META_DAILY=170;
 // Static SQL fragments: absent/null values are not zeros, and both archive and published run must have the core metrics.
 const missingStat=(column,k)=>`${column==='run'&&k==='damage'?"(COALESCE(json_type(run,'$.archivedDamage'),'null') NOT IN ('integer','real') OR json_extract(run,'$.archivedDamage')<0) AND ":''}(COALESCE(json_type(${column},'$.stats.${k}'),'null') NOT IN ('integer','real') OR json_extract(${column},'$.stats.${k}')<0)`;
-const missingStats=column=>metrics.map(k=>missingStat(column,k)).join(' OR ');
+const combatStats=['damage','healing','kills','damageTaken'];
+const missingStats=column=>combatStats.map(k=>missingStat(column,k)).join(' OR ');
 const missingLevel=column=>`(COALESCE(json_type(${column},'$.difficulty'),'null')!='integer' OR json_extract(${column},'$.difficulty') NOT BETWEEN 1 AND 100)`;
 const missingItems=column=>['items','souvenirs','augments'].map(k=>`COALESCE(json_type(${column},'$.${k}'),'null')!='array'`).join(' OR ');
 const incomplete=v=>v.levels!==1||v.difficulty_missing===1||v.items_missing===1||v.stats_missing===1||v.publication_missing===1;
-const diagnosticFields=v=>[...metrics.filter(k=>v['archive_'+k]||v['cloud_'+k]),...(v.levels!==1||v.difficulty_missing||v.cloud_difficulty?['difficulty']:[]),...(v.archive_collection?['collection']:[]),...['items','souvenirs','augments'].filter(k=>v['cloud_'+k]),...(v.cloud_source?['advancedSource']:[]),...(v.cloud_result?['result']:[]),...(v.cloud_duration?['duration']:[])];
+const diagnosticFields=v=>[...combatStats.filter(k=>v['archive_'+k]||v['cloud_'+k]),...(v.levels!==1||v.difficulty_missing||v.cloud_difficulty?['difficulty']:[]),...(v.archive_collection?['collection']:[]),...['items','souvenirs','augments'].filter(k=>v['cloud_'+k]),...(v.cloud_source?['advancedSource']:[]),...(v.cloud_result?['result']:[]),...(v.cloud_duration?['duration']:[])];
 const RELEASE='group-recovery-v16'; // Admin-only report for the latest hourly or forced cycle.
 const RECENT_PAID_RESERVE=20,CACHE_REPAIR_INTERVAL=30*MINUTE;
 const LOOKUP_INTERVAL=15*MINUTE,LOOKUP_MAX=2;
@@ -110,7 +111,7 @@ export class FreeMetadataEngine{
   const jobs=this.historyRecoveryCoverage(now).filter(row=>{
    const age=now-Date.parse(row.latest),prev=prior.get(row.match_id);
    return age>=0&&age<=7*DAY&&(age<=DAY||this.historyRecoveryEnabled())&&
-    (!prev||prev.next_at<=now)&&incomplete(row)&&diagnosticFields(row).some(k=>k!=='goldEarned');
+    (!prev||prev.next_at<=now)&&incomplete(row);
   }).sort((a,b)=>(prior.get(a.match_id)?.checked||0)-(prior.get(b.match_id)?.checked||0)||Date.parse(b.latest)-Date.parse(a.latest)).slice(0,3);
   const result=[];
   for(const row of jobs){
@@ -216,7 +217,7 @@ export class FreeMetadataEngine{
   const targetFilter=targets?`WHERE (v.levels!=1 OR v.difficulty_missing=1 OR v.items_missing=1 OR v.stats_missing=1 OR v.publication_missing=1)
     AND ((COALESCE(j.attempts,0)<? AND (COALESCE(j.next_at,0)<=? OR (v.latest>=? AND (d.reason LIKE 'stratz-%' OR d.reason IN ('event-parse-unsupported','parse-rejected-unclassified-http-400','parse-rejected-match-not-found') OR d.status IN ('locator-requested','locator-pending')) AND COALESCE(l.checks,0)<? AND MAX(COALESCE(l.next_at,0),COALESCE(d.last_at,0)+?)<=?))
     AND (j.status IS NULL OR j.status IN ('pending','done'))) OR (COALESCE(cr.next_at,0)<=? AND EXISTS(SELECT 1 FROM cache k WHERE k.expires>? AND k.key IN ('/__midway_metadata_beta/v1/raw/'||v.match_id,'/__midway_metadata_beta/v1/locator/'||v.match_id))))${recentOnly?' AND v.latest>=?':''}
-    ORDER BY (v.latest>=?) DESC,v.cloud_source DESC,(v.difficulty_missing=1 OR v.cloud_difficulty=1 OR v.cloud_source=1 OR v.archive_damage=1 OR v.archive_healing=1 OR v.archive_bossDamage=1 OR v.cloud_damage=1 OR v.cloud_healing=1 OR v.cloud_bossDamage=1) DESC,CASE WHEN v.latest>=? THEN v.latest END DESC,(v.players>=2 AND v.levels!=1) DESC,(v.levels!=1) DESC,attempts,LENGTH(v.match_id) DESC,v.match_id DESC LIMIT ?`:'';
+    ORDER BY (v.latest>=?) DESC,v.cloud_source DESC,(v.difficulty_missing=1 OR v.cloud_difficulty=1 OR v.levels!=1 OR v.stats_missing=1) DESC,CASE WHEN v.latest>=? THEN v.latest END DESC,(v.players>=2 AND v.levels!=1) DESC,(v.levels!=1) DESC,attempts,LENGTH(v.match_id) DESC,v.match_id DESC LIMIT ?`:'';
   if(targets){const recent=new Date(now-DAY).toISOString();params.push(AUTO_META_ATTEMPTS,now,recent,LOOKUP_MAX,LOOKUP_INTERVAL,now,now,now);if(recentOnly)params.push(recent);params.push(recent,recent,AUTO_META_BATCH);}
   return this.sql.exec(`
    WITH active AS (
@@ -337,8 +338,8 @@ export class FreeMetadataEngine{
    if(cacheResult==='complete'){step.reason='stored-metadata-recovered';report.recovered++;this.sql.exec("INSERT INTO auto_metadata_jobs VALUES(?,?,0,'done') ON CONFLICT(match_id) DO UPDATE SET next_at=0,status='done'",matchId,job.attempts);this.recordHistoryDiagnostic(matchId,{status:'decoded',reason:'stored-metadata-recovered'});continue;}
    if(cacheResult==='partial'){step.reason='partial-cache';Object.assign(job,this.historyRecoveryCoverage(Date.now(),matchId)[0]);}
    if(!job.extra&&(job.attempts>=AUTO_META_ATTEMPTS||job.job_status==='unavailable'||(job.next_at>Date.now()&&!this.lookupEligibility(job).eligible))){report.status='partial';continue;}
-   // An old Gold-only scorecard with a current raw snapshot is not improved by re-requesting identical bytes.
-   const fields=diagnosticFields(job);if(!target&&fields.length===1&&fields[0]==='goldEarned'&&(job.gold_absent||job.gold_invalid)&&Date.parse(job.latest)<now-DAY){const raw=this.sql.exec('SELECT expires FROM cache WHERE key=? AND expires>?','/__midway_metadata_beta/v1/raw/'+matchId,now).toArray()[0];if(raw){this.sql.exec("INSERT INTO auto_metadata_jobs VALUES(?,?,?,'pending') ON CONFLICT(match_id) DO UPDATE SET next_at=MAX(next_at,excluded.next_at),status='pending'",matchId,job.attempts,raw.expires);step.reason='gold-absent-or-invalid';report.status='partial';continue;}}
+
+
    const current=this.metadataAdmin();if(Date.parse(job.latest)<now-DAY&&current.callsToday>=AUTO_META_DAILY-RECENT_PAID_RESERVE){step.reason=report.status='recent-budget-reserved';continue;}
    if(!this.access.paidReady(keyHash)||current.callsToday>=AUTO_META_DAILY||this.access.paidUsed()>=this.access.settings().cap){step.reason=!this.access.paidReady(keyHash)?'paid-disabled':current.callsToday>=AUTO_META_DAILY?'daily-limit':'shared-limit';report.status='budget-or-disabled';continue;}
    if(job.extra){
