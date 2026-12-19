@@ -754,6 +754,37 @@ try{
   assert.ok(await box.locator('article').filter({hasText:'Augment Cleanser'}).count());
   await heroFilter.selectOption('');
   assert.equal(await box.locator('output').textContent(),'835 / 835');
+  const chooseType=key=>box.locator('[data-sb-type="'+key+'"]').click();
+  for(const [key,count] of Object.entries({skill:557,souvenir:238,item:5,tools:4,npc:20,eldritch:11})){
+   await chooseType(key);
+   assert.equal(await box.locator('output').textContent(),count+' / 835');
+   assert.equal(await heroFilter.isVisible(),key==='skill');
+  }
+  await chooseType('skill');
+  await heroFilter.selectOption('Axe');
+  await find.fill('helix');
+  assert.equal(await box.locator('article').count(),4);
+  await find.fill('');
+  await chooseType('tools');
+  assert.equal(await box.locator('article').count(),4);
+  await chooseType('skill');
+  assert.equal(await heroFilter.inputValue(),'Axe');
+  await box.locator('[data-sb="0"]').click();
+  await chooseType('rubick');
+  assert.equal(await box.locator('article').count(),2);
+  await chooseType('antique');
+  assert.equal(await box.locator('output').textContent(),'55 / 250');
+  await find.fill('vambrace');
+  assert.ok(await box.locator('article').filter({hasText:'item_dc_vambrace'}).count());
+  await find.fill('');
+  await box.locator('[data-sb="1"]').click();
+  assert.ok(await box.locator('.sb-types').isHidden());
+  await box.locator('[data-sb="0"]').click();
+  assert.equal(await box.locator('output').textContent(),'55 / 250');
+  await chooseType('all');
+  await box.locator('[data-sb="2"]').click();
+  await chooseType('all');
+  assert.equal(await heroFilter.inputValue(),'');
   await find.fill('zzzzzzzzzz');
   assert.equal(await box.locator('article').count(),0);
   await find.fill('');

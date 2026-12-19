@@ -1125,3 +1125,12 @@ header .steam-identity .peer-avatar{width:36px;height:36px;flex:0 0 36px;font-si
 @media(max-width:680px){.sb-bar .sb-hero{flex:1 0 100%}}
 
 .sb-thumb img[hidden]{display:none}
+
+.sb-types{display:flex;gap:7px;flex-wrap:wrap;margin-top:-5px}
+.sb-types[hidden]{display:none}
+.sb-types button{display:inline-flex;align-items:center;gap:8px;padding:7px 12px;border-radius:20px;font-size:14px;background:#191e2b}
+.sb-types small{font-variant-numeric:tabular-nums}
+.sb-types button[aria-pressed=true]{background:#352b50;border-color:#a98ae8;color:#f3eaff}
+.sb-types button[aria-pressed=true] small{color:#d6bcff}
+.sb .sb-note{margin:0}
+@media(max-width:680px){.sb-types button{font-size:13px;padding:7px 10px;gap:5px}}
