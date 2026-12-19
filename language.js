@@ -39,6 +39,8 @@
   "Histórico manual": "Manual Run History",
   "Gerir heróis": "Manage heroes",
   "Catálogo de itens": "Item catalog",
+  "Augments de skills": "Skill augments",
+  "Augments de souvenirs": "Souvenir augments",
   "Itens normais": "Regular items",
   "＋ Editar itens": "＋ Edit items",
   "Catálogo de Antiques": "Antique catalog",

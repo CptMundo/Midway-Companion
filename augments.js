@@ -13,7 +13,7 @@ function bind(host){for(const img of host.querySelectorAll('.skill-art img')){co
 function draw(el){if(!el)return;const heroes=[...new Set(data.records.map(x=>x.hero))].sort(),rows=all().filter(a=>a.kind===kind&&(kind!=='skill'||hero==='all'||a.hero===hero)&&JSON.stringify(a).toLowerCase().includes(query.toLowerCase()));
  el.innerHTML='<section class="party-hero"><h2>'+t('Augment Index','Índice de augments')+'</h2><p>'+t('Explore skill and souvenir upgrades. Select a rarity directly in the table to plan it. Values are raw modifiers.','Explora melhorias de skills e souvenirs. Seleciona a raridade na tabela para planear. Os valores são modificadores brutos.')+'</p></section><div class="toolbar"><button id="augSkill" class="'+(kind==='skill'?'on':'')+'">'+t('Skill augments','Augments de skills')+'</button><button id="augSouv" class="'+(kind==='souvenir'?'on':'')+'">'+t('Souvenir augments','Augments de souvenirs')+'</button><select id="augHero" '+(kind!=='skill'?'hidden':'')+'><option value="all">'+t('All heroes','Todos os heróis')+'</option>'+heroes.map(h=>'<option '+(hero===h?'selected':'')+' value="'+E(h)+'">'+E(h)+'</option>').join('')+'</select><input id="augSearch" class="search" placeholder="'+t('Search augment or skill','Pesquisar augment ou skill')+'" value="'+E(query)+'"></div><p class="notice">'+rows.length+' '+t('augments · source snapshot','augments · dados de referência')+' · <a href="'+E(data.source)+'" target="_blank" rel="noopener">Game data</a></p><div class="v16grid">'+rows.slice(0,limit).map(card).join('')+'</div>'+(rows.length>limit?'<button id="augMore">'+t('Show more','Mostrar mais')+'</button>':'');
  const g=id=>el.querySelector('#'+id);g('augSkill').onclick=()=>{kind='skill';limit=36;draw(el)};g('augSouv').onclick=()=>{kind='souvenir';limit=36;draw(el)};g('augHero').onchange=e=>{hero=e.target.value;limit=36;draw(el)};g('augSearch').oninput=e=>{query=e.target.value;limit=36;draw(el);g('augSearch').focus();g('augSearch').setSelectionRange(query.length,query.length)};if(g('augMore'))g('augMore').onclick=()=>{limit+=36;draw(el)};bind(el);}
-function drawPlanner(){const host=document.getElementById('betaAugmentPlanner');if(!host)return;const catalog=all(),choices=catalog.filter(a=>a.kind==='skill'?a.hero===state.hero:state.runSouvenirs?.includes(a.souvenir));host.innerHTML='<div class="toolbar"><select id="runAugChoice" aria-label="'+t('Augment','Augment')+'"><option value="">'+t('Choose an augment','Escolher augment')+'</option>'+choices.map(a=>'<option value="'+E(a.id)+'">'+E((a.souvenir||a.hero)+' · '+a.name)+'</option>').join('')+'</select><select id="runAugRank" aria-label="'+t('Rarity','Raridade')+'">'+rank().map((r,i)=>'<option value="'+i+'">'+E(r)+'</option>').join('')+'</select><button id="runAugAdd">'+t('Add','Adicionar')+'</button></div><p class="notice">'+t('Plan your upgrades. Socket and stacking rules are not validated yet.','Planeia melhorias. Regras de sockets e acumulação ainda não validadas.')+'</p>'+selected().map((r,i)=>{const a=catalog.find(x=>x.id===r.id);return a?'<div class="line"><div><b>'+E(a.name)+'</b><br><small>'+E(rank()[r.tier]||'—')+'</small></div><button data-aug-remove="'+i+'">'+t('Remove','Remover')+'</button></div>':''}).join('');
+function drawPlanner(){const host=document.getElementById('betaAugmentPlanner');if(!host)return;const catalog=all(),choices=catalog.filter(a=>a.kind==='skill'?a.hero===state.hero:state.runSouvenirs?.includes(a.souvenir));host.innerHTML='<div class="toolbar"><select id="runAugChoice" aria-label="'+t('Augment','Augment')+'"><option value="">'+t('Choose an augment','Escolher augment')+'</option>'+choices.map(a=>'<option value="'+E(a.id)+'">'+E((a.souvenir||a.hero)+' · '+a.name)+'</option>').join('')+'</select><select id="runAugRank" aria-label="'+t('Rarity','Raridade')+'">'+rank().map((r,i)=>'<option value="'+i+'">'+E(r)+'</option>').join('')+'</select><button id="runAugAdd">'+t('Add','Adicionar')+'</button></div><p class="notice">'+t('Plan your upgrades. Socket and stacking rules are not validated yet.','Planeia melhorias. Regras de sockets e acumulação ainda não validadas.')+'</p>'+selected().map((r,i)=>{const a=catalog.find(x=>x.id===r.id);return a?'<div class="line"><div><b>'+E(a.name)+'</b><br><small>'+E(buildRanks()[r.tier]||'—')+'</small></div><button data-aug-remove="'+i+'">'+t('Remove','Remover')+'</button></div>':''}).join('');
  host.querySelector('#runAugAdd').onclick=()=>add(host.querySelector('#runAugChoice').value,Number(host.querySelector('#runAugRank').value));for(const b of host.querySelectorAll('[data-aug-remove]'))b.onclick=()=>{state.runAugments=selected().filter((_,i)=>i!==Number(b.dataset.augRemove));save();drawPlanner()};}
 
 // Dota Antiques /items · 16 Dec 2026. Only regular shop offers and base prices.
@@ -282,9 +282,9 @@ function comparison(a,ids=[],selected){
   }).join('')+'</div>';
  }).join('')).join('')+'</div>';
 }
-function catalog(h,regularOnly=false){
+function catalog(h,only=-1){
 
- const list=[],souvenirs=new Map(V18_DATA.filter(s=>v18Pool(s.name,h)).map(s=>[s.name,s]));
+ const list=[],souvenirs=new Map(V18_DATA.filter(s=>!h||v18Pool(s.name,h)).map(s=>[s.name,s]));
  function add(group,id,name,art,cost=0,info='',more='',parent=''){
   const terms=normalize([name,info,more.replace(/<[^>]*>/g,' ')].join(' '));
   const slug=id.slice(2),slots=group===0?shopCapacity[slug]:group===1?items.find(x=>x.id===slug)?.slots:null;
@@ -292,25 +292,88 @@ function catalog(h,regularOnly=false){
 
   list.push({group,id,name,art,cost,info,more,parent,terms,slots,active})
  }
- for(const index of shop.heroes[h]){
+ if(only<1)for(const index of h?shop.heroes[h]:shop.items.keys()){
   const [name,cost,slug]=shop.items[index], [stats,active,passive]=shopDetails[slug];
   add(0,'i:'+slug,name,'<img class="icon" loading="lazy" alt="" src="https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/'+slug+'.png">',cost,'',effects(stats,[{kind:'active',text:active},{kind:'passive',text:passive}]));
  }
- if(regularOnly)return list;
+ if(only===0)return list;
  const local=v=>t(window.midwayBuildEnglish?.(v)||v,v);
- for(const a of items.filter(i=>i.heroes.includes(h)))add(1,'a:'+a.id,a.name,icon(a.name),a.total,done(a)?t('Owned','Adquirido'):'',
+ if(only<0||only===1)for(const a of items.filter(i=>!h||i.heroes.includes(h)))add(1,'a:'+a.id,a.name,icon(a.name),a.total,done(a)?t('Owned','Adquirido'):'',
   effects(a.stats.map(local).join('; '),ANTIQUE_EFFECTS[a.id].map(x=>({...x,text:local(x.text)})))+
   '<details><summary>'+t('Recipe','Receita')+'</summary>'+a.routes.map(r=>'<p>'+r.map(E).join(' + ')+' + '+E(a.scroll)+' '+t('scroll','receita')+'</p>').join('')+'</details>');
- for(const s of souvenirs.values())add(2,'s:'+s.id,s.name,v17Art(s.name),0,(s.main.includes(h)?t('Main','Principal'):'Flex')+(state.souvenirDone?.includes(s.name)?' · ✓':''),
+ if(only<0||only===2)for(const s of souvenirs.values())add(2,'s:'+s.id,s.name,v17Art(s.name),0,(!h?'':s.main.includes(h)?t('Main','Principal'):'Flex')+(state.souvenirDone?.includes(s.name)?' · ✓':''),
   '<div class="bp-effect">'+E(s.effect)+'</div>');
+ if(only===1||only===2)return list;
  for(const a of all()){
   const skill=a.kind==='skill',s=souvenirs.get(a.souvenir);
-  if(skill?a.hero!==h:!s)continue;
-  const more=comparison(a);
-  add(skill?3:4,'u:'+a.id,a.name,skill?skillArt(a.groups[0]):v17Art(s.name),0,skill?'':s.name,more,skill?'':'s:'+s.id);
+  if((skill?h&&a.hero!==h:!s)||(only===3&&!skill)||(only===4&&skill))continue;
+  const more=only<0?comparison(a):'';
+  add(skill?3:4,'u:'+a.id,a.name,skill?skillArt(a.groups[0]):v17Art(s.name),0,skill?(h?'':a.hero):s.name,more,skill?'':'s:'+s.id);
   list[list.length-1].groups=a.groups;
  }
  return list;
+}
+function compatible(r,h){
+ if(r.group===0)return shop.heroes[h].some(i=>'i:'+shop.items[i][2]===r.id);
+ if(r.group===1)return byId[r.id.slice(2)].heroes.includes(h);
+ if(r.group===3)return r.info===h;
+ return !!v18Pool(r.group===2?r.name:r.info,h);
+}
+function browseCards(host,h,group,q,select){
+ const words=normalize(q).split(' ').filter(Boolean);
+ const rows=catalog(h,group).filter(r=>words.every(w=>r.terms.includes(w)));
+ const guide=h&&state.runGuide?.hero===h?state.runGuide:null;
+ host.innerHTML='<div class="bp-grid" data-no-i18n>'+rows.map(r=>{
+  const on=!!h&&(r.group===0?guide?.shop.some(p=>p.key===r.id):r.group===2?guide?.goals.includes(r.name):selected().some(x=>x.id===r.id.slice(2)));
+  const meta=[r.info,r.cost?r.cost.toLocaleString(document.documentElement.lang)+' '+t('gold','ouro'):'',r.group<=1?'Sockets · '+r.slots:''].filter(Boolean);
+  const ranks=r.groups?availableRanks(r):[];
+  const tiers=ranks.length?'<div class="bp-effect"><select style="max-width:100%" aria-label="'+E(t('Rarity','Raridade')+' · '+r.name)+'">'+ranks.map(({name,i})=>'<option value="'+i+'">'+E(name+' · '+r.groups.flatMap(g=>g.values.map(v=>explain(v)+' '+buildValue(v,i))).join(' / '))+'</option>').join('')+'</select></div>':'';
+  const action=!h?t('See heroes','Ver heróis'):on?t('✓ Remove','✓ Retirar'):t('+ Add','+ Adicionar');
+  return '<article><button data-shop-key="'+E(r.id)+'" aria-pressed="'+!!on+'">'+r.art+'<span><b>'+E(r.name)+'</b><small>'+E(meta.join(' · '))+'</small></span><strong class="bp-add">'+action+'</strong></button>'+tiers+r.more+'</article>';
+ }).join('')+'</div>'+(rows.length?'':'<p data-no-i18n>'+t('No matches','Sem resultados')+'</p>');
+ for(const btn of host.querySelectorAll('[data-shop-key]'))btn.onclick=()=>{
+  const r=rows.find(x=>x.id===btn.dataset.shopKey);
+  if(r)select(r,Number(btn.parentElement.querySelector('select')?.value||0));
+ };
+}
+function addChoice(r,tier){
+ const p=plan();
+ if(r.parent&&!p.picks.includes(r.parent))p.picks.push(r.parent);
+ let id=r.id;
+ if(r.groups){
+  let n=2;while(p.picks.includes(id))id=r.id+'#'+n++;
+  (p.modifiers??={})[id]={tier};
+ }
+ if(!p.picks.includes(id))p.picks.push(id);
+}
+function browseBeforeHero(get,body,pick){
+ const grid=body.querySelector('.bp-heroes'),options=get('Hero'),original=options.innerHTML;
+ let group=1;
+ grid.insertAdjacentHTML('beforebegin','<div id="bpMatch" class="toolbar" hidden></div>');
+ grid.insertAdjacentHTML('afterend','<div class="toolbar" id="bpBrowse">'+['Antiques',t('Regular items','Itens normais'),'Souvenirs',t('Skill augments','Augments de skills'),t('Souvenir augments','Augments de souvenirs')].map((name,i)=>'<button data-browse="'+[1,0,2,3,4][i]+'">'+name+'</button>').join('')+'</div><input type="search" class="search" id="bpFind" placeholder="'+t('Search the catalog','Pesquisar no catálogo')+'"><div id="bpResults"></div>');
+ function filter(r,tier){
+  const notice=get('Match');
+  notice.hidden=!r;
+  notice.innerHTML=r?'<b>'+E(r.name)+'</b><span>'+t('Choose a compatible hero to add it','Escolhe um herói compatível para adicionar')+'</span><button type="button">'+t('Clear filter','Limpar filtro')+'</button>':'';
+  if(r)notice.querySelector('button').onclick=()=>filter(null);
+  options.innerHTML=original;
+  for(const o of [...options.options])if(r&&!o.disabled&&!compatible(r,o.value))o.remove();
+  options.selectedIndex=0;
+  options.onchange=()=>pick(options.value,r,tier);
+  grid.innerHTML=heroes.filter(h=>!r||compatible(r,h)).map(h=>'<button data-pick-hero="'+E(h)+'" aria-pressed="'+(heroPick===h)+'">'+icon(h)+'<span>'+E(h)+'<small>'+E(missingAntiques(h))+'</small></span></button>').join('');
+  grid.onclick=e=>{const btn=e.target.closest('[data-pick-hero]');if(btn)pick(btn.dataset.pickHero,r,tier)};
+  if(r)notice.scrollIntoView({block:'center'});
+ }
+ function paint(){
+  for(const b of get('Browse').querySelectorAll('button')){
+   const active=Number(b.dataset.browse)===group;
+   b.classList.toggle('primary',active);b.setAttribute('aria-pressed',String(active));
+  }
+  browseCards(get('Results'),'',group,get('Find').value,filter);
+ }
+ get('Browse').onclick=e=>{const b=e.target.closest('[data-browse]');if(b){group=Number(b.dataset.browse);get('Find').value='';paint()}};
+ get('Find').oninput=paint;
+ filter(null);paint();
 }
 function builds(el,picker=null){
  if(!el)return;
@@ -328,20 +391,22 @@ function builds(el,picker=null){
  }
  if(get('Resume'))get('Resume').onclick=showRun;
  function redraw(){saveBuild();builds(el)}
- function pick(h){
+ function pick(h,r,tier){
+  if(!heroes.includes(h)||r&&!compatible(r,h))return;
   const exists=Array.isArray(book[h]?.plans);
   choose(h);
   if(picker==='new'&&exists){const b=current();b.index=b.plans.push(blank(b.plans.length+1))-1}
+  if(r){addChoice(r,tier);page=r.group}
   redraw();
  }
  if(get('Grid'))get('Grid').onclick=()=>builds(el,'switch');
  get('Hero').onchange=e=>pick(e.target.value);
  if(!heroPick||picker){
-  body.innerHTML='<div class="bp-picker"><h3>'+ (picker==='new'?t('New build · Choose a hero','Nova build · Escolhe um herói'):t('Choose a hero','Escolhe um herói'))+'</h3><button id="bpManage">'+t('Manage heroes','Gerir heróis')+'</button>'+(heroPick?'<button id="bpBack">'+t('Back to build','Voltar à build')+'</button>':'')+'</div><div class="bp-grid bp-heroes">'+heroes.map(h=>'<button data-pick-hero="'+E(h)+'" aria-pressed="'+(heroPick===h)+'">'+icon(h)+'<span>'+E(h)+'<small>'+E(missingAntiques(h))+'</small></span></button>').join('')+'</div>';
+  body.innerHTML='<div class="bp-picker"><h3>'+ (picker==='new'?t('New build · Choose a hero','Nova build · Escolhe um herói'):t('Choose a hero','Escolhe um herói'))+'</h3><button id="bpManage">'+t('Manage heroes','Gerir heróis')+'</button>'+(heroPick?'<button id="bpBack">'+t('Back to build','Voltar à build')+'</button>':'')+'</div><div class="bp-grid bp-heroes"></div>';
   if(get('Manage'))get('Manage').onclick=openPool;
   if(get('Back'))get('Back').onclick=()=>builds(el);
   if(get('Grid'))get('Grid').remove();get('Start')?.remove();
-  body.onclick=e=>{const b=e.target.closest('[data-pick-hero]');if(b)pick(b.dataset.pickHero)};
+  browseBeforeHero(get,body,pick);
   return;
  }
  const selections=new Map();
@@ -578,29 +643,56 @@ function builds(el,picker=null){
  paint();
 }
 // The in-run catalog and saved builds share the same hero whitelist and item data.
+let pending=null;
+function preview(r,tier=0){
+ pending=r?{r,tier}:null;
+ render();
+ if(r)document.getElementById('heroMatch').scrollIntoView({block:'center'});
+}
+window.midwayPreviewAntique=id=>preview({group:1,id:'a:'+id,name:byId[id].name});
+window.midwayHeroList=()=>{
+ const host=document.getElementById('heroMatch');
+ if(!pending||state.hero){host.hidden=true;return state.unlocked}
+ const {r}=pending,choices=state.unlocked.filter(h=>compatible(r,h));
+ host.hidden=false;
+ host.innerHTML='<b>'+E(r.name)+'</b><span>'+ (choices.length?t('Choose a compatible hero','Escolhe um herói compatível'):t('No available heroes. Check Manage heroes.','Sem heróis disponíveis. Verifica Gerir heróis.'))+'</span><button>'+t('Clear filter','Limpar filtro')+'</button>';
+ host.querySelector('button').onclick=()=>preview(null);
+ return choices;
+};
+function toggleGoal(r,tier){
+ const h=state.hero;
+ const guide=state.runGuide?.hero===h?state.runGuide:{hero:h,goals:[],shop:[]};
+ const id=r.id.slice(2);
+ if(r.group===1){if(!state.pins.includes(id))state.pins.push(id);return}
+ if(r.group===0){
+  if(guide.shop.some(p=>p.key===r.id)){
+   guide.shop=guide.shop.filter(p=>p.key!==r.id);state.checked=state.checked.filter(k=>k!==r.id);
+  }else guide.shop.push({key:r.id,n:r.name,price:r.cost});
+ }else if(r.group===2){
+  if(guide.goals.includes(r.name)){
+   guide.goals=guide.goals.filter(n=>n!==r.name);
+   state.runAugments=selected().filter(x=>!x.id.startsWith(id+'/'));
+  }else guide.goals.push(r.name);
+ }else{
+  if(selected().some(x=>x.id===id))state.runAugments=selected().filter(x=>x.id!==id);
+  else{
+   if(r.parent&&!guide.goals.includes(r.info))guide.goals.push(r.info);
+   state.runAugments=[...selected(),{id,tier}];
+  }
+ }
+ if(guide.shop.length||guide.goals.length||selected().length||guide.id)state.runGuide=guide;else delete state.runGuide;
+}
+window.midwayAcceptChoice=h=>{
+ const choice=pending;pending=null;
+ if(choice&&compatible(choice.r,h))toggleGoal(choice.r,choice.tier);
+};
 window.midwayShopDraw=(host,h,q)=>{
- const pool=shop.heroes[h]?catalog(h,true):[];
- const words=normalize(q).split(' ').filter(Boolean);
- const rows=pool.filter(r=>words.every(w=>r.terms.includes(w)));
- const picked=state.runGuide?.hero===h?state.runGuide.shop:[];
- host.innerHTML='<div class="bp-grid" data-no-i18n>'+rows.map(r=>{
-  const on=picked.some(p=>p.key===r.id);
-  return '<article><button data-shop-key="'+E(r.id)+'" aria-pressed="'+on+'">'+r.art+
-   '<span><b>'+E(r.name)+'</b><small>'+r.cost.toLocaleString(document.documentElement.lang)+' '+t('gold','ouro')+'</small><small>Sockets · '+r.slots+'</small></span>'+
-   '<strong class="bp-add">'+(on?t('✓ In run','✓ Na run'):t('+ Add','+ Adicionar'))+'</strong></button>'+r.more+'</article>';
- }).join('')+'</div>'+(rows.length?'':'<p data-no-i18n>'+(!h?t('Choose a hero first','Escolhe um herói primeiro'):t('No matches','Sem resultados'))+'</p>');
- for(const button of host.querySelectorAll('[data-shop-key]'))button.onclick=()=>{
-  if(state.hero!==h||tab!=='shop')return;
-  const r=rows.find(x=>x.id===button.dataset.shopKey);
-  if(!r)return;
-  const selected=picked.some(p=>p.key===r.id);
-  const guide=state.runGuide?.hero===h?state.runGuide:{hero:h,goals:[]};
-  guide.shop=selected?picked.filter(p=>p.key!==r.id):[...picked,{key:r.id,n:r.name,price:r.cost}];
-  if(selected)state.checked=state.checked.filter(k=>k!==r.id);
-  if(guide.shop.length||guide.id)state.runGuide=guide;else delete state.runGuide;
-  render();
-  host.querySelector('[data-shop-key="'+r.id+'"]')?.focus({preventScroll:true});
- };
+ const group={shop:0,relics:2,skills:3,upgrades:4}[tab];
+ browseCards(host,h,group,q,(r,tier)=>{
+  if(!h){preview(r,tier);return}
+  toggleGoal(r,tier);render();
+  Array.from(host.querySelectorAll('[data-shop-key]')).find(b=>b.dataset.shopKey===r.id)?.focus({preventScroll:true});
+ });
 };
 render();
 document.getElementById('midwayLanguage')?.addEventListener('change',()=>render());
