@@ -117,10 +117,10 @@ try{
  await page.waitForFunction(()=>document.querySelector('#ptMetadataCoverage')?.textContent.includes('1/4')&&document.querySelector('#ptMetadataCoverage')?.textContent.includes('Minute budget'));assert.equal(calls.length,3);assert.equal(calls[2].metadataMatches.length,3);
  await page.clock.fastForward(15000);assert.equal(calls.length,3);await page.clock.fastForward(17000);await page.waitForFunction(()=>document.querySelector('.beta-sync')?.textContent.includes('Safe pace after a temporary batch error'));assert.equal(calls.length,4);assert.equal(runHeaders[1],runHeaders[2]);assert.equal(runHeaders[2],runHeaders[3]);assert.equal(calls[3].metadataMatches.length,2);assert.ok(calls[3].metadataMatches.includes(calls[2].metadataMatches[2]));assert.ok(!calls[3].metadataMatches.includes(calls[2].metadataMatches[0]));assert.ok(!calls[3].metadataMatches.includes(calls[2].metadataMatches[1]));await page.clock.fastForward(66000);await page.waitForFunction(()=>document.querySelector('.pt-metadata-status')?.textContent.includes('3 history only (3 unavailable)'));assert.equal(calls.length,5);assert.equal(calls[4].metadataMatch,calls[3].metadataMatches[1]);assert.equal(runHeaders[4],runHeaders[3]);assert.ok((await page.locator('#ptMetadataCoverage').textContent()).includes('1/4'));
  await page.evaluate(()=>{const k='midway-steam-tracker-v1',s=JSON.parse(localStorage.getItem(k)),p=s.profiles['123'];p.runs.forEach(r=>r.teammates=[{id:'456',hero:'Lina'},{id:'789',hero:'Axe'}]);p.teammateProfiles={'456':{name:'Fixture friend',at:Date.now()},'789':{name:'Third player',at:Date.now()}};localStorage.setItem(k,JSON.stringify(s))});
- assert.doesNotMatch(await page.locator('.pt-metadata-status').textContent(),/damage|healing|kills|deaths|gold earned/i);
+ assert.match(await page.locator('.pt-metadata-status').textContent(),/Difficulty: 1\/4.*Damage: 1\/4.*Healing: 1\/4.*Kills: 1\/4.*Damage taken: 1\/4/);
  await page.locator('#navGroup summary').click();await page.locator('#navParty').click();
  await page.locator('.party-collection-card').first().waitFor();
- assert.equal(await page.locator('.party-leaderboard,.party-award,#ptPerformanceOverview').count(),0);
+ assert.equal(await page.locator('.party-leaderboard,.party-award').count(),0);
  // Retain regression coverage of the paused ranking code.
  await page.evaluate(()=>{MidwayStats.showCombat=true;window.midwayPartyDraw()});
  await page.waitForFunction(()=>document.querySelector('.party-ranking-coverage')?.textContent.includes('5/5'));await page.locator('.party-award').first().waitFor();
@@ -188,9 +188,9 @@ try{
  const repaired=await page.evaluate(()=>JSON.parse(localStorage.getItem('midway-steam-tracker-v1')).profiles['123'].runs.find(r=>r.matchId==='99999'));
  assert.deepEqual([repaired.result,repaired.duration,repaired.difficulty],['win',900,4]);
   assert.equal(repaired.stats.goldEarned??null,null);
-  assert.match(await page.locator('.pt-sync-diagnostics').textContent(),/0 complete.*1 partial \(1 missing gold only\).*1 history only/);
+  assert.match(await page.locator('.pt-sync-diagnostics').textContent(),/1\/2 · with all 5 stats.*0 partial · 1 history only/);
   assert.equal(await page.locator('.pt-sync-meter').getAttribute('aria-valuenow'),'1');
-  assert.match(await page.locator('[data-pt-match="99999"] .pt-run-metrics').textContent(),/—\s*Gold|Gold\s*—/);
+  assert.match(await page.locator('[data-pt-match="99999"] .pt-run-metrics').textContent(),/DifficultyD4.*Damage1,200.*Healing0.*Kills2.*Damage taken20/);
  // A temporary limiter leaves the cloud lane available and uses one run token.
  await page.reload({waitUntil:'domcontentloaded'});await page.locator('#navTracker').click();
  await page.waitForFunction(()=>document.querySelector('.pt-cloud-line')?.textContent.includes('Cloud saved')&&document.querySelector('#ptNextAuto'));
