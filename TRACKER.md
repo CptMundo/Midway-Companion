@@ -460,4 +460,4 @@ Distinct Regular items and Antiques tabs for saved builds and in-run shopping, w
 Choose an Antique, regular item, souvenir or augment first to show compatible heroes, or choose a hero to filter each catalog. Souvenir augments follow the parent main and flex pools. Planned targets are separate from acquired souvenirs. Private dashboard bec240e9954424f50ea00168cd6d58b743f5a528. Merge commit and Worker deploy required.
 
 ## Compact planner and unlocked roster
-The visible roster intersects unlocked heroes with all chosen targets. Reset clears filtering without deleting a saved build. The active run and saved build use the same impact calculations. Private dashboard 6c12c39a10749e0dd2b17ec876eeddeec38a40e5. Merge commit and Worker deploy required.
+The visible roster intersects unlocked heroes with all chosen targets. Reset clears filtering without deleting a saved build. The active run and saved build use the same impact calculations. Private dashboard d8e2e61094d7c7f92b79979d871dd47f5727cfdd. Merge commit and Worker deploy required.
