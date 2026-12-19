@@ -702,10 +702,17 @@ try{
  {
   await page.locator('[data-v16-page=sandbox]').click();
   const box=page.locator('.sb');
-  await box.locator('select').selectOption('6');
+  await box.locator('.sb-steps select').selectOption('6');
   assert.match(await box.locator('code').first().textContent(),/difficulty=6 /);
   const find=box.locator('input');
   for (const [group,term,id] of [
+   [0,'rubick scepter','item_dark_carnival_tome_of_aghanim'],
+   [0,'rubik shard','item_dark_carnival_scroll_of_aghanim'],
+   [0,'soul booster','item_soul_booster'],
+   [2,'eldritch cleanser','item_dark_carnival_socket_tool_cleanse'],
+   [2,'extractor','item_dark_carnival_socket_tool_extract'],
+   [2,'glass cannon','item_dark_carnival_affix_event_npc_glass_cannon'],
+   [2,'adjacent amplifier','item_dark_carnival_affix_support_adjacent'],
    [0,'black king','item_black_king_bar'],
    [0,'vambrace','item_dc_vambrace'],
    [1,'ataques cleave','item_dark_carnival_relic_dark_rift_scythe'],
@@ -716,8 +723,37 @@ try{
    await find.fill(term);
    const card=box.locator('article').filter({hasText:id});
    assert.equal(await card.locator('code').textContent(),'dota_create_item '+id);
-   assert.ok(await card.locator('img').getAttribute('src'));
+   const image=card.locator('img');
+   assert.match(await image.getAttribute('src'),/^(https:\/\/|data:image\/)/);
+   if(term==='rubick scepter'){
+    await image.dispatchEvent('error');
+    assert.ok(await image.isHidden());
+    assert.ok(await card.locator('.sb-thumb svg').isVisible());
+   }
   }
+  for (const [group,size] of [250,186,835].entries()) {
+   await box.locator('[data-sb="'+group+'"]').click();
+   await find.fill('');
+   assert.equal(await box.locator('output').textContent(),size+' / '+size);
+  }
+  const heroFilter=box.locator('.sb-hero');
+  assert.equal(await heroFilter.locator('option').count(),33);
+  await heroFilter.selectOption('Axe');
+  await find.fill('helix');
+  const names=await box.locator('article h3').allTextContents();
+  assert.ok(names.length && names.every(n=>n.startsWith('Axe · ') && /helix/i.test(n)));
+  await find.fill('');
+  await box.locator('[data-sb="0"]').click();
+  assert.ok(await heroFilter.isHidden());
+  assert.equal(await box.locator('output').textContent(),'250 / 250');
+  await box.locator('[data-sb="2"]').click();
+  assert.equal(await heroFilter.inputValue(),'Axe');
+  await heroFilter.selectOption('Bex & Bogg');
+  assert.ok((await box.locator('article h3').first().textContent()).startsWith('Bex & Bogg · '));
+  await heroFilter.selectOption('other');
+  assert.ok(await box.locator('article').filter({hasText:'Augment Cleanser'}).count());
+  await heroFilter.selectOption('');
+  assert.equal(await box.locator('output').textContent(),'835 / 835');
   await find.fill('zzzzzzzzzz');
   assert.equal(await box.locator('article').count(),0);
   await find.fill('');

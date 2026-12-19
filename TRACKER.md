@@ -473,3 +473,12 @@ Dashboard coverage and manual metadata use difficulty, damage, healing, kills an
 
 ## Local Sandbox commands
 Sandbox (#sandbox) provides a local Dota lobby setup and difficulty selector, with searchable copy-only commands for 64 items including Antiques, 186 souvenirs and 799 tools/augments. Reuses Planner and Index images, with skill or parent souvenir art for associated augments. Checked Dark Carnival identifiers against the 19 Dec 2026 local addon, including the Twisted Chakram exception. No Steam, account, history or sync changes. Individual commands are not all playtested. Private assets b5d022b05fbb1fce527e2924bf672731042aad97. Merge commit and Worker deploy required.
+
+## Sandbox inventory audit · 2026-12-19
+Rubick D6 Tome (Scepter) and Scroll (Shard) lead Items. Cleanser and Extractor sit beside Duplicate and Upgrade. The item tab warns about missing sockets on console grants. No changes to Planner availability, public matchmaking, or sync.
+- Compared rendered command IDs against Dark Carnival npc_items_{custom,levels_override,affixes,souvenir_affixes,affixes_event_npcs,relics}.txt and npc_ability_ids_custom.txt. 250 item commands including components, variants and Shard. Excludes recipes, automatic pickups, placeholders and internal activators.
+- All 186 relic IDs were already present. 835 augment/tool commands cover 572 affixes, 238 souvenir affixes, 20 NPC entries, 4 socket tools and 1 legacy Ursa entry retained as experimental. ID and definition mismatches (Ursa, Kez damage, Wand), disabled drops and uncertain entries are marked experimental. Definitions alone do not establish shop availability or successful in-game creation.
+- Verified rendered IDs, search, copy callbacks and layout locally. Private assets 19063166c89beeb391681c39e39534ca1038310a. Merge commit and Worker deploy required.
+
+## Sandbox augment hero filter
+Sandbox → Augments combines exact hero selection with the existing text search. The selector groups 557 skill records across 31 heroes. The remaining 278 entries, including tools and souvenir modifiers, appear under Non-hero augments. Switching categories retains the hero selection but applies it only to Augments. Verified every hero, search and copying in Edge at 390 and 1440 px. Private assets f8b83d13b2deebbb47febb83bd8c0db1b1333700 supersede the previous Sandbox pin. Merge commit and Worker deploy required.
