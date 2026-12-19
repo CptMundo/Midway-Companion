@@ -338,19 +338,23 @@ try{
   assert.equal(engine.metadataTargets().length,0);
   assert.equal(engine.historyRecoveryReport().complete,1);
   assert.equal((await engine.historyRecoveryTick(now)).status,'skipped');
-  // Difficulty and items alone must not mark a game complete. A missing gold value is not zero.
+  // Optional fields never trigger combat recovery. A real zero is still a measured value.
   const goldMissing={...score('1005'),goldEvidence:'absent',stats:{...score('1005').stats,goldEarned:null}};
   engine.publishScheduledGroup({matchId:'1005',runs:{'123':goldMissing}});
   sql.exec("INSERT INTO auto_metadata_jobs VALUES('1005',1,0,'done')");
-  const missingGoldReport=engine.historyRecoveryReport();
-  assert.equal(missingGoldReport.estimatedCalls,1);
-  assert.equal(missingGoldReport.missingStats,1);assert.equal(missingGoldReport.fieldCounts.goldEarned,1);assert.equal(missingGoldReport.fieldCounts.healing,0);
+  assert.equal(engine.incompleteScorecard('1005'),false);
+  assert.equal(engine.metadataTargets().length,0);
+  sql.exec("UPDATE party_archive SET payload=json_remove(payload,'$.stats.kills') WHERE match_id='1005'");
+  sql.exec("UPDATE cloud_runs SET payload=json_remove(payload,'$.stats.kills') WHERE match_id='1005'");
+  const missingKillsReport=engine.historyRecoveryReport();
+  assert.equal(missingKillsReport.estimatedCalls,1);
+  assert.equal(missingKillsReport.missingStats,1);assert.equal(missingKillsReport.fieldCounts.kills,1);assert.equal(missingKillsReport.fieldCounts.healing,0);
   const rawNoMatch=await engine.investigateMatch('999999');assert.equal(rawNoMatch.status,'not-eligible');
   sql.exec("UPDATE auto_metadata_jobs SET next_at=? WHERE match_id='1005'",now+3600000);
   const beforeInvestigate=calls,wait=await engine.investigateMatch('1005');assert.equal(wait.status,'waiting-for-retry');assert.equal(wait.paidRequests,0);assert.equal(calls,beforeInvestigate);
   sql.exec("UPDATE auto_metadata_jobs SET next_at=0 WHERE match_id='1005'");
-  const missingGoldRow=missingGoldReport.recent.find(v=>v.match_id==='1005');
-  assert.deepEqual(missingGoldRow.missingFields,['goldEarned']);assert.deepEqual(missingGoldRow.archiveMissing,['goldEarned']);assert.deepEqual(missingGoldRow.cloudMissing,['goldEarned']);assert.deepEqual(missingGoldRow.goldEvidence,['absent']);
+  const missingKillsRow=missingKillsReport.recent.find(v=>v.match_id==='1005');
+  assert.deepEqual(missingKillsRow.missingFields,['kills']);assert.ok(missingKillsRow.archiveMissing.includes('kills'));assert.ok(missingKillsRow.cloudMissing.includes('kills'));
   assert.equal(engine.metadataTargets()[0].match_id,'1005');
   sql.exec('INSERT INTO cache VALUES(?,?,?)','/__midway_metadata_beta/v1/match/1005',now+86400000,JSON.stringify({matchId:'1005',runs:{'123':score('1005')}}));
   assert.equal((await engine.recoverScheduledMetadata()).recovered,1);assert.equal(calls,0);
@@ -436,7 +440,7 @@ console.log('Scheduled scorecards: cache, shared matches, retry delay, authoriza
    assert.equal(progress.historyChecks.length,2);assert.equal(progress.historyChecks[0].eligible,1);
    assert.equal(progress.report.before.total,0);assert.equal(progress.report.after.complete,1);
    assert.equal(progress.report.counts.complete,1);assert.equal(progress.report.rows[0].paid,1);
-   assert.ok(progress.report.rows[0].gained.includes('goldEarned'));assert.deepEqual(progress.report.rows[0].missing,[]);
+   assert.ok(progress.report.rows[0].gained.includes('kills'));assert.deepEqual(progress.report.rows[0].missing,[]);
    assert.equal(progress.report.rows[0].id,id);assert.ok(!JSON.stringify(progress.report).includes('fixture-key'));
    const player=engine.playerAutoStatus(owner);assert.equal(player.lastCycle.newMatches,1);assert.equal(player.lastCycle.changedMatches,1);assert.equal(player.cycle,null);assert.equal(engine.playerAutoStatus(peer).lastCycle.newMatches,1);
   const ownerRun=engine.cloud.delta(owner,0).runs[0],peerRun=engine.cloud.delta(peer,0).runs[0];
@@ -468,15 +472,15 @@ console.log('Scheduled scorecards: cache, shared matches, retry delay, authoriza
   const job=sql.exec('SELECT attempts,next_at FROM auto_metadata_jobs WHERE match_id=?',freshId).one();assert.equal(job.attempts,0);assert.ok(job.next_at>=now+1800000);
   assert.equal(engine.metadataTargets(now,true).length,0);
   // Verified locator survives exhaustion of paid access and full retry attempts.
-  sql.exec("UPDATE party_archive SET payload=json_remove(payload,'$.stats.goldEarned') WHERE match_id=?",id);
-  sql.exec("UPDATE cloud_runs SET payload=json_remove(payload,'$.stats.goldEarned') WHERE match_id=?",id);
+  sql.exec("UPDATE party_archive SET payload=json_remove(payload,'$.stats.damageTaken') WHERE match_id=?",id);
+  sql.exec("UPDATE cloud_runs SET payload=json_remove(payload,'$.stats.damageTaken') WHERE match_id=?",id);
   sql.exec("DELETE FROM cache WHERE key IN (?,?)",'/__midway_metadata_beta/v1/match/'+id,'/__midway_metadata_beta/v1/raw/'+id);
   sql.exec("UPDATE auto_metadata_jobs SET attempts=3,status='unavailable',next_at=? WHERE match_id=?",now+86400000,id);
   await a.admin(token,'settings',{cap:20,enabled:false});
   let cdn=0;globalThis.fetch=async(url,opts)=>{assert.equal(new URL(url).hostname,'replay193.valve.net');assert.equal(new Headers(opts.headers).get('Authorization'),null);cdn++;return new Response(packed)};
   assert.equal(engine.incompleteScorecard(id),true);assert.ok(engine.metadataTargets().some(j=>j.match_id===id));
   const cachedRepair=await engine.recoverScheduledMetadata();assert.equal(cachedRepair.recovered,1);assert.equal(cachedRepair.paidRequests,0);assert.equal(cdn,1);
-  assert.equal(engine.cloud.delta(owner,0).runs.find(r=>r.matchId===id).stats.goldEarned,1000);
+  assert.equal(engine.cloud.delta(owner,0).runs.find(r=>r.matchId===id).stats.damageTaken,789);
   const fixed=sql.exec("SELECT attempts,status FROM auto_metadata_jobs WHERE match_id=?",id).one();assert.equal(fixed.attempts,3);assert.equal(fixed.status,'done');
   assert.equal(engine.incompleteScorecard(id),false);
  }finally{Date.now=originalNow;globalThis.fetch=originalFetch;db.close()}
