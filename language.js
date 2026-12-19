@@ -38,6 +38,9 @@
   "Fontes e informações": "Sources & information",
   "Histórico manual": "Manual Run History",
   "Gerir heróis": "Manage heroes",
+  "Catálogo de itens": "Item catalog",
+  "Itens normais": "Regular items",
+  "＋ Editar itens": "＋ Edit items",
   "Catálogo de Antiques": "Antique catalog",
   "Planear run": "Plan run",
   "Gerir coleção": "Manage collection",
@@ -168,7 +171,7 @@
  const memo=new WeakMap(),attrs=new WeakMap();
  function translate(v){
   const key=v.trim();let en=map.get(key);
-  if(!en){en=key.replace(/^(\d+) selecionados?$/,'$1 selected').replace(/^(\d+ \/ \d+) heróis selecionados$/,'$1 heroes selected').replace(/^(\d+) novos$/,'$1 new').replace(/^(\d+) souvenirs registados$/,'$1 souvenirs recorded').replace(/^(\d+\/\d+) compras · (.+) total$/,'$1 purchases · $2 total').replace(/^(.+) g em falta$/,'$1 g remaining').replace(/^(.+) compras em falta$/,'$1 purchases remaining');}
+  if(!en){en=key.replace(/^Itens disponíveis para (.+)$/,'Available for $1').replace(/^(\d+) selecionados?$/,'$1 selected').replace(/^(\d+ \/ \d+) heróis selecionados$/,'$1 heroes selected').replace(/^(\d+) novos$/,'$1 new').replace(/^(\d+) souvenirs registados$/,'$1 souvenirs recorded').replace(/^(\d+\/\d+) compras · (.+) total$/,'$1 purchases · $2 total').replace(/^(.+) g em falta$/,'$1 g remaining').replace(/^(.+) compras em falta$/,'$1 purchases remaining');}
   return v.replace(key,en);
  }
  window.midwayBuildEnglish=translate;
