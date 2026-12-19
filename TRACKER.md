@@ -461,3 +461,6 @@ Choose an Antique, regular item, souvenir or augment first to show compatible he
 
 ## Compact planner and unlocked roster
 The visible roster intersects unlocked heroes with all chosen targets. Reset clears filtering without deleting a saved build. The active run and saved build use the same impact calculations. Private dashboard d8e2e61094d7c7f92b79979d871dd47f5727cfdd. Merge commit and Worker deploy required.
+
+## Regular shop recipes and variant picker
+All 38 regular items checked against https://midwaywiki.com/items and individual recipe pages. Shard is a direct purchase. Derive recipe prices from total minus components. The same checklist logic supports nested shop purchases and original Antique routes. Preserve previous complete item checks. Private dashboard 62466993907aee73a47d4f608f1e328389891128. Merge commit and Worker deploy required.
