@@ -207,8 +207,8 @@ try{
  assert.equal(await page.locator('.pt-kpi').nth(3).locator('b').textContent(),'50.0%');
  assert.equal(await page.locator('#ptPerformanceOverview,[data-hero-sort="damage"],[data-hero-sort="healing"]').count(),0);
  assert.doesNotMatch(await page.locator('#ptDifficultyOverview').textContent(),/damage|healing/i);
- assert.equal(await page.locator('[data-pt-match="100"] .pt-run-metrics .pt-kpi').count(),1);
- assert.match(await page.locator('[data-pt-match="100"] .pt-run-metrics').textContent(),/Difficulty/);
+ assert.equal(await page.locator('[data-pt-match="100"] .pt-run-metrics .pt-kpi').count(),2);
+ assert.match(await page.locator('[data-pt-match="100"] .pt-run-metrics').textContent(),/Difficulty.*Gold300/);
  assert.equal(await page.locator('#ptDifficultyOverview .pt-metric-card').count(),2);
  assert.equal(await page.locator('#ptAdvancedBreakdown').count(),0);
  await page.locator('[data-hero-sort="winRate"]').click();assert.ok((await page.locator('#ptHeroStats tbody tr').first().textContent()).includes('Axe'));
