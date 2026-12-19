@@ -384,7 +384,8 @@ try{
   sql.exec("INSERT INTO auto_metadata_jobs VALUES('1002',0,0,'done')");
   sql.exec('INSERT INTO cache VALUES(?,?,?)','/__midway_metadata_beta/v1/match/1002',now+86400000,JSON.stringify(partial));
   engine.cloud.observeSteam('123',[{...steam('9998'),teammates:[]}]);
-  assert.equal(engine.metadataTargets()[0].match_id,'1002');
+  // History-only now precedes even a shared partial in the same age tier.
+  assert.deepEqual(engine.metadataTargets().map(j=>j.match_id),['9998','1002']);
   sql.exec("DELETE FROM party_archive WHERE match_id='9998'");
   assert.equal(engine.metadataTargets().length,1);
   engine.setHistoryRecovery(true);const result=await engine.historyRecoveryTick(now+300000,now);assert.equal(result.paidRequests,1);assert.equal((await engine.historyRecoveryTick(now+300000,now)).status,'duplicate');assert.equal(engine.historyRecoveryReport().waiting,1);assert.equal(engine.historyRecoveryReport().recent[0].paid_calls,1);engine.setHistoryRecovery(false);assert.equal((await engine.historyRecoveryTick(now+600000,now+600000)).status,'skipped');assert.equal(calls,1);assert.equal(a.paidUsed(now),1);
