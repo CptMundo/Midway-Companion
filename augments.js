@@ -13,7 +13,8 @@ function bind(host){for(const img of host.querySelectorAll('.skill-art img')){co
 function draw(el){if(!el)return;const heroes=[...new Set(data.records.map(x=>x.hero))].sort(),rows=all().filter(a=>a.kind===kind&&(kind!=='skill'||hero==='all'||a.hero===hero)&&JSON.stringify(a).toLowerCase().includes(query.toLowerCase()));
  el.innerHTML='<section class="party-hero"><h2>'+t('Augment Index','Índice de augments')+'</h2><p>'+t('Explore skill and souvenir upgrades. Select a rarity directly in the table to plan it. Values are raw modifiers.','Explora melhorias de skills e souvenirs. Seleciona a raridade na tabela para planear. Os valores são modificadores brutos.')+'</p></section><div class="toolbar"><button id="augSkill" class="'+(kind==='skill'?'on':'')+'">'+t('Skill augments','Augments de skills')+'</button><button id="augSouv" class="'+(kind==='souvenir'?'on':'')+'">'+t('Souvenir augments','Augments de souvenirs')+'</button><select id="augHero" '+(kind!=='skill'?'hidden':'')+'><option value="all">'+t('All heroes','Todos os heróis')+'</option>'+heroes.map(h=>'<option '+(hero===h?'selected':'')+' value="'+E(h)+'">'+E(h)+'</option>').join('')+'</select><input id="augSearch" class="search" placeholder="'+t('Search augment or skill','Pesquisar augment ou skill')+'" value="'+E(query)+'"></div><p class="notice">'+rows.length+' '+t('augments · source snapshot','augments · dados de referência')+' · <a href="'+E(data.source)+'" target="_blank" rel="noopener">Game data</a></p><div class="v16grid">'+rows.slice(0,limit).map(card).join('')+'</div>'+(rows.length>limit?'<button id="augMore">'+t('Show more','Mostrar mais')+'</button>':'');
  const g=id=>el.querySelector('#'+id);g('augSkill').onclick=()=>{kind='skill';limit=36;draw(el)};g('augSouv').onclick=()=>{kind='souvenir';limit=36;draw(el)};g('augHero').onchange=e=>{hero=e.target.value;limit=36;draw(el)};g('augSearch').oninput=e=>{query=e.target.value;limit=36;draw(el);g('augSearch').focus();g('augSearch').setSelectionRange(query.length,query.length)};if(g('augMore'))g('augMore').onclick=()=>{limit+=36;draw(el)};bind(el);}
-function drawPlanner(){const host=document.getElementById('betaAugmentPlanner');if(!host)return;const catalog=all(),choices=catalog.filter(a=>a.kind==='skill'?a.hero===state.hero:state.runSouvenirs?.includes(a.souvenir));host.innerHTML='<div class="toolbar"><select id="runAugChoice" aria-label="'+t('Augment','Augment')+'"><option value="">'+t('Choose an augment','Escolher augment')+'</option>'+choices.map(a=>'<option value="'+E(a.id)+'">'+E((a.souvenir||a.hero)+' · '+a.name)+'</option>').join('')+'</select><select id="runAugRank" aria-label="'+t('Rarity','Raridade')+'">'+rank().map((r,i)=>'<option value="'+i+'">'+E(r)+'</option>').join('')+'</select><button id="runAugAdd">'+t('Add','Adicionar')+'</button></div><p class="notice">'+t('Plan your upgrades. Socket and stacking rules are not validated yet.','Planeia melhorias. Regras de sockets e acumulação ainda não validadas.')+'</p>'+selected().map((r,i)=>{const a=catalog.find(x=>x.id===r.id);return a?'<div class="line"><div><b>'+E(a.name)+'</b><br><small>'+E(buildRanks()[r.tier]||'—')+'</small></div><button data-aug-remove="'+i+'">'+t('Remove','Remover')+'</button></div>':''}).join('');
+function drawPlanner(){const host=document.getElementById('betaAugmentPlanner');if(!host)return;const catalog=all(),choices=catalog.filter(a=>a.kind==='skill'?a.hero===state.hero:state.runSouvenirs?.includes(a.souvenir)||state.runGuide?.goals?.includes(a.souvenir));host.innerHTML='<div class="toolbar"><select id="runAugChoice" aria-label="'+t('Augment','Augment')+'"><option value="">'+t('Choose an augment','Escolher augment')+'</option>'+choices.map(a=>'<option value="'+E(a.id)+'">'+E((a.souvenir||a.hero)+' · '+a.name)+'</option>').join('')+'</select><select id="runAugRank" aria-label="'+t('Rarity','Raridade')+'">'+rank().map((r,i)=>'<option value="'+i+'">'+E(r)+'</option>').join('')+'</select><button id="runAugAdd">'+t('Add','Adicionar')+'</button></div><p class="notice">'+t('Plan your upgrades. Socket and stacking rules are not validated yet.','Planeia melhorias. Regras de sockets e acumulação ainda não validadas.')+'</p>'+selected().map((r,i)=>{const a=catalog.find(x=>x.id===r.id);return a?'<div class="line"><div><b>'+E(a.name)+'</b><br><small>'+E(buildRanks()[r.tier]||'—')+'</small></div><button data-aug-remove="'+i+'">'+t('Remove','Remover')+'</button></div>':''}).join('');
+ drawRunImpact();
  host.querySelector('#runAugAdd').onclick=()=>add(host.querySelector('#runAugChoice').value,Number(host.querySelector('#runAugRank').value));for(const b of host.querySelectorAll('[data-aug-remove]'))b.onclick=()=>{state.runAugments=selected().filter((_,i)=>i!==Number(b.dataset.augRemove));save();drawPlanner()};}
 
 // Dota Antiques /items · 16 Dec 2026. Only regular shop offers and base prices.
@@ -112,8 +113,23 @@ function levelImpact(key,level,end){
  return '<div class="bp-level-impact"><b>'+t('Extra levels only','Só níveis extra')+'</b>'+(note?'<p>'+note+'</p>':'')+rows.join('')+(missing?'<p>'+missing+'</p>':'')+'</div>';
 }
 // Skill and souvenir augments are standalone picks. Item sockets only affect items.
+ function impactPanel(impact){
+  const blocks=[...impact.values()].filter(x=>x.lines.length||x.levelLine);
+  if(!blocks.length)return '';
+  function render(souvenir){
+   const list=blocks.filter(x=>x.souvenir===souvenir);
+   if(!list.length)return '';
+   return '<div class="bp-impact-group"><h4>'+(souvenir?'Souvenirs':t('Skills','Habilidades'))+'</h4><div class="bp-impact-grid">'+
+    list.map(x=>'<article><div class="bp-impact-name">'+x.art+'<b>'+E(x.name)+'</b>'+
+     (x.level?'<small>'+t('Max Lv. ','Nív. máx. ')+x.level+'</small>':'')+'</div>'+(x.levelLine||'')+(x.levelDetails||'')+
+     (x.levelLine&&x.lines.length?'<div class="bp-direct-impact">'+t('Other augments · normal base','Outros augments · base normal')+'</div>':'')+x.lines.join('')+'</article>').join('')+'</div></div>';
+  }
+  return '<section class="bp-impact"><h3>'+t('Skill impact & souvenirs','Impacto nas habilidades e souvenirs')+'</h3><p>'+
+   t('Base → with augments · ≈ estimated','Base → com augments · ≈ estimativa')+'</p>'+render(false)+render(true)+'</section>';
+
+ }
 function stackEffects(copies,impact){
- const r=copies[0],skill=r.group===3,tiers=copies.map(x=>chosenRank(x,x.id).i);
+ const r=copies[0],skill=r.group===3,tiers=copies.map(x=>x.liveTier??chosenRank(x,x.id).i);
  const fmt=x=>Number(x.toFixed(4)).toLocaleString(document.documentElement.lang,{maximumFractionDigits:4});
  const signed=x=>(x>0?'+':'')+fmt(x);
  const gains=copies.map(()=>[]),summary=[];
@@ -308,7 +324,7 @@ function catalog(h,only=-1){
   const skill=a.kind==='skill',s=souvenirs.get(a.souvenir);
   if((skill?h&&a.hero!==h:!s)||(only===3&&!skill)||(only===4&&skill))continue;
   const more=only<0?comparison(a):'';
-  add(skill?3:4,'u:'+a.id,a.name,skill?skillArt(a.groups[0]):v17Art(s.name),0,skill?(h?'':a.hero):s.name,more,skill?'':'s:'+s.id);
+  add(skill?3:4,'u:'+a.id,a.name,skill?skillArt(a.groups[0]):v17Art(s.name),0,skill?(h?'':a.hero):s.name,more,skill?'':'s:'+s.id);list[list.length-1].owner=a.hero;
   list[list.length-1].groups=a.groups;
  }
  return list;
@@ -316,7 +332,7 @@ function catalog(h,only=-1){
 function compatible(r,h){
  if(r.group===0)return shop.heroes[h].some(i=>'i:'+shop.items[i][2]===r.id);
  if(r.group===1)return byId[r.id.slice(2)].heroes.includes(h);
- if(r.group===3)return r.info===h;
+ if(r.group===3)return r.owner===h;
  return !!v18Pool(r.group===2?r.name:r.info,h);
 }
 function browseCards(host,h,group,q,select){
@@ -346,35 +362,57 @@ function addChoice(r,tier){
  }
  if(!p.picks.includes(id))p.picks.push(id);
 }
+function heroStrip(host,rows,onPick,onReset){
+ const unlocked=heroes.filter(h=>state.unlocked.includes(h));
+ const matches=unlocked.filter(h=>rows.every(r=>compatible(r,h)));
+ host.innerHTML='<div class="bp-strip-head"><b>'+t('Your heroes','Os teus heróis')+' · '+matches.length+'/'+unlocked.length+'</b>'+
+  (rows.length?'<button id="bpReset" type="button">'+t('Reset filter','Limpar filtro')+'</button>':'')+
+  '<button id="bpManage" type="button">'+t('Manage heroes','Gerir heróis')+'</button></div>'+
+  '<div class="bp-roster">'+matches.map(h=>'<button type="button" data-pick-hero="'+E(h)+'" aria-pressed="'+(heroPick===h)+'" title="'+E(missingAntiques(h))+'">'+icon(h)+'<span>'+E(h)+'</span></button>').join('')+'</div>'+
+  (matches.length?'':'<small>'+t('No unlocked hero matches all selections.','Nenhum herói desbloqueado é compatível com todas as escolhas.')+'</small>');
+ host.querySelector('#bpManage').onclick=openPool;
+ const reset=host.querySelector('#bpReset');
+ if(reset)reset.onclick=onReset;
+ host.onclick=e=>{const btn=e.target.closest('[data-pick-hero]');if(btn)onPick(btn.dataset.pickHero)};
+}
 function browseBeforeHero(get,body,pick){
- const grid=body.querySelector('.bp-heroes'),options=get('Hero'),original=options.innerHTML;
+ const grid=get('Roster'),choices=new Map();
  let group=1;
- grid.insertAdjacentHTML('beforebegin','<div id="bpMatch" class="toolbar" hidden></div>');
- grid.insertAdjacentHTML('afterend','<div class="toolbar" id="bpBrowse">'+['Antiques',t('Regular items','Itens normais'),'Souvenirs',t('Skill augments','Augments de skills'),t('Souvenir augments','Augments de souvenirs')].map((name,i)=>'<button data-browse="'+[1,0,2,3,4][i]+'">'+name+'</button>').join('')+'</div><input type="search" class="search" id="bpFind" placeholder="'+t('Search the catalog','Pesquisar no catálogo')+'"><div id="bpResults"></div>');
- function filter(r,tier){
-  const notice=get('Match');
-  notice.hidden=!r;
-  notice.innerHTML=r?'<b>'+E(r.name)+'</b><span>'+t('Choose a compatible hero to add it','Escolhe um herói compatível para adicionar')+'</span><button type="button">'+t('Clear filter','Limpar filtro')+'</button>':'';
-  if(r)notice.querySelector('button').onclick=()=>filter(null);
-  options.innerHTML=original;
-  for(const o of [...options.options])if(r&&!o.disabled&&!compatible(r,o.value))o.remove();
-  options.selectedIndex=0;
-  options.onchange=()=>pick(options.value,r,tier);
-  grid.innerHTML=heroes.filter(h=>!r||compatible(r,h)).map(h=>'<button data-pick-hero="'+E(h)+'" aria-pressed="'+(heroPick===h)+'">'+icon(h)+'<span>'+E(h)+'<small>'+E(missingAntiques(h))+'</small></span></button>').join('');
-  grid.onclick=e=>{const btn=e.target.closest('[data-pick-hero]');if(btn)pick(btn.dataset.pickHero,r,tier)};
-  if(r)notice.scrollIntoView({block:'center'});
+
+ body.insertAdjacentHTML('beforeend','<div class="toolbar" id="bpBrowse">'+['Antiques',t('Regular items','Itens normais'),'Souvenirs',t('Skill augments','Augments de skills'),t('Souvenir augments','Augments de souvenirs')].map((name,i)=>'<button data-browse="'+[1,0,2,3,4][i]+'">'+name+'</button>').join('')+'</div><input type="search" class="search" id="bpFind" placeholder="'+t('Search the catalog','Pesquisar no catálogo')+'"><div id="bpResults"></div>');
+ function update(){
+  const selected=[...choices.values()];
+  heroStrip(grid,selected.map(x=>x.r),h=>pick(h,selected),()=>{choices.clear();update()});
+  if(selected.length){
+   grid.insertAdjacentHTML('beforeend','<div id="bpMatch" class="toolbar">'+selected.map(({r})=>'<button data-drop="'+E(r.id)+'">'+E(r.name)+' ×</button>').join('')+'</div>');
+   get('Match').onclick=e=>{const b=e.target.closest('[data-drop]');if(b){choices.delete(b.dataset.drop);update()}};
+  }
+  for(const button of get('Results').querySelectorAll('[data-shop-key]')){
+   const chosen=choices.has(button.dataset.shopKey);
+   button.setAttribute('aria-pressed',String(chosen));
+   button.querySelector('.bp-add').textContent=chosen?t('✓ Added','✓ Na lista'):t('+ Add','+ Adicionar');
+  }
  }
  function paint(){
   for(const b of get('Browse').querySelectorAll('button')){
    const active=Number(b.dataset.browse)===group;
    b.classList.toggle('primary',active);b.setAttribute('aria-pressed',String(active));
   }
-  browseCards(get('Results'),'',group,get('Find').value,filter);
+  browseCards(get('Results'),'',group,get('Find').value,(r,tier)=>{
+   if(choices.has(r.id))choices.delete(r.id);else choices.set(r.id,{r,tier});
+   update();grid.scrollIntoView({block:'start'});
+  });
+  update();
  }
+ get('Results').onchange=e=>{
+  const id=e.target.closest('article')?.querySelector('[data-shop-key]')?.dataset.shopKey;
+  if(choices.has(id))choices.get(id).tier=Number(e.target.value);
+ };
  get('Browse').onclick=e=>{const b=e.target.closest('[data-browse]');if(b){group=Number(b.dataset.browse);get('Find').value='';paint()}};
  get('Find').oninput=paint;
- filter(null);paint();
+ paint();
 }
+
 function builds(el,picker=null){
  if(!el)return;
  const storage='midway-builds-v1-'+(window.MidwayPrivateAccount||'local');
@@ -383,27 +421,27 @@ function builds(el,picker=null){
   try{const saved=JSON.parse(localStorage.getItem(key));if(saved?.book&&typeof saved.book==='object'&&!Array.isArray(saved.book)){book=saved.book;choose(saved.heroPick)}}catch{}
   if(!heroPick&&state.hero)choose(state.hero);
  }
- const opts=heroes.map(h=>'<option '+(h===heroPick?'selected':'')+' value="'+E(h)+'">'+E(h)+'</option>').join('');
- el.innerHTML='<section class="bp" data-no-i18n><div class="bp-header">'+(heroPick?icon(heroPick):'')+'<div><h2>Run Planner</h2><small>'+t('Choose a hero, plan your build and start your run.','Escolhe o herói, prepara a build e inicia a run.')+'</small></div>'+(hasRunPlan()?'<button id="bpResume">'+t('Resume','Retomar')+' · '+E(state.hero)+'</button>':'')+(heroPick?'<button id="bpStart" class="primary" disabled></button><button id="bpGrid">'+t('Change hero','Mudar herói')+'</button>':'')+'<select id="bpHero" aria-label="'+t('Hero','Herói')+'"><option disabled '+(!heroPick?'selected':'')+'>'+t('Choose a hero','Escolhe um herói')+'</option>'+opts+'</select></div><p id="bpWarning" role="alert"></p><div id="bpBody"></div></section>';
+ if(heroPick&&!state.unlocked.includes(heroPick))heroPick='';
+ el.innerHTML='<section class="bp" data-no-i18n><div class="bp-header">'+(heroPick?icon(heroPick):'')+'<div><h2>Run Planner</h2><small>'+t('Pick a hero or start with items.','Escolhe um herói ou começa pelos itens.')+'</small></div>'+(hasRunPlan()?'<button id="bpResume">'+t('Resume','Retomar')+' · '+E(state.hero)+'</button>':'')+(heroPick?'<button id="bpStart" class="primary" disabled></button><button id="bpGrid">'+t('Browse all','Ver catálogo completo')+'</button>':'')+'</div><section id="bpRoster"></section><p id="bpWarning" role="alert"></p><div id="bpBody"></div></section>';
  const get=id=>el.querySelector('#bp'+id),body=get('Body');
  function showRun(){
   tab='run';egView(false);render();startRunFocus();recordView();
  }
  if(get('Resume'))get('Resume').onclick=showRun;
  function redraw(){saveBuild();builds(el)}
- function pick(h,r,tier){
-  if(!heroes.includes(h)||r&&!compatible(r,h))return;
+ function pick(h,choices=[]){
+  if(!state.unlocked.includes(h)||!choices.every(x=>compatible(x.r,h)))return;
   const exists=Array.isArray(book[h]?.plans);
   choose(h);
   if(picker==='new'&&exists){const b=current();b.index=b.plans.push(blank(b.plans.length+1))-1}
-  if(r){addChoice(r,tier);page=r.group}
+  for(const {r,tier} of choices){addChoice(r,tier);page=r.group}
   redraw();
  }
  if(get('Grid'))get('Grid').onclick=()=>builds(el,'switch');
- get('Hero').onchange=e=>pick(e.target.value);
+
  if(!heroPick||picker){
-  body.innerHTML='<div class="bp-picker"><h3>'+ (picker==='new'?t('New build · Choose a hero','Nova build · Escolhe um herói'):t('Choose a hero','Escolhe um herói'))+'</h3><button id="bpManage">'+t('Manage heroes','Gerir heróis')+'</button>'+(heroPick?'<button id="bpBack">'+t('Back to build','Voltar à build')+'</button>':'')+'</div><div class="bp-grid bp-heroes"></div>';
-  if(get('Manage'))get('Manage').onclick=openPool;
+  body.innerHTML='<div class="bp-picker"><h3>'+ (picker==='new'?t('New build · Choose a hero','Nova build · Escolhe um herói'):t('Choose a hero','Escolhe um herói'))+'</h3>'+(heroPick?'<button id="bpBack">'+t('Back to build','Voltar à build')+'</button>':'')+'</div>';
+
   if(get('Back'))get('Back').onclick=()=>builds(el);
   if(get('Grid'))get('Grid').remove();get('Start')?.remove();
   browseBeforeHero(get,body,pick);
@@ -466,21 +504,7 @@ function builds(el,picker=null){
  body.innerHTML='<div class="bp-layout"><aside><div class="bp-tools"><div class="bp-order">'+t('My builds','As minhas builds')+'</div><div class="bp-row"><select id="bpPlans" aria-label="Build">'+options+'</select><button id="bpNew">+ '+t('New build','Nova build')+'</button></div><label class="bp-rename">'+t('Build name','Nome da build')+'<input id="bpName" maxlength="48" aria-label="'+t('Build name','Nome da build')+'" value="'+E(plan().name)+'"></label><div class="bp-row"><button id="bpCopy">'+t('Duplicate','Duplicar')+'</button><button id="bpDelete">'+t('Delete','Apagar')+'</button></div></div><div id="bpList"></div></aside><div class="bp-catalog"><div id="bpTabs"></div><input type="search" aria-label="'+t('Search by name or effect','Pesquisar por nome ou efeito')+'" id="bpSearch" placeholder="'+t('Search by name or effect · range, lifesteal, armor…','Pesquisar por nome ou efeito · alcance, lifesteal, armor…')+'" value="'+E(search)+'"><div class="bp-grid" id="bpCards"></div><p class="notice">'+t('Base prices before discounts. Regular shop pool','Preços base antes de descontos. Itens normais da loja')+' · <a href="https://dotaantiques.com/items" target="_blank" rel="noopener noreferrer">Dota Antiques</a> · 16/12/2026 · <a href="https://midwaywiki.com/items" target="_blank" rel="noopener noreferrer">Sockets · Midway Wiki</a></p></div></div>';
  const budget=window.midwayBuildBudget?.()||{count:0,amount:35000};
  const category=r=>r.group<2?0:r.group;
- function impactPanel(impact){
-  const blocks=[...impact.values()].filter(x=>x.lines.length||x.levelLine);
-  if(!blocks.length)return '';
-  function render(souvenir){
-   const list=blocks.filter(x=>x.souvenir===souvenir);
-   if(!list.length)return '';
-   return '<div class="bp-impact-group"><h4>'+(souvenir?'Souvenirs':t('Skills','Habilidades'))+'</h4><div class="bp-impact-grid">'+
-    list.map(x=>'<article><div class="bp-impact-name">'+x.art+'<b>'+E(x.name)+'</b>'+
-     (x.level?'<small>'+t('Max Lv. ','Nív. máx. ')+x.level+'</small>':'')+'</div>'+(x.levelLine||'')+(x.levelDetails||'')+
-     (x.levelLine&&x.lines.length?'<div class="bp-direct-impact">'+t('Other augments · normal base','Outros augments · base normal')+'</div>':'')+x.lines.join('')+'</article>').join('')+'</div></div>';
-  }
-  return '<section class="bp-impact"><h3>'+t('Skill impact','Impacto nas habilidades')+'</h3><p>'+
-   t('Base → with augments · ≈ estimated','Base → com augments · ≈ estimativa')+'</p>'+render(false)+render(true)+'</section>';
 
- }
  function loadout(rows,expanded,gold){
   const impact=new Map();
 
@@ -525,6 +549,8 @@ function builds(el,picker=null){
  function paint(){
   get('Warning').textContent=warning;
   const picks=plan().picks,rows=picks.map(resolve).filter(Boolean);
+  const clear=()=>heroStrip(get('Roster'),[],pick,clear);
+  heroStrip(get('Roster'),rows,pick,clear);
   const unchanged=sameRun()&&state.runGuide.selection===JSON.stringify([plan().picks,plan().modifiers]);
   get('Start').hidden=unchanged;
   if(get('Resume')){
@@ -642,7 +668,23 @@ function builds(el,picker=null){
  };
  paint();
 }
-// The in-run catalog and saved builds share the same hero whitelist and item data.
+function drawRunImpact(){
+ const target=document.getElementById('runImpact');
+ if(!target)return;
+ const impact=new Map(),stacks=new Map();
+ if(state.hero&&selected().length){
+  const rows=new Map([...catalog(state.hero,3),...catalog(state.hero,4)].map(r=>[r.id,r]));
+  for(const {id,tier} of selected()){
+   const r=rows.get('u:'+id);
+   if(!r||!availableRanks(r).some(x=>x.i===tier))continue;
+   if(!stacks.has(id))stacks.set(id,[]);
+   stacks.get(id).push({...r,liveTier:tier});
+  }
+  for(const stack of stacks.values())stackEffects(stack,impact);
+ }
+ target.innerHTML=impactPanel(impact);
+ target.hidden=!target.innerHTML;
+}
 let pending=null;
 function preview(r,tier=0){
  pending=r?{r,tier}:null;
