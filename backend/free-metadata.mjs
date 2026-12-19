@@ -88,7 +88,7 @@ export class FreeMetadataEngine{
   const cols=Object.entries(flags).map(([key,expr])=>'SUM(CASE WHEN '+expr+' THEN 0 ELSE 1 END) AS '+key);
   return this.sql.exec(`SELECT account,COUNT(*) AS total,${cols.join(',')},
    SUM(CASE WHEN COALESCE(json_extract(run,'$.source'),'') IN ('midway-public-metadata','midway-replay')
-    AND NOT (${Object.values(flags).map(x=>'('+x+')').join(' OR ')}) THEN 1 ELSE 0 END) AS complete
+    AND NOT (${['difficulty',...combatStats].map(k=>flags[k]).map(x=>'('+x+')').join(' OR ')}) THEN 1 ELSE 0 END) AS complete
    FROM (SELECT p.account,c.payload AS run FROM party_archive p JOIN auto_players a ON a.account=p.account AND a.enabled=1
    LEFT JOIN cloud_runs c ON c.match_id=p.match_id AND c.account=p.account
    WHERE p.account=? OR EXISTS(SELECT 1 FROM members m WHERE m.account=p.account))
