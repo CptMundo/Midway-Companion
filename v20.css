@@ -1078,3 +1078,16 @@ header .steam-identity .peer-avatar{width:36px;height:36px;flex:0 0 36px;font-si
 .bp-family .bp-entry:has(.bp-edit[open] .bp-mod:only-of-type) .bp-grades,
 .bp-family .bp-mod:only-of-type .bp-augment-line strong{display:none}
 .bp-extras .bp-mod:only-of-type .bp-augment-line{grid-template-columns:minmax(0,145px) 30px;justify-content:space-between}
+
+/* Keep the Vambrace pair and the upgrade in the same attribute order. */
+#plan .run-variants{gap:8px;padding:8px 0 0}
+#plan .route-group,#plan .route-select{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;font-size:12px;color:#cfc7ff}
+#plan .route-buttons{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+#plan .route-buttons button{min-width:0;display:grid;gap:3px;align-content:start;text-align:center;padding:7px 2px;white-space:normal;font-size:11px;line-height:1.3;color:#d7d9e4;border-radius:7px}
+#plan .route-buttons button[aria-pressed=true]{background:#41355f;border-color:#b89aff;box-shadow:inset 0 0 0 1px #b89aff;color:white}
+#plan .route-buttons strong{font-size:12px;color:#ffafa2}
+#plan .route-buttons button:nth-child(2) strong{color:#98e6ba}
+#plan .route-buttons button:nth-child(3) strong{color:#98ceff}
+#plan .route-buttons button[aria-pressed=true] strong:before{content:'✓ '}
+#plan .route-select select{min-width:0;width:100%;font-size:12px}
+#plan .run-item-stats .bp-stats,#plan .run-item-stats .bp-effect{margin:4px 0;font-size:12px}
