@@ -455,3 +455,6 @@ One Run Planner entry for both portals. Start a saved build, track purchases and
 
 ## Hero item pools
 Distinct Regular items and Antiques tabs for saved builds and in-run shopping, with hero-specific inventories and explicit missing Antique counts. Shared selections survive switching tabs. Private dashboard f55551837806ebc69be21c935768f1dd1d4d4e65. Merge commit and Worker deploy required.
+
+## Browse before hero selection
+Choose an Antique, regular item, souvenir or augment first to show compatible heroes, or choose a hero to filter each catalog. Souvenir augments follow the parent main and flex pools. Planned targets are separate from acquired souvenirs. Private dashboard bec240e9954424f50ea00168cd6d58b743f5a528. Merge commit and Worker deploy required.
