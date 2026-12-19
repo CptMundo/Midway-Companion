@@ -298,6 +298,21 @@ function comparison(a,ids=[],selected){
   }).join('')+'</div>';
  }).join('')).join('')+'</div>';
 }
+const shopIndex=new Map(shop.items.map(([name,cost,slug])=>['i:'+slug,{name,cost,slug}]));
+for(const {name,slug} of shopIndex.values())slugs[name]=slug;
+window.midwayShopItem=id=>{
+ const entry=shopIndex.get(id);if(!entry)return null;
+ const {name,slug}=entry,[stats,active,passive]=shopDetails[slug];
+ const details=effects(stats,[{kind:'active',text:active},{kind:'passive',text:passive}]);
+ return {id,name,shop:true,details};
+};
+function shopRecipe(name){
+ const recipe=shopComponents[name];
+ if(!recipe)return '<div class="bp-effect">'+t('Buy directly','Compra direta')+'</div>';
+ const rows=recipe.parts.map(part=>'<div>'+E(part)+' · '+gold(recipeTree({shop:true,id:'preview',name:part}).root.price)+'</div>');
+ if(recipe.scroll)rows.push('<div>'+t('Recipe','Receita')+' · '+gold(recipe.scroll)+'</div>');
+ return '<details><summary>'+t('Recipe','Receita')+'</summary>'+rows.join('')+'</details>';
+}
 function catalog(h,only=-1){
 
  const list=[],souvenirs=new Map(V18_DATA.filter(s=>!h||v18Pool(s.name,h)).map(s=>[s.name,s]));
@@ -310,7 +325,7 @@ function catalog(h,only=-1){
  }
  if(only<1)for(const index of h?shop.heroes[h]:shop.items.keys()){
   const [name,cost,slug]=shop.items[index], [stats,active,passive]=shopDetails[slug];
-  add(0,'i:'+slug,name,'<img class="icon" loading="lazy" alt="" src="https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/'+slug+'.png">',cost,'',effects(stats,[{kind:'active',text:active},{kind:'passive',text:passive}]));
+  add(0,'i:'+slug,name,'<img class="icon" loading="lazy" alt="" src="https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/'+slug+'.png">',cost,'',effects(stats,[{kind:'active',text:active},{kind:'passive',text:passive}])+shopRecipe(name));
  }
  if(only===0)return list;
  const local=v=>t(window.midwayBuildEnglish?.(v)||v,v);
@@ -492,7 +507,7 @@ function builds(el,picker=null){
   const goals=rows.filter(r=>r.group===2).map(r=>r.name);
   const upgrades=rows.filter(r=>r.group>=3).map(r=>({id:rootId(r.id).slice(2),tier:chosenRank(r,r.id).i}));
   if(!update){clearRunExtras();state.checked=[];collapsedTargets.clear()}
-  else state.checked=state.checked.filter(k=>pins.includes(k.split(':')[0])||shop.some(r=>r.key===k));
+  else state.checked=state.checked.filter(k=>pins.includes(k.split(':')[0])||shop.some(r=>r.key===k||k.startsWith(r.key+':')));
   if(!state.unlocked.includes(heroPick))state.unlocked.push(heroPick);
   state.hero=heroPick;state.pins=pins;state.runAugments=upgrades;
   plan().runId??=crypto.randomUUID();
@@ -708,7 +723,7 @@ function toggleGoal(r,tier){
  if(r.group===1){if(!state.pins.includes(id))state.pins.push(id);return}
  if(r.group===0){
   if(guide.shop.some(p=>p.key===r.id)){
-   guide.shop=guide.shop.filter(p=>p.key!==r.id);state.checked=state.checked.filter(k=>k!==r.id);
+   guide.shop=guide.shop.filter(p=>p.key!==r.id);state.checked=state.checked.filter(k=>k!==r.id&&!k.startsWith(r.id+':'));
   }else guide.shop.push({key:r.id,n:r.name,price:r.cost});
  }else if(r.group===2){
   if(guide.goals.includes(r.name)){
