@@ -59,7 +59,7 @@ export function adminPage(info,d,test=null,tab='overview',forceResult='',investi
  section('Player access',metrics(metric('Invited',d.members.length+'/10'),metric('Auto Sync active',enabled+'/'+d.members.length))+link('players','Manage players'))+'</div>'+
  section('Usage trend',chart('paid','Paid OpenDota')+'<p class="muted">Estimated 30-day spend: <b>'+money(estimate)+'</b> · based on seven completed UTC dates.</p>'+link('budget','View usage & costs'));
  const playerCoverage=()=>{
-  const columns=['result','duration','difficulty','damage','healing','bossDamage','damageTaken','kills','deaths','goldEarned','items','souvenirs','augments'];
+  const columns=['difficulty','damage','healing','kills','damageTaken'];
   const rows=auto.playerCoverage||[],r=auto.runner||{};
   const entries=d.members.filter(m=>auto.players.some(p=>p.account===m.account&&p.enabled)).map(m=>{
    const x=rows.find(row=>row.account===m.account)||{total:0,complete:0};
@@ -67,7 +67,7 @@ export function adminPage(info,d,test=null,tab='overview',forceResult='',investi
     '<div class="table-wrap"><table><thead><tr><th>Field</th><th>Available</th><th>Missing</th></tr></thead><tbody>'+
     columns.map(k=>'<tr><td>'+esc(fieldLabels[k])+'</td><td>'+(x[k]||0)+' / '+x.total+'</td><td>'+(x.total-(x[k]||0))+'</td></tr>').join('')+'</tbody></table></div></details>';
   }).join('');
-  return section('Match coverage by player','<p class="admin-sub">Published fields for each enabled player’s archived matches. Zero counts as recorded. Empty item lists count as known. Results and durations can be available before advanced stats.</p>'+(entries||'<small>No enabled players.</small>'))+
+  return section('Match coverage by player','<p class="admin-sub">Combat stats and difficulty for each player. Zero counts as recorded.</p>'+(entries||'<small>No enabled players.</small>'))+
    section('Server replay downloads','<p>'+(!r.enabled?'Disabled':r.last?'Last check · '+esc(at(r.last)):'Waiting for first GitHub Actions check')+'</p><small>'+esc((r.counts||[]).map(x=>x.n+' × '+x.status).join(' · '))+'</small>');
  };
  const playersPage=()=>playerCoverage()+section('Player management · '+d.members.length+'/10','<p class="admin-sub">Manage access, individual Auto Sync and manual Resync quotas in one place.</p>'+d.members.map(m=>{const p=auto.players.find(p=>p.account===m.account);return '<div class="admin-player"><div><b>'+esc(m.label)+'</b> '+(m.admin?pill('Owner'):'')+'<br><small>Friend ID '+esc(m.account)+'</small></div><div>'+pill(p?.enabled?'Auto Sync on':'Auto Sync off',p?.enabled?'good':'')+'<br><small>'+esc(statusText(p?.source))+'</small></div><div><b>'+m.syncs+'/'+m.daily+'</b> <small>Resyncs today</small><div class="admin-meter-label"><span>'+m.calls+' paid calls</span><span>'+money(m.calls)+'</span></div></div><div>'+(p?.source==='player-off'?'<small>Player opted out · only they can reauthorize</small>':'<form method="post" action="/admin"><input type="hidden" name="action" value="auto-player"><input type="hidden" name="account" value="'+esc(m.account)+'">'+(p?.enabled?'':'<input type="hidden" name="enabled" value="yes"><label><input name="confirmed" value="yes" type="checkbox" required> Player agreed</label>')+'<button>'+ (p?.enabled?'Disable Auto Sync':'Enable Auto Sync')+'</button></form>')+'<small>Last check: '+esc(at(p?.last_at))+' · '+esc(statusText(p?.status))+'</small></div></div>'}).join('')+'<small>Only enable with player permission. Players can request that collection stop. Manual Resync remains independent.</small>')+
