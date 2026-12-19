@@ -467,3 +467,6 @@ All 38 regular items checked against https://midwaywiki.com/items and individual
 
 ## Player coverage and recovery
 Count replay and metadata scorecards as advanced, reporting strict completion separately. Keep missing gold as a dash and per-metric averages. Prefer history-only in the manual queue and within each scheduled age tier. Quick Sync can proceed to metadata after exhausted Steam detail retries, preserving auth, limits and pause gates. Private dashboard 31f3b95e8fb851b964411a7509bcfabbe518ed0d. Worker deploy required.
+
+## Player combat focus
+Dashboard coverage and manual metadata use difficulty, damage, healing, kills and damage taken. Show measured samples and retain zeroes. Server stats recovery excludes optional gold, boss damage and deaths while retaining collection and history repairs. Party rankings unchanged. Private dashboard ca8e4c882683b9248b364df2679c8dde791354ee. Merge commit and Worker deploy required.
