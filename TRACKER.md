@@ -470,3 +470,6 @@ Count replay and metadata scorecards as advanced, reporting strict completion se
 
 ## Player combat focus
 Dashboard coverage and manual metadata use difficulty, damage, healing, kills and damage taken. Show measured samples and retain zeroes. Server stats recovery excludes optional gold, boss damage and deaths while retaining collection and history repairs. Party rankings unchanged. Private dashboard ca8e4c882683b9248b364df2679c8dde791354ee. Merge commit and Worker deploy required.
+
+## Local Sandbox commands
+Sandbox (#sandbox) provides a local Dota lobby setup and difficulty selector, with searchable copy-only commands for 64 items including Antiques, 186 souvenirs and 799 tools/augments. Reuses Planner and Index images, with skill or parent souvenir art for associated augments. Checked Dark Carnival identifiers against the 19 Dec 2026 local addon, including the Twisted Chakram exception. No Steam, account, history or sync changes. Individual commands are not all playtested. Private assets b5d022b05fbb1fce527e2924bf672731042aad97. Merge commit and Worker deploy required.

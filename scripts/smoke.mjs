@@ -699,6 +699,29 @@ try{
    console.log('Impact coverage',allHeroes.length,'heroes',new Set(Object.values(fixtures).flat().map(x=>x[0])).size,'distinct augments');
   }finally{await restored.close()}
  }
+ {
+  await page.locator('[data-v16-page=sandbox]').click();
+  const box=page.locator('.sb');
+  await box.locator('select').selectOption('6');
+  assert.match(await box.locator('code').first().textContent(),/difficulty=6 /);
+  const find=box.locator('input');
+  for (const [group,term,id] of [
+   [0,'black king','item_black_king_bar'],
+   [0,'vambrace','item_dc_vambrace'],
+   [1,'ataques cleave','item_dark_carnival_relic_dark_rift_scythe'],
+   [2,'duplicator','item_dark_carnival_socket_tool_duplicate'],
+   [2,'celestial hammer damage','item_dark_carnival_affix_dawnbreaker_celestial_hammer_damage']
+  ]) {
+   await box.locator('[data-sb="'+group+'"]').click();
+   await find.fill(term);
+   const card=box.locator('article').filter({hasText:id});
+   assert.equal(await card.locator('code').textContent(),'dota_create_item '+id);
+   assert.ok(await card.locator('img').getAttribute('src'));
+  }
+  await find.fill('zzzzzzzzzz');
+  assert.equal(await box.locator('article').count(),0);
+  await find.fill('');
+ }
  await page.locator('#navLibrary summary').click();await page.locator('[data-v16-page=augments]').click();
  assert.ok(await page.locator('.beta-augment .skill-art[data-skill-id]').count()>=36);
  assert.equal(await page.locator('.beta-augment').first().locator('[data-skill-id]').first().getAttribute('data-skill-id'),'hoodwink_acorn_shot');
