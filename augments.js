@@ -1162,15 +1162,51 @@ const sbNpc=[["event_npc_tiny_grow","Grow","+25% Max HP · -15 Movement Speed","
  ["event_npc_life_broker_shop_discount","Hexed Bargain","-10% Shop Cost · -15% Max Mana","hexed_bargin_png"],
  ["event_npc_zappy_spell_amp","Zappy's Spell Amplification","+8% Spell Amplification","spell_amp_svg"],
  ["event_npc_zappy_magic_resistance","Zappy's Magic Resistance","+15% Magic Resistance","magic_resist_svg"]];
+// One independent type selection per Sandbox tab. Additional IsAntique entries
+// from npc_items_custom.txt include components and experimental gear.
+const sbTypes=['all','all','all'];
+const sbAntiqueIds=new Set([...Object.values(sandboxAntiques),
+ "item_oblivions_locket",
+ "item_precious_egg",
+ "item_longclaws_amulet",
+ "item_bear_cloak",
+ "item_winter_embrace",
+ "item_creed_of_omniscience",
+ "item_paw_of_lucius",
+ "item_bogduggs_baldric",
+ "item_dc_fairy_trinket",
+ "item_dc_quickening_charm",
+ "item_pelt_of_the_old_wolf",
+ "item_ice_dragon_maw",
+ "item_ambient_sorcery",
+ "item_sign_of_the_arachnid",
+ "item_preserved_skull",
+ "item_gravel_foot",
+ "item_bogduggs_cudgel",
+ "item_stony_coat",
+ "item_bogduggs_lucky_femur",
+ "item_stonework_pendant",
+ "item_guardian_shell",
+ "item_glimmerdark_shield",
+ "item_carapace_of_qaldin",
+ "item_dc_imp_claw",
+ "item_dc_keen_optic",
+ "item_dc_grove_bow",
+ "item_dc_enchanted_quiver",
+ "item_dc_mango_tree",
+ "item_dc_repair_kit"
+]);
 function sandboxCatalog(){
  const cdn='https://cdn.cloudflare.steamstatic.com', art='https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_';
  const normal=slug=>cdn+'/apps/dota2/images/dota_react/items/'+slug+'.png';
  const lists=[[],[],[]];
  const panorama='https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/';
  const eventIcon=icon=>panorama+'events/dark_carnival/pve/icons/augments/'+icon+'.png';
- function add(group,id,name,desc,image,more='',skillHero=''){
+ function add(group,id,name,desc,image,more='',skillHero='',type=''){
+  if(!type && group===0)type=sbAntiqueIds.has(id)?'antique':'gear';
+  if(skillHero)type='skill';
   const command='dota_create_item '+id;
-  lists[group].push({command,name,desc,image,skillHero,key:sbNorm([name,desc,more,command].join(' '))});
+  lists[group].push({command,name,desc,image,skillHero,type,key:sbNorm([name,desc,more,command].join(' '))});
  }
  for(const [name,,slug] of shop.items)add(0,slug==='boots_of_bearing'?'item_dc_boots_of_bearing':'item_'+slug,name,shopDetails[slug].filter(Boolean).join(' · '),icons[name]||normal(slug));
  for(const a of items)add(0,sandboxAntiques[a.id],a.name,(a.id==='wand'?'Experimental · ':'')+[...a.stats,...(ANTIQUE_EFFECTS[a.id]||[]).map(x=>x.text)].join(' · ')||a.effect,icons[a.name]||normal(slugs[a.name]),'Antique '+a.effect);
@@ -1180,10 +1216,10 @@ function sandboxCatalog(){
   const slug=type.toLowerCase()+'_of_aghanim';
   add(0,'item_dark_carnival_'+slug,type+' of Aghanim',
    'Rubick · Insanity (D6) · '+t("Grants the Aghanim's "+upgrade+" upgrade for 3 stages.","Concede o efeito de Aghanim's "+upgrade+" durante 3 etapas."),
-   art+slug+'_png.png','rubik difficulty 6 dificuldade 6');
+   art+slug+'_png.png','rubik difficulty 6 dificuldade 6','','rubick');
  }
  lists[0].push(...equipment);
- for(const [id,name,summary,texture,experimental] of sbGear){
+ for(const [id,name,summary,texture,experimental] of [...sbGear].sort((a,b)=>a[4]-b[4]||a[1].localeCompare(b[1]))){
   const image=texture.includes('/')?panorama+'items/'+texture+'_png.png':normal(texture);
   add(0,id,name,(experimental?'Experimental · ':'')+summary,image);
  }
@@ -1202,9 +1238,9 @@ function sandboxCatalog(){
   ['affix_item_active_bonus','Item Active Ability','Improve the active ability.','Melhora a habilidade ativa do item.'],
   ['affix_item_extra_charge','Item Extra Charge','Add charges to the item.','Adiciona cargas ao item.'],
   ['affix_support_all','Augment Amplifier','Amplify the other augments on this item.','Amplifica os outros augments deste item.']
- ])add(2,'item_dark_carnival_'+id,name,t(en,pt),art+id+'_png.png',en+' '+pt);
+ ])add(2,'item_dark_carnival_'+id,name,t(en,pt),art+id+'_png.png',en+' '+pt,'',id.startsWith('socket_tool_')?'tools':'item');
  for(const [slug,name,desc,img] of sbNpc)
-  add(2,'item_dark_carnival_affix_'+slug,name,'NPC · '+desc,eventIcon(img),'event evento');
+  add(2,'item_dark_carnival_affix_'+slug,name,'NPC · '+desc,eventIcon(img),'event evento','','npc');
  const describe=values=>values.map(v=>explain(v)+' ('+v.tiers.filter(x=>Number(x)!==0).join(' / ')+')').join(' · ');
  for(const r of data.records){
   const legacy=r.id==='item_dark_carnival_affix_ursa_fury_swipes_dc_bonus_reset_time';
@@ -1214,12 +1250,12 @@ function sandboxCatalog(){
  for(const r of V18_DATA)for(const a of r.augments){
   let id='relic_'+r.id+'_'+a.id;
   if(id==='relic_warped_saw_twisted_chakram_range')id='shredder_twisted_chakram_range';
-  add(2,'item_dark_carnival_affix_'+id,r.name+' · '+human(a.id),describe(a.values),r.image,'Souvenir');
+  add(2,'item_dark_carnival_affix_'+id,r.name+' · '+human(a.id),describe(a.values),r.image,'Souvenir','','souvenir');
  }
  for(const stat of ['move_speed','attack_damage','spell_amplification','attack_speed','max_health','max_mana','item_gold_cost','strength','agility','intellect','all_stats']){
   add(2,'item_dark_carnival_affix_eldritch_'+stat,'Eldritch · '+human(stat),
    t('Curse · Penalty while the item is equipped.','Maldição · Penalização enquanto o item está equipado.'),
-   panorama+'control_icons/24px/eldritch_svg.png');
+   panorama+'control_icons/24px/eldritch_svg.png','','','eldritch');
  }
  add(2,'item_dark_carnival_affix_support_ability_hoodwink_acorn_shot','Hoodwink · Acorn Shot Amplifier',
   'Experimental · '+t('Boosts Acorn Shot augments.','Amplifica os augments de Acorn Shot.'),cdn+data.skillIcons.hoodwink_acorn_shot.path,'','Hoodwink');
@@ -1246,11 +1282,36 @@ function sandbox(host){
  ${skillHeroes.map(h=>`<option value="${E(h)}">${E(h)}</option>`).join('')}
  </select>
  <input type="search" placeholder="${t('Name, hero, effect or command','Nome, herói, efeito ou comando')}" aria-label="${t('Search commands','Pesquisar comandos')}">
- <output aria-live="polite"></output></div><p class="sb-note"></p><div class="sb-grid"></div><button type="button" class="sb-more">${t('Show more','Mostrar mais')}</button></div>`;
+ <output aria-live="polite"></output></div><div class="sb-types" role="group" aria-label="${t('Filter by type','Filtrar por tipo')}"></div><p class="sb-note"></p><div class="sb-grid"></div><button type="button" class="sb-more">${t('Show more','Mostrar mais')}</button></div>`;
  const root=host.querySelector('.sb'),input=root.querySelector('input'),grid=root.querySelector('.sb-grid'),more=root.querySelector('.sb-more');
  const tabs=root.querySelectorAll('[data-sb]'),heroSelect=root.querySelector('.sb-hero');
  heroSelect.value=sbHero;
- heroSelect.onchange=()=>{sbHero=heroSelect.value;refresh()};
+ const typeBar=root.querySelector('.sb-types');
+ const types=[
+  {antique:'Antiques',rubick:'Rubick · D6',gear:t('Other items','Outros itens')},
+  null,
+  {skill:t('Hero skills','Habilidades'),souvenir:'Souvenirs',item:t('Items','Itens'),tools:t('Tools','Ferramentas'),npc:'NPCs',eldritch:'Eldritch'}
+ ];
+ function drawTypes(){
+  typeBar.hidden=!types[sbGroup];
+  typeBar.innerHTML=typeBar.hidden?'':Object.entries({all:t('All','Todos'),...types[sbGroup]}).map(([key,label])=>{
+   const count=lists[sbGroup].filter(r=>key==='all'||r.type===key).length;
+   return `<button type="button" data-sb-type="${key}">${E(label)} <small>${count}</small></button>`;
+  }).join('');
+ }
+ typeBar.onclick=e=>{
+  const btn=e.target.closest('[data-sb-type]');if(!btn)return;
+  const type=btn.dataset.sbType;
+  sbTypes[sbGroup]=type;
+  if(sbGroup===2 && (type==='all'||(type==='skill'&&sbHero==='other')))sbHero=heroSelect.value='';
+  refresh();
+ };
+ heroSelect.onchange=()=>{
+  sbHero=heroSelect.value;
+  if(sbHero==='other')sbTypes[2]='all';
+  refresh();
+ };
+ drawTypes();
  const glyph=['M5 3h14v4l-2 2v11H7V9L5 7zM8 7h8M12 11v6M9 14h6','M3 9h18v11H3zM2 6h20v4H2zM12 6v14M12 6Q5 -1 5 4Q5 6 12 6Q19 6 19 4Q19 -1 12 6','M12 2L22 10L12 22L2 10ZM2 10H22M12 2L8 10L12 22L16 10Z'];
  let matches,shown;
  function append(){
@@ -1264,9 +1325,13 @@ function sandbox(host){
   note.hidden=sbGroup!==0;
   note.textContent=t('Console items may have no sockets. For sockets, type -gold 99999 in chat and buy from the shop.','Os itens criados pela consola podem vir sem sockets. Para obter sockets, escreve -gold 99999 no chat e compra na loja.');
   const words=sbNorm(input.value).trim().split(/\s+/);
-  heroSelect.hidden=sbGroup!==2;
+  const type=sbTypes[sbGroup];
+  heroSelect.hidden=sbGroup!==2||!['all','skill'].includes(type);
+  heroSelect.querySelector('[value="other"]').hidden=type==='skill';
+  for(const btn of typeBar.children)btn.setAttribute('aria-pressed',String(type===btn.dataset.sbType));
   matches=lists[sbGroup].filter(r=>{
-   if(sbGroup===2 && sbHero && (r.skillHero||'other')!==sbHero)return false;
+   if(type!=='all' && r.type!==type)return false;
+   if(!heroSelect.hidden && sbHero && (r.skillHero||'other')!==sbHero)return false;
    return words.every(w=>r.key.includes(w));
   });shown=0;
   root.querySelector('output').textContent=matches.length+' / '+lists[sbGroup].length;
@@ -1274,7 +1339,7 @@ function sandbox(host){
   grid.textContent=matches.length?'':t('No matches. Try another keyword.','Sem resultados. Tenta outra palavra.');
   append();
  }
- tabs.forEach((btn,i)=>btn.onclick=()=>{sbGroup=i;refresh()});
+ tabs.forEach((btn,i)=>btn.onclick=()=>{sbGroup=i;drawTypes();refresh()});
  more.onclick=append;input.value=sbSearch;input.oninput=()=>{sbSearch=input.value;refresh()};
  root.querySelector('.sb-steps select').onchange=e=>{sbLevel=Number(e.target.value);root.querySelector('code').textContent=map()};
  root.addEventListener('click',async e=>{
