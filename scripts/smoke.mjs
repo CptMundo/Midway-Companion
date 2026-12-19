@@ -20,6 +20,37 @@ try{
  const page=await browser.newPage({viewport:{width:1440,height:900}});
  // Remote artwork is intentionally not validated in this offline application test.
  await page.route('**/*',route=>route.request().url().startsWith(url)||route.request().url().startsWith('data:')?route.continue():route.abort());
+ // Verify shop trees and the independent base and upgrade choices on a phone.
+ const recipes=await browser.newPage({viewport:{width:390,height:844}});
+ try{
+  await recipes.route('**/*',r=>r.request().url().startsWith(url)?r.continue():r.abort());
+  await recipes.goto(url);
+  const audit=await recipes.evaluate(shop=>{
+   const trees=shop.map(([name,cost,slug])=>{
+    const item=window.midwayShopItem('i:'+slug),tree=recipeTree(item);
+    const leaves=allLeaves(tree.root);
+    return {name,valid:tree.root.price===cost&&leaves.every(x=>x.price>0)&&leaves.reduce((n,x)=>n+x.price,0)===cost&&new Set(tree.rows.map(x=>x.key)).size===tree.rows.length,parts:tree.root.children.map(c=>c.n)};
+   });
+   state.hero='Axe';state.pins=['apex'];state.routes={};state.checked=['i:devastator'];
+   state.runGuide={hero:'Axe',goals:[],shop:[{key:'i:devastator'},{key:'i:yasha_and_kaya'}]};
+   egView(false);render();startRunFocus();
+   return trees;
+  },[["Aghanim's Scepter",4200,"ultimate_scepter"],["Aghanim's Shard",1400,"aghanims_shard"],["Arcane Blink",6800,"arcane_blink"],["Assault Cuirass",5125,"assault"],["Battle Fury",3900,"bfury"],["Black King Bar",4050,"black_king_bar"],["Bloodstone",4700,"bloodstone"],["Bloodthorn",6250,"bloodthorn"],["Boots of Bearing",4225,"boots_of_bearing"],["Butterfly",5000,"butterfly"],["Caduceus",5400,"caduceus"],["Crella's Crozier",4800,"crellas_crozier"],["Daedalus",5200,"greater_crit"],["Ethereal Blade",5200,"ethereal_blade"],["Eye of Skadi",5900,"skadi"],["Gleipnir",4650,"gungir"],["Guardian Greaves",4350,"guardian_greaves"],["Harpoon",4700,"harpoon"],["Hurricane Pike",4550,"hurricane_pike"],["Hydra's Breath",5900,"hydras_breath"],["Kaya and Sange",4000,"kaya_and_sange"],["Manta Style",4550,"manta"],["Mjollnir",5500,"mjollnir"],["Monkey King Bar",5000,"monkey_king_bar"],["Moon Shard",4000,"moon_shard"],["Octarine Core",5100,"octarine_core"],["Overwhelming Blink",6800,"overwhelming_blink"],["Parasma",5975,"devastator"],["Refresher Orb",5000,"refresher"],["Ristul's Devotion",3800,"ristuls_devotion"],["Sabatons of Mordiggian",5950,"berserkers_sabatons"],["Sange and Yasha",4000,"sange_and_yasha"],["Satanic",5050,"satanic"],["Shiva's Guard",4500,"shivas_guard"],["Starforge",6000,"starforge"],["Swift Blink",6800,"swift_blink"],["Wind Waker",6800,"wind_waker"],["Yasha and Kaya",4000,"yasha_and_kaya"]]);
+  assert.equal(audit.length,38);
+  assert.deepEqual(audit.filter(x=>!x.valid),[]);
+  assert.deepEqual(audit.filter(x=>!x.parts.length).map(x=>x.name),["Aghanim's Shard"]);
+  assert.deepEqual(audit.find(x=>x.name==='Parasma').parts,['Witch Blade','Mystic Staff','Recipe: Parasma']);
+  assert.deepEqual(audit.find(x=>x.name==='Yasha and Kaya').parts,['Yasha','Kaya']);
+  await recipes.locator('[data-undo="i:devastator:root.0"]').click({timeout:5000});
+  assert.ok(await recipes.locator('[data-buy="i:devastator"]').isVisible());
+  assert.ok(await recipes.locator('[data-undo="i:devastator:root.1"]').isVisible());
+  await recipes.locator('[data-variant="vambrace"][data-choice="2"]').click({timeout:5000});
+  await recipes.locator('[data-buy="apex:root.0"]').click({timeout:5000});
+  await recipes.locator('[data-variant="apex"][data-choice="2"]').click({timeout:5000});
+  assert.ok(await recipes.locator('[data-undo="apex:root.0"]').isVisible());
+  assert.match(await recipes.locator('[data-buy="apex:root.1"]').innerText(),/Eaglesong/);
+  assert.ok(await recipes.locator('[data-recipe-id="apex"]').evaluate(x=>x.scrollWidth<=x.clientWidth+2));
+ }finally{await recipes.close()}
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.goto(url,{waitUntil:'domcontentloaded'});
  await page.locator('#midwayLanguage').waitFor();
