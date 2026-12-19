@@ -706,6 +706,13 @@ try{
   assert.match(await box.locator('code').first().textContent(),/difficulty=6 /);
   const find=box.locator('input');
   for (const [group,term,id] of [
+   [0,'rubick scepter','item_dark_carnival_tome_of_aghanim'],
+   [0,'rubik shard','item_dark_carnival_scroll_of_aghanim'],
+   [0,'soul booster','item_soul_booster'],
+   [2,'eldritch cleanser','item_dark_carnival_socket_tool_cleanse'],
+   [2,'extractor','item_dark_carnival_socket_tool_extract'],
+   [2,'glass cannon','item_dark_carnival_affix_event_npc_glass_cannon'],
+   [2,'adjacent amplifier','item_dark_carnival_affix_support_adjacent'],
    [0,'black king','item_black_king_bar'],
    [0,'vambrace','item_dc_vambrace'],
    [1,'ataques cleave','item_dark_carnival_relic_dark_rift_scythe'],
@@ -717,6 +724,11 @@ try{
    const card=box.locator('article').filter({hasText:id});
    assert.equal(await card.locator('code').textContent(),'dota_create_item '+id);
    assert.ok(await card.locator('img').getAttribute('src'));
+  }
+  for (const [group,size] of [250,186,835].entries()) {
+   await box.locator('[data-sb="'+group+'"]').click();
+   await find.fill('');
+   assert.equal(await box.locator('output').textContent(),size+' / '+size);
   }
   await find.fill('zzzzzzzzzz');
   assert.equal(await box.locator('article').count(),0);

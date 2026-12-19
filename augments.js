@@ -956,17 +956,237 @@ const sandboxRelics=[["adepts_talon","Adept's Talon","Shodo Sai pode defletir qu
 
 let sbGroup=0,sbLevel=1,sbSearch='';
 const sbNorm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/['’]/g,'').replace(/[_-]/g,' ');
+// Sandbox-only inventory from npc_items_custom and npc_items_levels_override.
+// Fields: internal ID, display name, summary, texture, experimental flag.
+const sbGear=[["item_abyssal_blade","Abyssal Blade","Active: Overwhelm · Passive: Bash · Damage 35 · Strength 30 · Agility 15","abyssal_blade",0],
+ ["item_aether_lens","Aether Lens","Mana 300 · Mana Regen 2.5 · Cast Range Bonus 200","aether_lens",0],
+ ["item_ancient_janggo","Drum of Endurance","Active: Endurance · Passive: Swiftness Aura · Aura Movement Speed 15 · Aura Health Regen 2.5 · Str 8","ancient_janggo",0],
+ ["item_arcane_boots","Arcane Boots","Active: Replenish · Passive: Basilius Aura · Movement 50 · Mana Regen 0.25 · Mana 150","arcane_boots",0],
+ ["item_armlet","Armlet of Mordiggian","Toggle: Unholy Strength · Damage 15 · Attack Speed 25 · Armor 6","armlet",0],
+ ["item_basher","Skull Basher","Passive: Bash · Damage 30 · Strength 10 · Bash Chance Melee 25","basher",0],
+ ["item_belt_of_strength","Belt of Strength","Strength 6","belt_of_strength",0],
+ ["item_blade_of_alacrity","Blade of Alacrity","Agility 10","blade_of_alacrity",0],
+ ["item_blades_of_attack","Blades of Attack","Damage 9","blades_of_attack",0],
+ ["item_blight_stone","Orb of Blight","Passive: Lesser Corruption · Corruption Armor -2 · Apply Effectiveness 1 · Corruption Duration 3","blight_stone",0],
+ ["item_blink","Blink Dagger","Active: Blink · Blink Range 1200 · Blink Damage Cooldown 3 · Blink Range Clamp 960","blink",0],
+ ["item_blitz_knuckles","Blitz Knuckles","Attack Speed 35","blitz_knuckles",0],
+ ["item_boots","Boots of Speed","Movement Speed 45","boots",0],
+ ["item_boots_of_bearing","Boots of Bearing (Dota)","Active: Endurance · Passive: Swiftness Aura · Aura Movement Speed 15 · Aura Health Regen 2.5 · Str 8","boots_of_bearing",0],
+ ["item_boots_of_elves","Band of Elvenskin","Agility 6","boots_of_elves",0],
+ ["item_bracer","Bracer","Strength 5 · Agility 2 · Intellect 2","bracer",0],
+ ["item_broadsword","Broadsword","Damage 15","broadsword",0],
+ ["item_broom_handle","Broom Handle","Melee Attack Range 50 · Damage 8 · Armor 4","broom_handle",0],
+ ["item_buckler","Buckler","Passive: Buckler Aura · Armor 2 · Aoe Armor 1 · Aoe Radius 1200","buckler",0],
+ ["item_chainmail","Chainmail","Armor 4","chainmail",0],
+ ["item_chasm_stone","Chasm Stone","Aoe Bonus 40","chasm_stone",1],
+ ["item_circlet","Circlet","All Stats 2","circlet",0],
+ ["item_claymore","Claymore","Damage 20","claymore",0],
+ ["item_cloak","Cloak","Magical Armor 18 · Tooltip Resist 18","cloak",0],
+ ["item_consecrated_wraps","Consecrated Wraps","Passive: Hallowed · Spell Resist 12 · All Stats 5 · Health 250","consecrated_wraps",0],
+ ["item_crimson_guard","Crimson Guard","Active: Guard · Passive: Damage Block · Passive: Buckler Aura · Health 250 · Health Regen 9 · Armor 5","crimson_guard",0],
+ ["item_crown","Crown","All Stats 4","crown",0],
+ ["item_cyclone","Eul's Scepter of Divinity","Active: Cyclone · Intellect 10 · Mana Regen 2.5 · Movement Speed 20","cyclone",0],
+ ["item_dagon","Dagon 1","Active: Energy Burst · All Stats 6 · Health 200 · Mana 350","dagon",0],
+ ["item_dagon_2","Dagon 2","Active: Energy Burst · All Stats 7 · Health 210 · Mana 375","dagon_2",0],
+ ["item_dagon_3","Dagon 3","Active: Energy Burst · All Stats 8 · Health 220 · Mana 400","dagon_3",0],
+ ["item_dagon_4","Dagon 4","Active: Energy Burst · All Stats 9 · Health 230 · Mana 425","dagon_4",0],
+ ["item_dagon_5","Dagon 5","Active: Energy Burst · All Stats 10 · Health 240 · Mana 450","dagon_5",0],
+ ["item_dc_imp_claw","Imp Claw","Passive: Critical Strike · Crit Multiplier 185 · Damage 45","imp_claw",0],
+ ["item_demon_edge","Demon Edge","Damage 40","demon_edge",0],
+ ["item_desolator","Desolator","Passive: Corruption · Passive: Soul Stealer · Damage 55 · Corruption Armor -6 · Apply Effectiveness 1","desolator",0],
+ ["item_diadem","Diadem","All Stats 6","diadem",0],
+ ["item_diffusal_blade","Diffusal Blade","Active: Inhibit · Passive: Manabreak · Agility 15 · Intellect 10 · Feedback Mana Burn 40","diffusal_blade",0],
+ ["item_disperser","Disperser","Active: Suppress · Passive: Manabreak · Agility 40 · Intellect 10 · Feedback Mana Burn 40","disperser",0],
+ ["item_dragon_lance","Dragon Lance","Agility 15 · Strength 10 · Base Attack Range 130","dragon_lance",0],
+ ["item_eagle","Eaglesong","Agility 25","eagle",0],
+ ["item_echo_sabre","Echo Sabre","Passive: Echo Strike · Damage 20 · Strength 15 · Mana Regen 1.75","echo_sabre",0],
+ ["item_energy_booster","Energy Booster","Mana 250","energy_booster",0],
+ ["item_falcon_blade","Falcon Blade","Health 200 · Mana Regen 1.8 · Damage 14","falcon_blade",0],
+ ["item_fluffy_hat","Fluffy Hat","Health 125","fluffy_hat",0],
+ ["item_force_staff","Force Staff","Active: Force · Intellect 10 · Health 175 · Push Length 600","force_staff",0],
+ ["item_gauntlets","Gauntlets of Strength","Strength 3","gauntlets",0],
+ ["item_ghost","Ghost Scepter","Active: Ghost Form · All Stats 5 · Duration 4 · Extra Spell Damage Percent -30","ghost",0],
+ ["item_glimmer_cape","Glimmer Cape","Active: Glimmer · Initial Fade Delay 0.5 · Secondary Fade Delay 0.5 · Active Movement Speed 20","glimmer_cape",0],
+ ["item_gloves","Gloves of Haste","Attack Speed 20","gloves",0],
+ ["item_headdress","Headdress","Passive: Regeneration Aura · Health Regen 0.5 · Aura Health Regen 2 · Aura Radius 1200","headdress",0],
+ ["item_helm_of_iron_will","Helm of Iron Will","Armor 4 · Regen 4","helm_of_iron_will",0],
+ ["item_heart","Heart of Tarrasque","Passive: Behemoth's Blood · Strength 40 · Hp Regen 1 · Missing Health Regen 1.5","heart",0],
+ ["item_hyperstone","Hyperstone","Attack Speed 60","hyperstone",0],
+ ["item_javelin","Javelin","Passive: Pierce · Chance 25 · Apply Effectiveness 1 · Chance Damage 60","javelin",0],
+ ["item_kaya","Kaya","Intellect 16 · Spell Amp 6 · Mana Regen Multiplier 20","kaya",0],
+ ["item_lesser_crit","Crystalys","Passive: Critical Strike · Damage 32 · Crit Chance 30 · Crit Multiplier 160","lesser_crit",0],
+ ["item_lifesteal","Morbid Mask","Passive: Lifesteal · Lifesteal Percent 18","lifesteal",0],
+ ["item_maelstrom","Maelstrom","Passive: Chain Lightning · Damage 25 · Attack Speed 25 · Chain Chance 25","maelstrom",0],
+ ["item_mage_slayer","Mage Slayer","Passive: Mage Slayer · Magical Armor 18 · Spell Amp Debuff 40 · Apply Effectiveness 1","mage_slayer",0],
+ ["item_mantle","Mantle of Intelligence","Intellect 3","mantle",0],
+ ["item_mask_of_madness","Mask of Madness","Active: Berserk · Passive: Lifesteal · Damage 15 · Attack Speed 10 · Lifesteal Percent 22","mask_of_madness",0],
+ ["item_mekansm","Mekansm","Active: Restore · Passive: Mekansm Aura · Armor 5 · Aura Radius 1200 · Aura Health Regen 2.5","mekansm",0],
+ ["item_meteor_hammer","Meteor Hammer","Active: Meteor Hammer · Strength 6 · Agility 6 · Intellect 22","meteor_hammer",0],
+ ["item_mithril_hammer","Mithril Hammer","Damage 24","mithril_hammer",0],
+ ["item_mystic_staff","Mystic Staff","Intellect 25","mystic_staff",0],
+ ["item_necronomicon","Necronomicon 1","Active: Demonic Summoning · Strength 6 · Intellect 15 · Summon Duration 60","necronomicon",0],
+ ["item_necronomicon_2","Necronomicon 2","Active: Demonic Summoning · Strength 12 · Intellect 20 · Summon Duration 60","necronomicon_2",0],
+ ["item_necronomicon_3","Necronomicon 3","Active: Demonic Summoning · Strength 18 · Intellect 25 · Summon Duration 60","necronomicon_3",0],
+ ["item_null_talisman","Null Talisman","Intellect 5 · Strength 2 · Agility 2","null_talisman",0],
+ ["item_oblivion_staff","Oblivion Staff","Intellect 10 · Attack Speed 35 · Mana Regen 1.25","oblivion_staff",0],
+ ["item_ogre_axe","Ogre Axe","Strength 10","ogre_axe",0],
+ ["item_orb_of_frost","Orb of Frost","Passive: Frost · Slow Melee -6 · Apply Effectiveness 1 · Slow Ranged -13","orb_of_frost",0],
+ ["item_orb_of_venom","Orb of Venom","Passive: Poison Attack · Damage 12 · Tick Interval 1 · Poison Duration 3","orb_of_venom",0],
+ ["item_orchid","Orchid Malevolence","Active: Soul Burn · Attack Speed 35 · Damage 20 · Mana Regen 2.5","orchid",0],
+ ["item_pavise","Pavise","Active: Protect · Armor 3 · Mana 175 · Health 175","pavise",0],
+ ["item_pelt_of_the_old_wolf","Pelt Of The Old Wolf","Armor 4 · Move Speed 25 · Evasion 16","pelt_of_the_old_wolf",1],
+ ["item_pers","Perseverance","Health Regen 5.5 · Mana Regen 2.25","pers",0],
+ ["item_phase_boots","Phase Boots","Active: Phase · Movement Speed Ranged 45 · Movement Speed Melee 55 · Damage 15","phase_boots",0],
+ ["item_phylactery","Phylactery","Passive: Empower Spell · All Stats 6 · Health Regen 5.5 · Mana Regen 2.25","phylactery",0],
+ ["item_pipe","Pipe of Insight","Active: Barrier · Passive: Insight Aura · Health Regen 14 · Magic Resistance 20 · Add Nostack Debuff 1","pipe",0],
+ ["item_platemail","Platemail","Armor 10","platemail",0],
+ ["item_point_booster","Point Booster","Mana 175 · Health 175","point_booster",0],
+ ["item_power_treads","Power Treads","Active: Switch Attribute · Movement Speed Ranged 45 · Movement Speed Melee 55 · Stat 10","power_treads",0],
+ ["item_quarterstaff","Quarterstaff","Speed 10 · Damage 10","quarterstaff",0],
+ ["item_quelling_blade","Quelling Blade","Active: Chop Tree · Passive: Quell · Damage Bonus 8 · Damage Bonus Ranged 4 · Quelling Range Tooltip 350","quelling_blade",0],
+ ["item_radiance","Radiance","Toggle: Burn · Damage 55 · Aura Damage 60 · Aura Damage Illusions 35","radiance",0],
+ ["item_reaver","Reaver","Strength 25","reaver",0],
+ ["item_relic","Sacred Relic","Damage 55","relic",0],
+ ["item_ring_of_basilius","Ring of Basilius","Passive: Basilius Aura · Mana Regen 0.25 · Aura Mana Regen 1 · Aura Radius 1200","ring_of_basilius",0],
+ ["item_ring_of_health","Ring of Health","Health Regen 4.5","ring_of_health",0],
+ ["item_ring_of_protection","Ring of Protection","Armor 2","ring_of_protection",0],
+ ["item_ring_of_regen","Ring of Regen","Health Regen 1.25","ring_of_regen",0],
+ ["item_ring_of_tarrasque","Ring of Tarrasque","Health Regen 12","ring_of_tarrasque",0],
+ ["item_robe","Robe of the Magi","Intellect 6","robe",0],
+ ["item_rod_of_atos","Rod of Atos","Active: Cripple · Intellect 15 · Hp 275 · Duration 2","rod_of_atos",0],
+ ["item_sange","Sange","Strength 16 · Slow Resistance 25 · Hp Regen Amp 16","sange",0],
+ ["item_shadow_amulet","Shadow Amulet","Active: Fade · Fade Time 1.25 · Movement Speed Reduction 35 · Fade Duration 3.5","shadow_amulet",0],
+ ["item_shawl","Shawl","Magical Armor 10 · Tooltip Resist 10","shawl",0],
+ ["item_slippers","Slippers of Agility","Agility 3","slippers",0],
+ ["item_sobi_mask","Sage's Mask","Mana Regen 0.7","sobi_mask",0],
+ ["item_solar_crest","Solar Crest","Active: Shine · Armor 7 · Self Movement Speed 25 · Mana 200","solar_crest",0],
+ ["item_soul_booster","Soul Booster","Health 425 · Mana 425","soul_booster",0],
+ ["item_soul_ring","Soul Ring","Active: Sacrifice · Strength 6 · Armor 2 · Mana Gain 170","soul_ring",0],
+ ["item_specialists_array","Specialist's Array","Passive: Splitshot · Agility 15 · Damage 20 · Count 2","specialists_array",0],
+ ["item_splintmail","Splintmail","Armor 7","splintmail",0],
+ ["item_staff_of_wizardry","Staff of Wizardry","Intellect 10","staff_of_wizardry",0],
+ ["item_talisman_of_evasion","Talisman of Evasion","Evasion 15","talisman_of_evasion",0],
+ ["item_tiara_of_selemene","Tiara of Selemene","Mana Regen 5","tiara_of_selemene",0],
+ ["item_tranquil_boots","Tranquil Boots (Dota)","Passive: Respite · Movement Speed 65 · Health Regen 14 · Heal Duration 20","tranquil_boots",0],
+ ["item_ultimate_orb","Ultimate Orb","All Stats 15","ultimate_orb",0],
+ ["item_vampire_fangs","Vampire Fangs","Attack Lifesteal 12/16/20 · Spell Lifesteal 8/12/16","vampire_fangs",0],
+ ["item_vanguard","Vanguard","Passive: Damage Block · Health 250 · Health Regen 4.5 · Block Damage Melee 50","vanguard",0],
+ ["item_veil_of_discord","Veil of Discord","Active: Spell Weakness · Health 175 · Intellect 10 · Spell Lifesteal 18","veil_of_discord",0],
+ ["item_vitality_booster","Vitality Booster","Health 250","vitality_booster",0],
+ ["item_vladmir","Vladmir's Offering","Passive: Vladmir's Aura · Armor 2 · Mana Regen 0.75 · Armor Aura 1","vladmir",0],
+ ["item_void_stone","Void Stone","Mana Regen 1.75","void_stone",0],
+ ["item_voodoo_mask","Voodoo Mask","Passive: Spell Lifesteal · Spell Lifesteal 15","voodoo_mask",0],
+ ["item_wraith_pact","Wraith Pact","Active: Wraith's Reprisal · Passive: Vladmir's Aura · Health 250 · Mana 250 · Armor Aura 3","wraith_pact",0],
+ ["item_wind_lace","Wind Lace","Movement Speed 15","wind_lace",0],
+ ["item_witch_blade","Witch Blade","Passive: Witch Blade · Attack Speed 40 · Intellect 12 · Mana Regen 1.5","witch_blade",0],
+ ["item_wizard_hat","Wizard Hat","Mana 125","wizard_hat",0],
+ ["item_wraith_band","Wraith Band","Agility 5 · Strength 2 · Intellect 2","wraith_band",0],
+ ["item_yasha","Yasha","Agility 16 · Attack Speed 15 · Movement Speed Percent Bonus 6","yasha",0],
+ ["item_dc_mistwoods_striders","Mistwoods Striders","Active: All Scurry · Passive: Endless Scurry · Passive: Trailblazer · Redirect Chance Bonus 20 · Tree Distance 550 · Tree Duration 12","item_dark_carnival_game_mode/dc_mistwoods_striders",0],
+ ["item_dc_divine_regalia","Divine Regalia","Passive: Exalted · All Stats 10 · Damage 60 · Outgoing Damage 20","item_dark_carnival_game_mode/dc_divine_regalia",0],
+ ["item_dc_stygian_desolator","Stygian Desolator","Greater Corruption · Damage 100 · Corruption 12 · Duration 7","item_dark_carnival_game_mode/dc_stygian_desolator",0],
+ ["item_dc_pyrebrand","Pyrebrand","Passive: Commander's Aura · Passive: Scorch · Passive: Commander's Fervor · Burn Radius 650 · Tick Interval 1 · Damage 55","item_dark_carnival_game_mode/dc_pyrebrand",0],
+ ["item_dc_bronze_legion_gauntlets","Bronze Legion Gauntlets","Passive: Against All Odds · Toggle: Unholy Strength · Health Portion As Damage 100% · Damage 15 · Attack Speed 25","item_dark_carnival_game_mode/dc_bronze_legion_gauntlets",0],
+ ["item_dc_crusaders_sabatons","Crusader's Sabatons","Passive: Counterattack · Active: Phase · Passive: Bulwark · Movement Speed 50 · Damage Melee 18 · Damage Range 12","item_dark_carnival_game_mode/dc_crusaders_sabatons",0],
+ ["item_dc_bandits_arbalest","Bandit's Arbalest","Passive: Acorn Barrage · Passive: Chain Lightning · Acorn Shot Chance 25% · Damage 25 · Chain Chance 25","item_dark_carnival_game_mode/dc_bandits_arbalest",0],
+ ["item_dc_tomokan_ballista","Tomo'kan Ballista","Passive: Repeating Volley · Passive: Split Shot · Extra Projectiles 2 · Extra Projectile Delay 0.2 · Max Health Damage 5%","item_dark_carnival_game_mode/dc_tomokan_ballista",0],
+ ["item_dc_ironwood_tree","Ironwood Tree","Active: Plant Tree · Passive: Thicket · Tree Duration 16 · Pulse Interval 4 · Intellect 16","item_dark_carnival_game_mode/dc_ironwood_tree",0],
+ ["item_dc_cluster_bomb","Cluster Bomb","Passive: Cluster Charge · Extra Bombs 2 · Search Radius 900 · Attach Detect Radius 200","item_dark_carnival_game_mode/dc_cluster_bomb",0],
+ ["item_dc_tesla_coil","Stasis Trap","Active: Stasis Trap · Attack Rate 1 · Root Duration 1 · Zap Radius 400","item_dark_carnival_game_mode/dc_tesla_coil",0],
+ ["item_dc_explosive_spring","Explosive Spring","Passive: Secondary Launch · Cast Speed Bonus 75 · Extra Hops 2 · Hop Distance 350","item_dark_carnival_game_mode/dc_explosive_spring",0],
+ ["item_dc_demolitionists_boots","Demolitionist's Boots","Active: Replenish · Passive: Lay Mine · Passive: Basilius Aura · Distance Per Mine 600 · Max Live Mines 10 · Think Interval 0.1","item_dark_carnival_game_mode/dc_demolitionists_boots",0],
+ ["item_dc_fairy_trinket","Fairy's Trinket","Health 175 · Intellect 5 · Spell Amp 5","item_dark_carnival_game_mode/dc_fairy_trinket",0],
+ ["item_dc_quickening_charm","Quickening Charm","Passive: Cooldown Reduction · Cooldown 12 · Health Regen 7.5 · Mana Regen 2.75","item_dark_carnival_game_mode/dc_quickening_charm",0],
+ ["item_dc_keen_optic","Keen Optic","Mana Regen 1.4 · Intellect 5 · Cast Range Bonus 85","keen_optic",0],
+ ["item_dc_enchanted_quiver","Enchanted Quiver","Passive: Certain Strike · Attack Damage 16 · Intellect 12 · Attack Range 85","item_dark_carnival_game_mode/dc_enchanted_quiver",0],
+ ["item_dc_tranquil_boots","Tranquil Boots","Active: Rejuvenate · Passive: Tranquility · Movement Speed 65 · Health Regen 6 · Heal Amount 400","item_tranquil_boots",0],
+ ["item_dark_carnival_unwavering_condition","Unwavering Condition","Passive: Unwavering · Max Health 1800 · Magic Resist 40 · Status Resist 30","unwavering_condition",0],
+ ["item_dark_carnival_fragile_egg","Fragile Egg","Passive: Fragile · Heal Suppression 25%","precious_egg",0],
+ ["item_dark_carnival_huge_stuffed_animal","Huge Stuffed Animal","Movement Speed -20","item_dark_carnival_game_mode/dark_carnival_huge_stuffed_animal",1],
+ ["item_dc_scurry_tome","Scurry Tome","Passive: Endless Scurry · Redirect Chance Bonus 20","item_dark_carnival_game_mode/dc_scurry_tome",1],
+ ["item_dc_divine_regalia_broken","Disgraced Regalia","Passive: Fallen","item_dark_carnival_game_mode/dc_divine_regalia_broken",1],
+ ["item_dc_press_the_attack_tome","Press the Attack Tome","Passive: Commander's Aura · Burn Radius 650 · Tick Interval 1","item_dark_carnival_game_mode/dc_press_the_attack_tome",1],
+ ["item_dc_overwhelming_odds_tome","Overwhelming Odds Tome","Passive: Against All Odds · Health Portion As Damage 100%","item_dark_carnival_game_mode/dc_overwhelming_odds_tome",1],
+ ["item_dc_moment_of_courage_tome","Moment of Courage Tome","Passive: Standing Guard","item_dark_carnival_game_mode/dc_moment_of_courage_tome",1],
+ ["item_dc_conjurers_catalyst","Conjurer's Catalyst","Passive: Spellover · Aoe Bonus 40 · Intellect 16 · Spell Amp 10","item_dark_carnival_game_mode/dc_conjurers_catalyst",1],
+ ["item_dc_acorn_shot_tome","Acorn Shot Tome","Passive: Acorn Barrage · Acorn Shot Chance 25%","item_dark_carnival_game_mode/dc_acorn_shot_tome",1],
+ ["item_dc_sharpshooter_tome","Sharpshooter Tome","Passive: Repeating Volley · Extra Projectiles 2 · Extra Projectile Delay 0.2 · Max Health Damage 5%","item_dark_carnival_game_mode/dc_sharpshooter_tome",1],
+ ["item_dc_bushwhack_tome","Bushwhack Tome","Active: Plant Tree · Passive: Thicket · Tree Duration 16 · Pulse Interval 4","item_dark_carnival_game_mode/dc_bushwhack_tome",1],
+ ["item_dc_sticky_bomb_tome","Sticky Bomb Tome","Passive: Cluster Charge · Extra Bombs 1 · Search Radius 900 · Attach Detect Radius 200","item_dark_carnival_game_mode/dc_sticky_bomb_tome",1],
+ ["item_dc_reactive_tazer_tome","Reactive Tazer Tome","Active: Tesla Coil · Attack Rate 1 · Zap Radius 400 · Search Interval 0.1","item_dark_carnival_game_mode/dc_reactive_tazer_tome",1],
+ ["item_dc_proximity_mine_tome","Proximity Mine Tome","Passive: Lay Mine · Distance Per Mine 700 · Max Live Mines 10 · Think Interval 0.1","item_dark_carnival_game_mode/dc_proximity_mine_tome",1],
+ ["item_dc_revenants_tome","Revenant's Tome","Muerta · The Calling","item_dark_carnival_game_mode/dc_revenants_tome",1],
+ ["item_dc_ofrenda","Ofrenda","Active: Bloodpact · Passive: Spell Weakness Aura · Health 625 · Mana 450 · Intellect 15","item_dark_carnival_game_mode/dc_ofrenda",1],
+ ["item_oblivions_locket","Oblivions Locket","Extra Spell Damage Percent 50 · All Stats 5","oblivions_locket",1],
+ ["item_precious_egg","Precious Egg","All Stats 6 · Chance To Resist Death 33","precious_egg",1],
+ ["item_longclaws_amulet","Longclaws Amulet","Spell Lifesteal 4% · Cooldown Reduction 8% · Mana Cost Reduction 8%","longclaws_amulet",1],
+ ["item_bear_cloak","Bear Cloak","Aura: Rough Bearskin · Magic Resist 15 · Aura Bonus Magic Resist 10 · Aura Radius 900","bear_cloak",1],
+ ["item_winter_embrace","Winter Embrace","Armor 3 · Intelligence 9 · Movespeed Slow -30","winter_embrace",1],
+ ["item_creed_of_omniscience","Creed Of Omniscience","Xp 18","creed_of_omniscience",1],
+ ["item_paw_of_lucius","Paw Of Lucius","Strength 8 · Attack Speed 15 · Rupture Chance 20","paw_of_lucius",1],
+ ["item_bogduggs_baldric","Bogduggs Baldric","Armor 10 · Disable Resist 50% · Move Speed Penalty 30","bogduggs_baldric",1],
+ ["item_ice_dragon_maw","Ice Dragon Maw","Damage 12 · Attack Range 100 · Chance To Freeze 17","ice_dragon_maw",1],
+ ["item_ambient_sorcery","Ambient Sorcery","Passive: Ambient Sorcery · Intelligence 10 · Aura Magic Reduction -15 · Aura Magic Reduction Tooltip 15","ambient_sorcery",1],
+ ["item_sign_of_the_arachnid","Sign Of The Arachnid","Passive: Arachnid Aura · Agility 15 · Move Speed 10% · Attack Speed 20","sign_of_the_arachnid",1],
+ ["item_preserved_skull","Preserved Skull","Passive: Conjuration Aura · Intelligence 15 · Cooldown Reduction 10% · Aura Mana Regen 5","preserved_skull",1],
+ ["item_gravel_foot","Gravel Foot","Movement Speed 50 · Damage Block 25 · All Stats 8","gravel_foot",1],
+ ["item_bogduggs_cudgel","Bogduggs Cudgel","Strength 20 · Damage 20 · Attack Speed Penalty 50%","bogduggs_cudgel",1],
+ ["item_stony_coat","Stony Coat","Strength 16 · Armor 8 · Boulder Chance 25","stony_coat",1],
+ ["item_bogduggs_lucky_femur","Bogduggs Lucky Femur","Max Mana Penalty 200 · Intelligence Penalty 5 · Mana Regen Sec 10","bogduggs_lucky_femur",1],
+ ["item_stonework_pendant","Stonework Pendant","Spell Lifesteal 10 · Hp Cost Multiplier 3","stonework_pendant",1],
+ ["item_guardian_shell","Guardian Shell","Armor 10 · Magic Resistance 25","guardian_shell",1],
+ ["item_glimmerdark_shield","Glimmerdark Shield","Strength 15 · Agility 15 · Intellect 15","glimmerdark_shield",1],
+ ["item_carapace_of_qaldin","Carapace Of Qaldin","Hp 500 · Mana 500 · Restore 25%","carapace_of_qaldin",1],
+ ["item_dc_ogre_seal_totem","Ogre Seal Totem","Active: Flop · Strength 8 · Hp 200 · Damage 250","ogre_seal_totem",1],
+ ["item_dc_grove_bow","Grove Bow","Passive: Magic Bow · Attack Speed Bonus 55 · Attack Range Bonus 75 · Agility 6","grove_bow",1],
+ ["item_dc_aghanim_scepter","Shattered Scepter","All Stats 10 · Health 175 · Mana 175","ultimate_scepter_tease2",1],
+ ["item_dc_mango_tree","Mango Tree","Use: Plant a Mango Tree · Seconds 60","mango_tree",1],
+ ["item_dc_repair_kit","Repair Kit","Use: Building Repair · Duration 30 · Heal Percent 40 · Armor Bonus 10","repair_kit",1]];
+const sbNpc=[["event_npc_tiny_grow","Grow","+25% Max HP · -15 Movement Speed","grow_png"],
+ ["event_npc_tiny_shrink","Shrink","+65 Movement Speed · -10% Max HP","shrink_png"],
+ ["event_npc_tonko_cooldown_reduction","Keeno's Cooldown Reduction","+9% Cooldown Reduction · -30 Area of Effect","cooldown_reduction_svg"],
+ ["event_npc_tonko_aoe_bonus","Keeno's Area of Effect","+65 Area of Effect · -8% Cooldown Reduction","aoe_svg"],
+ ["event_npc_glass_cannon","Glass Cannon","+10% Outgoing Damage · +10% Incoming Damage.","glasscannon_svg"],
+ ["event_npc_splashy_plunge_str_agi","Plunge · STR / AGI","+30 Strength · -20 Agility","plunge_png"],
+ ["event_npc_splashy_plunge_str_int","Plunge · STR / INT","+30 Strength · -20 Intelligence","plunge_png"],
+ ["event_npc_splashy_plunge_agi_str","Plunge · AGI / STR","+30 Agility · -20 Strength","plunge_png"],
+ ["event_npc_splashy_plunge_agi_int","Plunge · AGI / INT","+30 Agility · -20 Intelligence","plunge_png"],
+ ["event_npc_splashy_plunge_int_str","Plunge · INT / STR","+30 Intelligence · -20 Strength","plunge_png"],
+ ["event_npc_splashy_plunge_int_agi","Plunge · INT / AGI","+30 Intelligence · -20 Agility","plunge_png"],
+ ["event_npc_splashy_splash_str_agi","Splash · STR / AGI","+10 Strength · -5 Agility","splash_png"],
+ ["event_npc_splashy_splash_str_int","Splash · STR / INT","+10 Strength · -5 Intelligence","splash_png"],
+ ["event_npc_splashy_splash_agi_str","Splash · AGI / STR","+10 Agility · -5 Strength","splash_png"],
+ ["event_npc_splashy_splash_agi_int","Splash · AGI / INT","+10 Agility · -5 Intelligence","splash_png"],
+ ["event_npc_splashy_splash_int_str","Splash · INT / STR","+10 Intelligence · -5 Strength","splash_png"],
+ ["event_npc_splashy_splash_int_agi","Splash · INT / AGI","+10 Intelligence · -5 Agility","splash_png"],
+ ["event_npc_life_broker_shop_discount","Hexed Bargain","-10% Shop Cost · -15% Max Mana","hexed_bargin_png"],
+ ["event_npc_zappy_spell_amp","Zappy's Spell Amplification","+8% Spell Amplification","spell_amp_svg"],
+ ["event_npc_zappy_magic_resistance","Zappy's Magic Resistance","+15% Magic Resistance","magic_resist_svg"]];
 function sandboxCatalog(){
  const cdn='https://cdn.cloudflare.steamstatic.com', art='https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/items/dark_carnival_game_mode/dark_carnival_';
  const normal=slug=>cdn+'/apps/dota2/images/dota_react/items/'+slug+'.png';
  const lists=[[],[],[]];
+ const panorama='https://huggingface.co/datasets/Sqls1/dota2-images/resolve/main/panorama/images/';
+ const eventIcon=icon=>panorama+'events/dark_carnival/pve/icons/augments/'+icon+'.png';
  function add(group,id,name,desc,image,more=''){
   const command='dota_create_item '+id;
   lists[group].push({command,name,desc,image,key:sbNorm([name,desc,more,command].join(' '))});
  }
  for(const [name,,slug] of shop.items)add(0,slug==='boots_of_bearing'?'item_dc_boots_of_bearing':'item_'+slug,name,shopDetails[slug].filter(Boolean).join(' · '),icons[name]||normal(slug));
- for(const a of items)add(0,sandboxAntiques[a.id],a.name,[...a.stats,...(ANTIQUE_EFFECTS[a.id]||[]).map(x=>x.text)].join(' · ')||a.effect,icons[a.name]||normal(slugs[a.name]),'Antique '+a.effect);
- lists[0].sort((a,b)=>a.name.localeCompare(b.name));
+ for(const a of items)add(0,sandboxAntiques[a.id],a.name,(a.id==='wand'?'Experimental · ':'')+[...a.stats,...(ANTIQUE_EFFECTS[a.id]||[]).map(x=>x.text)].join(' · ')||a.effect,icons[a.name]||normal(slugs[a.name]),'Antique '+a.effect);
+ // Keep the two D6 consumables visible even before the first search.
+ const equipment=lists[0].splice(0).sort((a,b)=>a.name.localeCompare(b.name));
+ for(const [type,upgrade] of [['Tome','Scepter'],['Scroll','Shard']]){
+  const slug=type.toLowerCase()+'_of_aghanim';
+  add(0,'item_dark_carnival_'+slug,type+' of Aghanim',
+   'Rubick · Insanity (D6) · '+t("Grants the Aghanim's "+upgrade+" upgrade for 3 stages.","Concede o efeito de Aghanim's "+upgrade+" durante 3 etapas."),
+   art+slug+'_png.png','rubik difficulty 6 dificuldade 6');
+ }
+ lists[0].push(...equipment);
+ for(const [id,name,summary,texture,experimental] of sbGear){
+  const image=texture.includes('/')?panorama+'items/'+texture+'_png.png':normal(texture);
+  add(0,id,name,(experimental?'Experimental · ':'')+summary,image);
+ }
  const byRelic=new Map(V18_DATA.map(x=>[x.id,x]));
  for(const [id,name,pt] of sandboxRelics){
   const r=byRelic.get(id),en=r?.effect||({monkeys_paw:'Grants Tree Dance and Primal Spring to jump between trees and dive onto enemies.',riftshadow_crystal:'Creates a clone with your items, souvenirs, augments and 70% of your max HP. If either dies, both die.'})[id];
@@ -975,22 +1195,34 @@ function sandboxCatalog(){
  for(const [id,name,en,pt] of [
   ['socket_tool_duplicate','Augment Duplicator','Copy the selected augment.','Duplica o augment selecionado.'],
   ['socket_tool_upgrade','Augment Upgrader','Raise the selected augment by one rarity tier.','Aumenta a raridade do augment selecionado em um grau.'],
+  ['socket_tool_cleanse','Augment Cleanser','Removes the Eldritch effect from a normal augment. Destroys a fully Eldritch augment.','Remove o efeito Eldritch de um augment normal. Destrói um augment totalmente Eldritch.'],
+  ['socket_tool_extract','Augment Extractor','Removes a socketed augment and returns it to your inventory.','Retira um augment do socket e devolve-o ao inventário.'],
+  ['affix_support_adjacent','Adjacent Amplifier','Experimental · Boosts augments immediately above and below.','Experimental · Amplifica os augments imediatamente acima e abaixo.'],
   ['affix_item_stat_bonus','Item Base Stats','Improve base stats and passives.','Melhora os atributos base e as passivas.'],
   ['affix_item_active_bonus','Item Active Ability','Improve the active ability.','Melhora a habilidade ativa do item.'],
   ['affix_item_extra_charge','Item Extra Charge','Add charges to the item.','Adiciona cargas ao item.'],
   ['affix_support_all','Augment Amplifier','Amplify the other augments on this item.','Amplifica os outros augments deste item.']
  ])add(2,'item_dark_carnival_'+id,name,t(en,pt),art+id+'_png.png',en+' '+pt);
+ for(const [slug,name,desc,img] of sbNpc)
+  add(2,'item_dark_carnival_affix_'+slug,name,'NPC · '+desc,eventIcon(img),'event evento');
  const describe=values=>values.map(v=>explain(v)+' ('+v.tiers.filter(x=>Number(x)!==0).join(' / ')+')').join(' · ');
  for(const r of data.records){
-  if(r.id==='item_dark_carnival_affix_ursa_fury_swipes_dc_bonus_reset_time')continue;
-  add(2,r.id,r.hero+' · '+r.name,r.abilities.map(a=>describe(a.values)).join(' · '),cdn+data.skillIcons[r.abilities[0].id].path);
+  const legacy=r.id==='item_dark_carnival_affix_ursa_fury_swipes_dc_bonus_reset_time';
+  add(2,r.id,r.hero+' · '+r.name,(legacy?'Experimental · ':'')+r.abilities.map(a=>describe(a.values)).join(' · '),cdn+data.skillIcons[r.abilities[0].id].path);
  }
- add(2,'item_dark_carnival_affix_kez_raptor_dance_damage','Kez · Raptor Dance - Damage',t('Increases Raptor Dance damage.','Aumenta o dano de Raptor Dance.'),cdn+data.skillIcons.kez_raptor_dance.path);
+ add(2,'item_dark_carnival_affix_kez_raptor_dance_damage','Kez · Raptor Dance - Damage','Experimental · '+t('Increases Raptor Dance damage.','Aumenta o dano de Raptor Dance.'),cdn+data.skillIcons.kez_raptor_dance.path);
  for(const r of V18_DATA)for(const a of r.augments){
   let id='relic_'+r.id+'_'+a.id;
   if(id==='relic_warped_saw_twisted_chakram_range')id='shredder_twisted_chakram_range';
   add(2,'item_dark_carnival_affix_'+id,r.name+' · '+human(a.id),describe(a.values),r.image,'Souvenir');
  }
+ for(const stat of ['move_speed','attack_damage','spell_amplification','attack_speed','max_health','max_mana','item_gold_cost','strength','agility','intellect','all_stats']){
+  add(2,'item_dark_carnival_affix_eldritch_'+stat,'Eldritch · '+human(stat),
+   t('Curse · Penalty while the item is equipped.','Maldição · Penalização enquanto o item está equipado.'),
+   panorama+'control_icons/24px/eldritch_svg.png');
+ }
+ add(2,'item_dark_carnival_affix_support_ability_hoodwink_acorn_shot','Hoodwink · Acorn Shot Amplifier',
+  'Experimental · '+t('Boosts Acorn Shot augments.','Amplifica os augments de Acorn Shot.'),cdn+data.skillIcons.hoodwink_acorn_shot.path);
  return lists;
 }
 function sandbox(host){
@@ -1008,7 +1240,7 @@ function sandbox(host){
  <div><b>03 · ${t('Select your hero','Seleciona o herói')}</b><p>${t('Run this once in the console. Then paste any command below.','Executa isto uma vez na consola. Depois cola os comandos da lista.')}</p>${line('sv_cheats 1','sv_cheats')}</div></div></section>
  <div class="sb-bar"><div role="group" aria-label="${t('Category','Categoria')}">${[t('Items','Itens'),'Souvenirs','Augments'].map((x,i)=>`<button type="button" data-sb="${i}">${x}</button>`).join('')}</div>
  <input type="search" placeholder="${t('Name, hero, effect or command','Nome, herói, efeito ou comando')}" aria-label="${t('Search commands','Pesquisar comandos')}">
- <output aria-live="polite"></output></div><div class="sb-grid"></div><button type="button" class="sb-more">${t('Show more','Mostrar mais')}</button></div>`;
+ <output aria-live="polite"></output></div><p class="sb-note"></p><div class="sb-grid"></div><button type="button" class="sb-more">${t('Show more','Mostrar mais')}</button></div>`;
  const root=host.querySelector('.sb'),input=root.querySelector('input'),grid=root.querySelector('.sb-grid'),more=root.querySelector('.sb-more');
  const tabs=root.querySelectorAll('[data-sb]');
  const glyph=['M5 3h14v4l-2 2v11H7V9L5 7zM8 7h8M12 11v6M9 14h6','M3 9h18v11H3zM2 6h20v4H2zM12 6v14M12 6Q5 -1 5 4Q5 6 12 6Q19 6 19 4Q19 -1 12 6','M12 2L22 10L12 22L2 10ZM2 10H22M12 2L8 10L12 22L16 10Z'];
@@ -1020,6 +1252,9 @@ function sandbox(host){
  }
  grid.addEventListener('error',e=>{if(e.target.tagName==='IMG')e.target.remove()},true);
  function refresh(){
+  const note=root.querySelector('.sb-note');
+  note.hidden=sbGroup!==0;
+  note.textContent=t('Console items may have no sockets. For sockets, type -gold 99999 in chat and buy from the shop.','Os itens criados pela consola podem vir sem sockets. Para obter sockets, escreve -gold 99999 no chat e compra na loja.');
   const words=sbNorm(input.value).trim().split(/\s+/);
   matches=lists[sbGroup].filter(r=>words.every(w=>r.key.includes(w)));shown=0;
   root.querySelector('output').textContent=matches.length+' / '+lists[sbGroup].length;
