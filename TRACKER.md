@@ -488,3 +488,6 @@ Items split into 55 Antiques (including 24 experimental entries flagged IsAntiqu
 
 ## Sandbox souvenir filter
 Souvenirs uses the existing 31-hero main/flex index. Choose a hero for All / Main pool / Flex pool counts and card labels. The hero selector is independent from Augments. All heroes restores 186 commands including Monkey's Paw and Riftshadow Crystal, flagged RelicDisabled in local game data. Search includes flex hero names. Verified results against every main/flex entry in Edge at 390 and 1440 px. Private assets d271f2aa1b502a75ac05ecc34c0c50c6666c780b. Merge commit and Worker deploy required.
+
+## Sandbox · Items & Tools
+Augments now shows one Items & Tools filter with five item modifiers and four socket tools. Searching for tools or ferramentas isolates the four utilities. All 835 entries retained. Verified search, counts and copy callbacks at 390 and 1440 px. Private assets 25e52935e9631523fe0450bff1fb1f906d681685. Merge commit and Worker deploy required.

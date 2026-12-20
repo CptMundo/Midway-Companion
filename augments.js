@@ -1239,7 +1239,7 @@ function sandboxCatalog(){
   ['affix_item_active_bonus','Item Active Ability','Improve the active ability.','Melhora a habilidade ativa do item.'],
   ['affix_item_extra_charge','Item Extra Charge','Add charges to the item.','Adiciona cargas ao item.'],
   ['affix_support_all','Augment Amplifier','Amplify the other augments on this item.','Amplifica os outros augments deste item.']
- ])add(2,'item_dark_carnival_'+id,name,t(en,pt),art+id+'_png.png',en+' '+pt,'',id.startsWith('socket_tool_')?'tools':'item');
+ ])add(2,'item_dark_carnival_'+id,name,t(en,pt),art+id+'_png.png',en+' '+pt+(id.startsWith('socket_tool_')?' tools ferramentas':''),'','item');
  for(const [slug,name,desc,img] of sbNpc)
   add(2,'item_dark_carnival_affix_'+slug,name,'NPC · '+desc,eventIcon(img),'event evento','','npc');
  const describe=values=>values.map(v=>explain(v)+' ('+v.tiers.filter(x=>Number(x)!==0).join(' / ')+')').join(' · ');
@@ -1291,7 +1291,7 @@ function sandbox(host){
  const types=[
   {antique:'Antiques',rubick:'Rubick · D6',gear:t('Other items','Outros itens')},
   {main:t('Main pool','Pool principal'),flex:t('Flex pool','Pool flex')},
-  {skill:t('Hero skills','Habilidades'),souvenir:'Souvenirs',item:t('Items','Itens'),tools:t('Tools','Ferramentas'),npc:'NPCs',eldritch:'Eldritch'}
+  {skill:t('Hero skills','Habilidades'),souvenir:'Souvenirs',item:t('Items & Tools','Itens e ferramentas'),npc:'NPCs',eldritch:'Eldritch'}
  ];
  function poolFor(row){
   if(row.pool?.main.includes(sbRelicHero))return 'main';
