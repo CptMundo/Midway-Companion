@@ -755,7 +755,7 @@ try{
   await heroFilter.selectOption('');
   assert.equal(await box.locator('output').textContent(),'835 / 835');
   const chooseType=key=>box.locator('[data-sb-type="'+key+'"]').click();
-  for(const [key,count] of Object.entries({skill:557,souvenir:238,item:5,tools:4,npc:20,eldritch:11})){
+  for(const [key,count] of Object.entries({skill:557,souvenir:238,item:9,npc:20,eldritch:11})){
    await chooseType(key);
    assert.equal(await box.locator('output').textContent(),count+' / 835');
    assert.equal(await heroFilter.isVisible(),key==='skill');
@@ -765,8 +765,14 @@ try{
   await find.fill('helix');
   assert.equal(await box.locator('article').count(),4);
   await find.fill('');
-  await chooseType('tools');
-  assert.equal(await box.locator('article').count(),4);
+  await chooseType('item');
+  assert.equal(await box.locator('[data-sb-type="tools"]').count(),0);
+  assert.equal(await box.locator('article').count(),9);
+  assert.equal(await box.locator('article code').filter({hasText:'socket_tool_'}).count(),4);
+  assert.equal(await box.locator('article code').filter({hasText:'affix_'}).count(),5);
+  await find.fill('cleanser');
+  assert.equal(await box.locator('article code').textContent(),'dota_create_item item_dark_carnival_socket_tool_cleanse');
+  await find.fill('');
   await chooseType('skill');
   assert.equal(await heroFilter.inputValue(),'Axe');
   await box.locator('[data-sb="0"]').click();
