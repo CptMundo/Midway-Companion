@@ -1,139 +1,9 @@
 {
   "schema": 1,
   "augmentValues": {
-    "matched": 0,
+    "matched": 339,
     "total": 365,
     "issues": [
-      {
-        "name": "Slyrak's Heart",
-        "augment": "duration",
-        "stat": "duration",
-        "local": [
-          0,
-          0,
-          2,
-          3
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Slyrak's Heart",
-        "augment": "splash",
-        "stat": "ranged_splash_radius",
-        "local": [
-          0,
-          0,
-          50,
-          75
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Slyrak's Heart",
-        "augment": "splash",
-        "stat": "ranged_splash_damage_pct",
-        "local": [
-          0,
-          0,
-          25,
-          35
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Oyo Malt Draught",
-        "augment": "threshold_status_resist",
-        "stat": "health_threshold",
-        "local": [
-          0,
-          0,
-          8,
-          10
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Oyo Malt Draught",
-        "augment": "threshold_status_resist",
-        "stat": "status_resist",
-        "local": [
-          0,
-          0,
-          15,
-          20
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Oyo Malt Draught",
-        "augment": "regen_speed",
-        "stat": "max_hp_regen",
-        "local": [
-          0,
-          0,
-          1.5,
-          2
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Oyo Malt Draught",
-        "augment": "regen_speed",
-        "stat": "max_speed",
-        "local": [
-          0,
-          0,
-          15,
-          20
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Nightsilver Glaive",
-        "augment": "bounces",
-        "stat": "bounces",
-        "local": [
-          0,
-          0,
-          2,
-          3
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Nightsilver Glaive",
-        "augment": "falloff",
-        "stat": "damage_reduction_percent",
-        "local": [
-          0,
-          0,
-          8,
-          10
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Nightsilver Glaive",
-        "augment": "falloff",
-        "stat": "range",
-        "local": [
-          0,
-          0,
-          75,
-          100
-        ],
-        "source": [],
-        "status": "unverified"
-      },
       {
         "name": "Strygwyr's Tooth",
         "augment": "heal",
@@ -144,8 +14,15 @@
           0.75,
           1
         ],
-        "source": [],
-        "status": "unverified"
+        "source": [
+          [
+            0,
+            0,
+            1,
+            1.25
+          ]
+        ],
+        "status": "needs-review"
       },
       {
         "name": "Strygwyr's Tooth",
@@ -157,8 +34,15 @@
           70,
           100
         ],
-        "source": [],
-        "status": "unverified"
+        "source": [
+          [
+            0,
+            0,
+            90,
+            125
+          ]
+        ],
+        "status": "needs-review"
       },
       {
         "name": "Strygwyr's Tooth",
@@ -170,528 +54,15 @@
           14,
           20
         ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Fundamental Threads",
-        "augment": "speed_restore",
-        "stat": "movespeed",
-        "local": [
-          0,
-          0,
-          6,
-          8
+        "source": [
+          [
+            0,
+            0,
+            18,
+            25
+          ]
         ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Fundamental Threads",
-        "augment": "speed_restore",
-        "stat": "tether_heal_amp",
-        "local": [
-          0,
-          0,
-          40,
-          60
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Fundamental Threads",
-        "augment": "speed_restore",
-        "stat": "tether_mana_amp",
-        "local": [
-          0,
-          0,
-          40,
-          60
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Fundamental Threads",
-        "augment": "reach",
-        "stat": "max_tethers",
-        "local": [
-          0,
-          0,
-          0,
-          1
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Fundamental Threads",
-        "augment": "reach",
-        "stat": "auto_tether_radius",
-        "local": [
-          0,
-          0,
-          0,
-          100
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Fundamental Threads",
-        "augment": "reach",
-        "stat": "radius",
-        "local": [
-          0,
-          0,
-          0,
-          100
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Gummy Vitamin",
-        "augment": "zombies",
-        "stat": "zombie_count",
-        "local": [
-          0,
-          0,
-          0,
-          1
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Gummy Vitamin",
-        "augment": "zombies",
-        "stat": "zombie_duration",
-        "local": [
-          0,
-          0,
-          0,
-          1
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Gummy Vitamin",
-        "augment": "damage",
-        "stat": "zombie_damage",
-        "local": [
-          0,
-          0,
-          15,
-          20
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Gummy Vitamin",
-        "augment": "damage",
-        "stat": "zombie_damage_strength_pct",
-        "local": [
-          0,
-          0,
-          5,
-          10
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Aggron's Lucky Tibia",
-        "augment": "chance",
-        "stat": "refresh_pct",
-        "local": [
-          0,
-          0,
-          7,
-          12
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Side Gunner",
-        "augment": "gunners",
-        "stat": "num_sidegunners",
-        "local": [
-          0,
-          0,
-          0,
-          1
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Side Gunner",
-        "augment": "fire_rate",
-        "stat": "sidegunner_fire_rate",
-        "local": [
-          0,
-          0,
-          15,
-          20
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Claszureme Cloak",
-        "augment": "chance",
-        "stat": "dodge_chance_pct",
-        "local": [
-          0,
-          0,
-          5,
-          10
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Claszureme Cloak",
-        "augment": "chance",
-        "stat": "speed_duration",
-        "local": [
-          0,
-          0,
-          0.25,
-          0.5
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Claszureme Cloak",
-        "augment": "chance",
-        "stat": "movement_speed",
-        "local": [
-          0,
-          0,
-          300,
-          400
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Gorgon's Gem",
-        "augment": "mana_leech",
-        "stat": "mana_leech_from_spells",
-        "local": [
-          0,
-          0,
-          10,
-          15
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Spectral Prowlers",
-        "augment": "speed",
-        "stat": "bonus_movement_speed_pct",
-        "local": [
-          0,
-          0,
-          10,
-          12
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Spectral Prowlers",
-        "augment": "damage",
-        "stat": "damage_per_second",
-        "local": [
-          0,
-          0,
-          16,
-          20
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Spectral Prowlers",
-        "augment": "damage",
-        "stat": "damage_agility_pct",
-        "local": [
-          0,
-          0,
-          10,
-          15
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Stormcrafter's Armor",
-        "augment": "invulnerability_knockback",
-        "stat": "invulnerability_duration",
-        "local": [
-          0,
-          0,
-          0,
-          0.3
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Stormcrafter's Armor",
-        "augment": "invulnerability_knockback",
-        "stat": "bonus_knockback_distance",
-        "local": [
-          0,
-          0,
-          0,
-          50
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Stormcrafter's Armor",
-        "augment": "damage",
-        "stat": "damage_pct",
-        "local": [
-          0,
-          0,
-          75,
-          100
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Stormcrafter's Armor",
-        "augment": "damage",
-        "stat": "int_damage_pct",
-        "local": [
-          0,
-          0,
-          100,
-          150
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Trample Claws",
-        "augment": "damage",
-        "stat": "attack_reduction",
-        "local": [
-          0,
-          0,
-          45,
-          60
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Trample Claws",
-        "augment": "damage",
-        "stat": "radius",
-        "local": [
-          0,
-          0,
-          50,
-          75
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Trample Claws",
-        "augment": "distance",
-        "stat": "step_distance",
-        "local": [
-          0,
-          0,
-          12,
-          18
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Gatling Core",
-        "augment": "attack_speed",
-        "stat": "attack_speed_per_stack",
-        "local": [
-          0,
-          0,
-          15,
-          20
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Gatling Core",
-        "augment": "stacks",
-        "stat": "max_stacks",
-        "local": [
-          0,
-          0,
-          7,
-          10
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Chaotic Sacrifice",
-        "augment": "golem_health",
-        "stat": "golem_hp",
-        "local": [
-          0,
-          0,
-          1500,
-          2250
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Chaotic Sacrifice",
-        "augment": "golem_health",
-        "stat": "golem_health_regen",
-        "local": [
-          0,
-          0,
-          10,
-          15
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Chaotic Sacrifice",
-        "augment": "golem_damage",
-        "stat": "golem_dmg",
-        "local": [
-          0,
-          0,
-          150,
-          200
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Chaotic Sacrifice",
-        "augment": "golem_damage",
-        "stat": "golem_armor",
-        "local": [
-          0,
-          0,
-          4,
-          6
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Razzil's Midas Tonic",
-        "augment": "gold",
-        "stat": "min_bonus_gold",
-        "local": [
-          0,
-          0,
-          1,
-          2
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Razzil's Midas Tonic",
-        "augment": "gold",
-        "stat": "max_bonus_gold",
-        "local": [
-          0,
-          0,
-          3,
-          3
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Admiral's Cutlass",
-        "augment": "damage_cleave",
-        "stat": "damage_bonus",
-        "local": [
-          0,
-          0,
-          35,
-          70
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Admiral's Cutlass",
-        "augment": "damage_cleave",
-        "stat": "cleave_damage",
-        "local": [
-          0,
-          0,
-          75,
-          150
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Admiral's Cutlass",
-        "augment": "cleave_size",
-        "stat": "cleave_distance",
-        "local": [
-          0,
-          0,
-          250,
-          375
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Admiral's Cutlass",
-        "augment": "cleave_size",
-        "stat": "cleave_ending_width",
-        "local": [
-          0,
-          0,
-          100,
-          150
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Slom Whistle",
-        "augment": "hawks",
-        "stat": "hawk_count",
-        "local": [
-          0,
-          0,
-          1,
-          2
-        ],
-        "source": [],
-        "status": "unverified"
+        "status": "needs-review"
       },
       {
         "name": "Slom Whistle",
@@ -703,8 +74,15 @@
           10,
           10
         ],
-        "source": [],
-        "status": "unverified"
+        "source": [
+          [
+            0,
+            0,
+            10,
+            20
+          ]
+        ],
+        "status": "needs-review"
       },
       {
         "name": "Slom Whistle",
@@ -716,8 +94,15 @@
           30,
           60
         ],
-        "source": [],
-        "status": "unverified"
+        "source": [
+          [
+            0,
+            0,
+            50,
+            75
+          ]
+        ],
+        "status": "needs-review"
       },
       {
         "name": "Aiushtha's Pendant",
@@ -729,8 +114,15 @@
           20,
           25
         ],
-        "source": [],
-        "status": "unverified"
+        "source": [
+          [
+            0,
+            0,
+            25,
+            35
+          ]
+        ],
+        "status": "needs-review"
       },
       {
         "name": "Aiushtha's Pendant",
@@ -742,8 +134,15 @@
           20,
           25
         ],
-        "source": [],
-        "status": "unverified"
+        "source": [
+          [
+            0,
+            0,
+            25,
+            35
+          ]
+        ],
+        "status": "needs-review"
       },
       {
         "name": "Aiushtha's Pendant",
@@ -755,359 +154,15 @@
           3,
           4
         ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Lightning General's Hat",
-        "augment": "damage",
-        "stat": "max_mana_pct_damage",
-        "local": [
-          0,
-          0,
-          8,
-          10
+        "source": [
+          [
+            0,
+            0,
+            4,
+            5
+          ]
         ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Lightning General's Hat",
-        "augment": "area",
-        "stat": "overload_aoe",
-        "local": [
-          0,
-          0,
-          70,
-          100
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Lightning General's Hat",
-        "augment": "area",
-        "stat": "charges_per_cast",
-        "local": [
-          0,
-          0,
-          2,
-          3
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Shodo Tanto",
-        "augment": "crit",
-        "stat": "base_crit_pct",
-        "local": [
-          0,
-          0,
-          125,
-          175
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Shodo Tanto",
-        "augment": "stun_radius",
-        "stat": "stun_duration",
-        "local": [
-          0,
-          0,
-          0.4,
-          0.6
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Shodo Tanto",
-        "augment": "stun_radius",
-        "stat": "splash_radius",
-        "local": [
-          0,
-          0,
-          100,
-          150
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Paragon's Hammer",
-        "augment": "heal",
-        "stat": "heal_percent",
-        "local": [
-          0,
-          0,
-          50,
-          75
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Paragon's Hammer",
-        "augment": "damage",
-        "stat": "bonus_pure_damage_pct",
-        "local": [
-          0,
-          0,
-          10,
-          15
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Zaru'Kina Cape",
-        "augment": "speed",
-        "stat": "movespeed_bonus",
-        "local": [
-          0,
-          0,
-          5,
-          6
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Zaru'Kina Cape",
-        "augment": "speed",
-        "stat": "evasion_per_stack",
-        "local": [
-          0,
-          0,
-          1,
-          1.5
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Zaru'Kina Cape",
-        "augment": "duration",
-        "stat": "duration",
-        "local": [
-          0,
-          0,
-          2,
-          3
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Flightless Tachi",
-        "augment": "bleed",
-        "stat": "katana_bleed_attack_damage_pct",
-        "local": [
-          0,
-          0,
-          3,
-          4
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Frostburn Skull",
-        "augment": "slow",
-        "stat": "slow_pct",
-        "local": [
-          0,
-          0,
-          2,
-          3
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Frostburn Skull",
-        "augment": "slow",
-        "stat": "duration",
-        "local": [
-          0,
-          0,
-          1.5,
-          2
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Frostburn Skull",
-        "augment": "damage",
-        "stat": "base_damage",
-        "local": [
-          0,
-          0,
-          7,
-          10
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Frostburn Skull",
-        "augment": "damage",
-        "stat": "int_damage_pct",
-        "local": [
-          0,
-          0,
-          2.5,
-          5
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Veil of Avernus",
-        "augment": "barrier",
-        "stat": "health_to_barrier_pct",
-        "local": [
-          0,
-          0,
-          15,
-          20
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Veil of Avernus",
-        "augment": "barrier",
-        "stat": "AbilityCooldown",
-        "local": [
-          0,
-          0,
-          14,
-          20
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Veil of Avernus",
-        "augment": "explosion",
-        "stat": "explosion_damage_pct",
-        "local": [
-          0,
-          0,
-          30,
-          40
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Veil of Avernus",
-        "augment": "explosion",
-        "stat": "explosion_radius",
-        "local": [
-          0,
-          0,
-          100,
-          150
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Nishai Totem",
-        "augment": "stun_damage",
-        "stat": "stun_duration",
-        "local": [
-          0,
-          0,
-          0.2,
-          0.3
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Nishai Totem",
-        "augment": "stun_damage",
-        "stat": "aftershock_damage",
-        "local": [
-          0,
-          0,
-          70,
-          90
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Nishai Totem",
-        "augment": "launch_damage",
-        "stat": "body_damage",
-        "local": [
-          0,
-          0,
-          75,
-          100
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Nishai Totem",
-        "augment": "launch_damage",
-        "stat": "body_str_damage_pct",
-        "local": [
-          0,
-          0,
-          25,
-          50
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Old Pebble",
-        "augment": "defense",
-        "stat": "bonus_armor",
-        "local": [
-          0,
-          0,
-          0.75,
-          1
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Old Pebble",
-        "augment": "defense",
-        "stat": "move_speed",
-        "local": [
-          0,
-          0,
-          3,
-          4
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Old Pebble",
-        "augment": "damage",
-        "stat": "bonus_damage",
-        "local": [
-          0,
-          0,
-          15,
-          20
-        ],
-        "source": [],
-        "status": "unverified"
+        "status": "needs-review"
       },
       {
         "name": "Phoenix Ash",
@@ -1119,567 +174,15 @@
           20,
           40
         ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Phoenix Ash",
-        "augment": "egg",
-        "stat": "stun_duration",
-        "local": [
-          0,
-          0,
-          1,
-          1.5
+        "source": [
+          [
+            0,
+            0,
+            25,
+            50
+          ]
         ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Phoenix Ash",
-        "augment": "egg",
-        "stat": "egg_attacks",
-        "local": [
-          0,
-          0,
-          4,
-          6
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Shopkeeper's Favor",
-        "augment": "rerolls",
-        "stat": "free_rerolls",
-        "local": [
-          0,
-          0,
-          1,
-          2
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Aziyog Scythe",
-        "augment": "growth",
-        "stat": "distance_per_kill",
-        "local": [
-          0,
-          0,
-          25,
-          35
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Aziyog Scythe",
-        "augment": "growth",
-        "stat": "stack_duration",
-        "local": [
-          0,
-          0,
-          4,
-          5
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Aziyog Scythe",
-        "augment": "cleave",
-        "stat": "cleave_damage_pct",
-        "local": [
-          0,
-          0,
-          30,
-          40
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Jaw of the Vile",
-        "augment": "lifesteal",
-        "stat": "lifesteal_pct",
-        "local": [
-          0,
-          0,
-          7,
-          9
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Jaw of the Vile",
-        "augment": "health",
-        "stat": "health_per_captain_kill",
-        "local": [
-          0,
-          0,
-          4,
-          5
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Jaw of the Vile",
-        "augment": "health",
-        "stat": "health_per_creep_kills",
-        "local": [
-          0,
-          0,
-          1,
-          2
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Snowball from Cobalt",
-        "augment": "slow",
-        "stat": "movement_slow_pct",
-        "local": [
-          0,
-          0,
-          10,
-          20
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Snowball from Cobalt",
-        "augment": "slow",
-        "stat": "kick_crit_pct",
-        "local": [
-          0,
-          0,
-          50,
-          100
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Snowball from Cobalt",
-        "augment": "damage",
-        "stat": "physical_damage_amp_pct",
-        "local": [
-          0,
-          0,
-          10,
-          20
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Snowball from Cobalt",
-        "augment": "damage",
-        "stat": "attack_speed_slow",
-        "local": [
-          0,
-          0,
-          30,
-          60
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Circlet of the Omniscience",
-        "augment": "damage",
-        "stat": "heal_to_damage_pct",
-        "local": [
-          0,
-          0,
-          50,
-          75
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Circlet of the Omniscience",
-        "augment": "radius",
-        "stat": "radius",
-        "local": [
-          0,
-          0,
-          100,
-          150
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Staff of the Scion",
-        "augment": "damage",
-        "stat": "base_damage",
-        "local": [
-          0,
-          0,
-          20,
-          25
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Staff of the Scion",
-        "augment": "damage",
-        "stat": "int_damage_pct",
-        "local": [
-          0,
-          0,
-          10,
-          15
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Staff of the Scion",
-        "augment": "cooldown",
-        "stat": "AbilityCooldown",
-        "local": [
-          0,
-          0,
-          14,
-          20
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Olympian Gauntlets",
-        "augment": "damage",
-        "stat": "base_damage",
-        "local": [
-          0,
-          0,
-          10,
-          20
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Olympian Gauntlets",
-        "augment": "damage",
-        "stat": "int_damage_pct",
-        "local": [
-          0,
-          0,
-          25,
-          50
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Olympian Gauntlets",
-        "augment": "damage",
-        "stat": "proc_chance_pct",
-        "local": [
-          0,
-          0,
-          5,
-          10
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Olympian Gauntlets",
-        "augment": "jumps",
-        "stat": "jump_count",
-        "local": [
-          0,
-          0,
-          2,
-          4
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Olympian Gauntlets",
-        "augment": "jumps",
-        "stat": "radius",
-        "local": [
-          0,
-          0,
-          50,
-          75
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Nothl Spear",
-        "augment": "burn",
-        "stat": "burn_damage_per_stack",
-        "local": [
-          0,
-          0,
-          9,
-          18
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Nothl Spear",
-        "augment": "regen",
-        "stat": "health_regen_per_strength_pct",
-        "local": [
-          0,
-          0,
-          3,
-          4
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Yurnero's Katana",
-        "augment": "chance",
-        "stat": "crit_chance",
-        "local": [
-          0,
-          0,
-          4,
-          5
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Yurnero's Katana",
-        "augment": "chance",
-        "stat": "agility_crit_multiplier",
-        "local": [
-          0,
-          0,
-          0.4,
-          0.5
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Yurnero's Katana",
-        "augment": "swiftslash",
-        "stat": "swiftslash_attack_speed",
-        "local": [
-          0,
-          0,
-          25,
-          35
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Yurnero's Katana",
-        "augment": "swiftslash",
-        "stat": "AbilityCooldown",
-        "local": [
-          0,
-          0,
-          14,
-          20
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Skeletal Grimoire",
-        "augment": "warriors",
-        "stat": "warrior_health",
-        "local": [
-          0,
-          0,
-          300,
-          450
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Skeletal Grimoire",
-        "augment": "warriors",
-        "stat": "warrior_damage",
-        "local": [
-          0,
-          0,
-          45,
-          60
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Skeletal Grimoire",
-        "augment": "archers",
-        "stat": "archer_health",
-        "local": [
-          0,
-          0,
-          200,
-          300
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Skeletal Grimoire",
-        "augment": "archers",
-        "stat": "archer_damage",
-        "local": [
-          0,
-          0,
-          35,
-          50
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Seed Repeater",
-        "augment": "chance",
-        "stat": "acorn_shot_chance_pct",
-        "local": [
-          0,
-          0,
-          9,
-          12
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Sea Legs",
-        "augment": "power",
-        "stat": "torrent_power_pct",
-        "local": [
-          0,
-          0,
-          40,
-          60
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Captain's Wheel",
-        "augment": "duration",
-        "stat": "torrent_storm_duration",
-        "local": [
-          0,
-          0,
-          1,
-          2
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Claddish Cutlass",
-        "augment": "speed_stacks",
-        "stat": "bonus_pct_per_stack",
-        "local": [
-          0,
-          0,
-          2,
-          3
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Claddish Cutlass",
-        "augment": "speed_stacks",
-        "stat": "max_stacks",
-        "local": [
-          0,
-          0,
-          5,
-          10
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Tiny Boat",
-        "augment": "factor",
-        "stat": "boat_factor_pct",
-        "local": [
-          0,
-          0,
-          10,
-          15
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Bandit's Net",
-        "augment": "duration_interval",
-        "stat": "tree_duration",
-        "local": [
-          0,
-          0,
-          2,
-          3
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Bandit's Net",
-        "augment": "duration_interval",
-        "stat": "pulse_interval",
-        "local": [
-          0,
-          0,
-          7,
-          10
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Conifer Caltrops",
-        "augment": "distance",
-        "stat": "tree_distance",
-        "local": [
-          0,
-          0,
-          10,
-          20
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Conifer Caltrops",
-        "augment": "distance",
-        "stat": "acorn_bounce_pct",
-        "local": [
-          0,
-          0,
-          13,
-          25
-        ],
-        "source": [],
-        "status": "unverified"
+        "status": "needs-review"
       },
       {
         "name": "Squirrel Scope",
@@ -1691,8 +194,15 @@
           0.5,
           1
         ],
-        "source": [],
-        "status": "unverified"
+        "source": [
+          [
+            0,
+            0,
+            1,
+            2
+          ]
+        ],
+        "status": "needs-review"
       },
       {
         "name": "Squirrel Scope",
@@ -1705,657 +215,7 @@
           2
         ],
         "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Frosty Locket",
-        "augment": "damage",
-        "stat": "nova_damage_pct",
-        "local": [
-          0,
-          0,
-          25,
-          50
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Miniature Igloo",
-        "augment": "duration_heal",
-        "stat": "bonus_duration",
-        "local": [
-          0,
-          0,
-          0.5,
-          1
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Miniature Igloo",
-        "augment": "duration_heal",
-        "stat": "heal_pct",
-        "local": [
-          0,
-          0,
-          25,
-          50
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Miniature Igloo",
-        "augment": "duration_heal",
-        "stat": "counter_duration_pct",
-        "local": [
-          0,
-          0,
-          25,
-          50
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Pyrebrand",
-        "augment": "damage",
-        "stat": "burn_regen_pct",
-        "local": [
-          0,
-          0,
-          50,
-          100
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Pyrebrand",
-        "augment": "damage",
-        "stat": "max_health_regen_pct",
-        "local": [
-          0,
-          0,
-          0.5,
-          1
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Bronze Legion Emblem",
-        "augment": "strikes",
-        "stat": "odds_factor_pct",
-        "local": [
-          0,
-          0,
-          10,
-          15
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Bronze Legion Emblem",
-        "augment": "strikes",
-        "stat": "AbilityCooldown",
-        "local": [
-          0,
-          0,
-          10,
-          20
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Stonehall Gauntlet",
-        "augment": "chance",
-        "stat": "courage_chance_pct",
-        "local": [
-          0,
-          0,
-          9,
-          12
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Chilling Cane",
-        "augment": "mana_damage",
-        "stat": "bonus_damage_pct",
-        "local": [
-          0,
-          0,
-          10,
-          15
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Chilling Cane",
-        "augment": "mana_damage",
-        "stat": "bonus_manacost_pct",
-        "local": [
-          0,
-          0,
-          10,
-          15
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Commander's Warhorn",
-        "augment": "troopers",
-        "stat": "trooper_count",
-        "local": [
-          0,
-          0,
-          2,
-          3
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Arctic Coat",
-        "augment": "range_speed",
-        "stat": "cast_range",
-        "local": [
-          0,
-          0,
-          400,
-          600
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Arctic Coat",
-        "augment": "range_speed",
-        "stat": "center_move_speed",
-        "local": [
-          0,
-          0,
-          200,
-          300
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Axe",
-        "augment": "damage",
-        "stat": "damage_pct",
-        "local": [
-          0,
-          0,
-          40,
-          50
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Axe",
-        "augment": "radius",
-        "stat": "radius",
-        "local": [
-          0,
-          0,
-          50,
-          75
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Bright Feather",
-        "augment": "damage",
-        "stat": "beam_duration",
-        "local": [
-          0,
-          0,
-          2,
-          3
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Bright Feather",
-        "augment": "damage",
-        "stat": "damage_per_second",
-        "local": [
-          0,
-          0,
-          40,
-          60
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Bright Feather",
-        "augment": "damage",
-        "stat": "heal_per_second",
-        "local": [
-          0,
-          0,
-          20,
-          30
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Bright Feather",
-        "augment": "heal",
-        "stat": "str_damage_pct",
-        "local": [
-          0,
-          0,
-          40,
-          60
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Bright Feather",
-        "augment": "heal",
-        "stat": "str_heal_pct",
-        "local": [
-          0,
-          0,
-          20,
-          30
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "King's Pincer",
-        "augment": "damage",
-        "stat": "explosion_pct",
-        "local": [
-          0,
-          0,
-          5,
-          10
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "King's Pincer",
-        "augment": "radius",
-        "stat": "radius",
-        "local": [
-          0,
-          0,
-          100,
-          150
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Rune Cache",
-        "augment": "interval",
-        "stat": "AbilityCooldown",
-        "local": [
-          0,
-          0,
-          14,
-          20
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Rune Cache",
-        "augment": "effectiveness",
-        "stat": "rune_effectiveness",
-        "local": [
-          0,
-          0,
-          25,
-          35
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Grand Magus Staff",
-        "augment": "amp",
-        "stat": "curiosity_modifier_amp",
-        "local": [
-          0,
-          0,
-          0.4,
-          0.5
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Grand Magus Staff",
-        "augment": "amp",
-        "stat": "curiosity_aoe_bonus",
-        "local": [
-          0,
-          0,
-          1,
-          2
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Grand Magus Staff",
-        "augment": "gain",
-        "stat": "curiosity_per_cast",
-        "local": [
-          0,
-          0,
-          0,
-          1
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Grand Magus Staff",
-        "augment": "gain",
-        "stat": "curiosity_per_captain_kill",
-        "local": [
-          0,
-          0,
-          0,
-          1
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Fishing Pole",
-        "augment": "block",
-        "stat": "damage_block",
-        "local": [
-          0,
-          0,
-          15,
-          20
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Fishing Pole",
-        "augment": "block",
-        "stat": "damage_cleanse",
-        "local": [
-          0,
-          0,
-          12,
-          15
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Fishing Pole",
-        "augment": "fish",
-        "stat": "fish_damage_block",
-        "local": [
-          0,
-          0,
-          1,
-          2
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Fishing Pole",
-        "augment": "fish",
-        "stat": "fish_attack_range",
-        "local": [
-          0,
-          0,
-          3,
-          5
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Rigwarl's Backplate",
-        "augment": "reduction",
-        "stat": "side_damage_reduction",
-        "local": [
-          0,
-          0,
-          3,
-          5
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Rigwarl's Backplate",
-        "augment": "reduction",
-        "stat": "back_damage_reduction",
-        "local": [
-          0,
-          0,
-          5,
-          10
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Rigwarl's Backplate",
-        "augment": "quills",
-        "stat": "quill_base_damage",
-        "local": [
-          0,
-          0,
-          30,
-          40
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Rigwarl's Backplate",
-        "augment": "quills",
-        "stat": "quill_stack_damage",
-        "local": [
-          0,
-          0,
-          12,
-          15
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Explosive Boots",
-        "augment": "damage",
-        "stat": "mine_damage",
-        "local": [
-          0,
-          0,
-          150,
-          200
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Explosive Boots",
-        "augment": "damage",
-        "stat": "magic_resist_reduction",
-        "local": [
-          0,
-          0,
-          7,
-          10
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Explosive Boots",
-        "augment": "frequency",
-        "stat": "distance_per_mine",
-        "local": [
-          0,
-          0,
-          20,
-          40
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Keen Beacon",
-        "augment": "turrets",
-        "stat": "turret_count",
-        "local": [
-          0,
-          0,
-          1,
-          2
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Keen Beacon",
-        "augment": "turrets",
-        "stat": "turret_duration",
-        "local": [
-          0,
-          0,
-          5,
-          6
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Keen Beacon",
-        "augment": "damage",
-        "stat": "missile_damage",
-        "local": [
-          0,
-          0,
-          45,
-          60
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Keen Beacon",
-        "augment": "damage",
-        "stat": "missile_spawn_interval",
-        "local": [
-          0,
-          0,
-          12,
-          15
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Damathryx' Belt",
-        "augment": "heal",
-        "stat": "heal_amount",
-        "local": [
-          0,
-          0,
-          0.5,
-          1
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Quantum Knuckles",
-        "augment": "int",
-        "stat": "int_per_enemy",
-        "local": [
-          0,
-          0,
-          2,
-          3
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Quantum Knuckles",
-        "augment": "int",
-        "stat": "cleave_pct",
-        "local": [
-          0,
-          0,
-          20,
-          30
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Ishkafel's Kaleidoscope",
-        "augment": "slow",
-        "stat": "movement_slow_pct",
-        "local": [
-          0,
-          0,
-          10,
-          20
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Pocket Mirror",
-        "augment": "duration",
-        "stat": "illusion_duration",
-        "local": [
-          0,
-          0,
-          4,
-          6
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Rocket Rig",
-        "augment": "duration",
-        "stat": "bonus_duration",
-        "local": [
-          0,
-          0,
-          0.5,
-          1
-        ],
-        "source": [],
-        "status": "unverified"
+        "status": "needs-review"
       },
       {
         "name": "Aviator's Radio",
@@ -2367,73 +227,15 @@
           20,
           30
         ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Napalm Array",
-        "augment": "damage",
-        "stat": "attack_damage_pct",
-        "local": [
-          0,
-          0,
-          20,
-          40
+        "source": [
+          [
+            0,
+            0,
+            30,
+            40
+          ]
         ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Napalm Array",
-        "augment": "damage",
-        "stat": "trail_duration",
-        "local": [
-          0,
-          0,
-          1,
-          2
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Napalm Array",
-        "augment": "damage",
-        "stat": "napalm_volleys",
-        "local": [
-          0,
-          0,
-          0,
-          1
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Wingman's Badge",
-        "augment": "count",
-        "stat": "wingman_count",
-        "local": [
-          0,
-          0,
-          1,
-          2
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Dragon Wings",
-        "augment": "cast_range",
-        "stat": "bonus_cast_range",
-        "local": [
-          0,
-          0,
-          250,
-          500
-        ],
-        "source": [],
-        "status": "unverified"
+        "status": "needs-review"
       },
       {
         "name": "Dragon Wings",
@@ -2445,372 +247,15 @@
           25,
           50
         ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Brightest Core",
-        "augment": "fireballs",
-        "stat": "projectile_count",
-        "local": [
-          0,
-          0,
-          2,
-          3
+        "source": [
+          [
+            0,
+            0,
+            10,
+            20
+          ]
         ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Smoldering Soul",
-        "augment": "burn_power",
-        "stat": "burn_power_pct_per_stack",
-        "local": [
-          0,
-          0,
-          2,
-          3
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Splintered Bolt",
-        "augment": "damage",
-        "stat": "additional_targets",
-        "local": [
-          0,
-          0,
-          1,
-          2
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Adept's Talon",
-        "augment": "lifesteal",
-        "stat": "lifesteal_pct",
-        "local": [
-          0,
-          0,
-          30,
-          45
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Lifeline Chain",
-        "augment": "barrier",
-        "stat": "barrier_pct",
-        "local": [
-          0,
-          0,
-          25,
-          50
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Lifeline Chain",
-        "augment": "barrier",
-        "stat": "barrier_duration",
-        "local": [
-          0,
-          0,
-          3,
-          5
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Kraw's Old Faithful",
-        "augment": "slash",
-        "stat": "lifesteal_pct",
-        "local": [
-          0,
-          0,
-          20,
-          30
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Kraw's Old Faithful",
-        "augment": "slash",
-        "stat": "image_radius_pct",
-        "local": [
-          0,
-          0,
-          25,
-          50
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Resonant Uchigatana",
-        "augment": "width",
-        "stat": "katana_radius",
-        "local": [
-          0,
-          0,
-          5,
-          10
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Shadowhawk's Charm",
-        "augment": "cooldown_reduction",
-        "stat": "cooldown_reduction",
-        "local": [
-          0,
-          0,
-          2,
-          3
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Shadowhawk's Charm",
-        "augment": "cooldown_reduction",
-        "stat": "invis_duration",
-        "local": [
-          0,
-          0,
-          2,
-          3
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Warped Saw",
-        "augment": "twisted_chakram_range",
-        "stat": "shredder_twisted_chakram.min_target_distance",
-        "local": [
-          0,
-          0,
-          300,
-          600
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Warped Saw",
-        "augment": "twisted_chakram_range",
-        "stat": "shredder_twisted_chakram.max_target_distance",
-        "local": [
-          0,
-          0,
-          300,
-          600
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Warped Saw",
-        "augment": "twisted_chakram_range",
-        "stat": "shredder_twisted_chakram.max_throw_duration",
-        "local": [
-          0,
-          0,
-          0.25,
-          0.5
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Barbed Plate",
-        "augment": "damage",
-        "stat": "damage_pct",
-        "local": [
-          0,
-          0,
-          40,
-          50
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Whirlwind Rig",
-        "augment": "whirling_death_pct",
-        "stat": "whirling_death_pct",
-        "local": [
-          0,
-          0,
-          20,
-          40
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Revenant Charm",
-        "augment": "base_attack_time",
-        "stat": "base_attack_time",
-        "local": [
-          0,
-          0,
-          5,
-          10
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Deadeye Flintlocks",
-        "augment": "bounce_strength",
-        "stat": "bounce_strength_pct",
-        "local": [
-          0,
-          0,
-          10,
-          15
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Restless Round",
-        "augment": "duration",
-        "stat": "revenant_duration",
-        "local": [
-          0,
-          0,
-          2,
-          3
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Restless Round",
-        "augment": "duration",
-        "stat": "revenant_hits",
-        "local": [
-          0,
-          0,
-          2,
-          3
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Veilwalker's Shroud",
-        "augment": "extension",
-        "stat": "captain_kill_extension",
-        "local": [
-          0,
-          0,
-          1.5,
-          2
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Veilwalker's Shroud",
-        "augment": "extension",
-        "stat": "kill_extension",
-        "local": [
-          0,
-          0,
-          0.05,
-          0.1
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Medic Spring",
-        "augment": "heal",
-        "stat": "heal_pct",
-        "local": [
-          0,
-          0,
-          25,
-          50
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Medic Spring",
-        "augment": "heal",
-        "stat": "bonus_cast_range",
-        "local": [
-          0,
-          0,
-          200,
-          400
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Spare Coil",
-        "augment": "attack_rate",
-        "stat": "attack_rate",
-        "local": [
-          0,
-          0,
-          10,
-          20
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Cluster Charge",
-        "augment": "bombs",
-        "stat": "extra_bombs",
-        "local": [
-          0,
-          0,
-          1,
-          2
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Bombastic Ordnance",
-        "augment": "aoe",
-        "stat": "aoe_pct",
-        "local": [
-          0,
-          0,
-          40,
-          60
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Drum Magazine",
-        "augment": "attack_speed",
-        "stat": "attack_speed_per_attack",
-        "local": [
-          0,
-          0,
-          20,
-          30
-        ],
-        "source": [],
-        "status": "unverified"
+        "status": "needs-review"
       },
       {
         "name": "Sawed-off Barrel",
@@ -2822,8 +267,15 @@
           4,
           6
         ],
-        "source": [],
-        "status": "unverified"
+        "source": [
+          [
+            0,
+            0,
+            5,
+            8
+          ]
+        ],
+        "status": "needs-review"
       },
       {
         "name": "Sawed-off Barrel",
@@ -2835,60 +287,15 @@
           150,
           225
         ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Training Scope",
-        "augment": "captain_agility_gain",
-        "stat": "captain_agility_gain",
-        "local": [
-          0,
-          0,
-          2,
-          3
+        "source": [
+          [
+            0,
+            0,
+            190,
+            285
+          ]
         ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Training Scope",
-        "augment": "captain_agility_gain",
-        "stat": "cone_damage_pct",
-        "local": [
-          0,
-          0,
-          25,
-          33
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Training Scope",
-        "augment": "captain_agility_gain",
-        "stat": "captain_damage_gain",
-        "local": [
-          0,
-          0,
-          20,
-          30
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Training Scope",
-        "augment": "captain_agility_gain",
-        "stat": "cast_point_reduction_pct",
-        "local": [
-          0,
-          0,
-          2.5,
-          5
-        ],
-        "source": [],
-        "status": "unverified"
+        "status": "needs-review"
       },
       {
         "name": "Flak Bombs",
@@ -2900,8 +307,15 @@
           35,
           50
         ],
-        "source": [],
-        "status": "unverified"
+        "source": [
+          [
+            0,
+            0,
+            45,
+            65
+          ]
+        ],
+        "status": "needs-review"
       },
       {
         "name": "Flak Bombs",
@@ -2913,47 +327,15 @@
           0.75,
           1
         ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Spread Shooter",
-        "augment": "extra_targets",
-        "stat": "extra_targets",
-        "local": [
-          0,
-          0,
-          1,
-          2
+        "source": [
+          [
+            0,
+            0,
+            1,
+            1.25
+          ]
         ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Sugarsnaps",
-        "augment": "movement_speed_duration",
-        "stat": "bonus_movement_speed",
-        "local": [
-          0,
-          0,
-          20,
-          30
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Sugarsnaps",
-        "augment": "movement_speed_duration",
-        "stat": "duration",
-        "local": [
-          0,
-          0,
-          1,
-          1.5
-        ],
-        "source": [],
-        "status": "unverified"
+        "status": "needs-review"
       },
       {
         "name": "Autocannon",
@@ -2965,8 +347,15 @@
           20,
           30
         ],
-        "source": [],
-        "status": "unverified"
+        "source": [
+          [
+            0,
+            0,
+            25,
+            40
+          ]
+        ],
+        "status": "needs-review"
       },
       {
         "name": "Dragon Shells",
@@ -2978,47 +367,15 @@
           1,
           2
         ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Dimensional Blade",
-        "augment": "cleave_size",
-        "stat": "cleave_distance",
-        "local": [
-          0,
-          0,
-          200,
-          300
+        "source": [
+          [
+            0,
+            0,
+            2,
+            3
+          ]
         ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Dimensional Blade",
-        "augment": "cleave_size",
-        "stat": "cleave_ending_width",
-        "local": [
-          0,
-          0,
-          100,
-          150
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Dimensional Blade",
-        "augment": "cleave_size",
-        "stat": "cleave_attacks",
-        "local": [
-          0,
-          0,
-          1,
-          2
-        ],
-        "source": [],
-        "status": "unverified"
+        "status": "needs-review"
       },
       {
         "name": "Rift Aid Kit",
@@ -3030,307 +387,15 @@
           30,
           45
         ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Reverberating Gloves",
-        "augment": "attack_speed_pct",
-        "stat": "attack_speed_pct",
-        "local": [
-          0,
-          0,
-          25,
-          50
+        "source": [
+          [
+            0,
+            0,
+            40,
+            60
+          ]
         ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Aether Echoes",
-        "augment": "remnant_effectiveness_pct",
-        "stat": "remnant_effectiveness_pct",
-        "local": [
-          0,
-          0,
-          20,
-          30
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Bottomless Gullet",
-        "augment": "strength_per_kill_barrier_strength_multiplier",
-        "stat": "strength_per_kill",
-        "local": [
-          0,
-          0,
-          0.25,
-          0.5
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Bottomless Gullet",
-        "augment": "strength_per_kill_barrier_strength_multiplier",
-        "stat": "barrier_strength_multiplier",
-        "local": [
-          0,
-          0,
-          2.5,
-          5
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Frogling Flippers",
-        "augment": "damage_pct_per_strength_step",
-        "stat": "damage_pct_per_strength_step",
-        "local": [
-          0,
-          0,
-          0.5,
-          1
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Swan Song Score",
-        "augment": "explosion_pct",
-        "stat": "explosion_pct",
-        "local": [
-          0,
-          0,
-          20,
-          30
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Stomping Metronome",
-        "augment": "frogstomp_damage_pct",
-        "stat": "frogstomp_damage_pct",
-        "local": [
-          0,
-          0,
-          10,
-          20
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Starcaller's Sight",
-        "augment": "cast_range",
-        "stat": "cast_range",
-        "local": [
-          0,
-          0,
-          100,
-          150
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Starcaller's Sight",
-        "augment": "cast_range",
-        "stat": "max_channel_time",
-        "local": [
-          0,
-          0,
-          3,
-          4
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Moonlit Fletching",
-        "augment": "chance",
-        "stat": "damage_per_kill_pct",
-        "local": [
-          0,
-          0,
-          2,
-          3
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Moonstrider Saddle",
-        "augment": "magic_resistance",
-        "stat": "magic_resistance",
-        "local": [
-          0,
-          0,
-          8,
-          12
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Sunburst Quiver",
-        "augment": "charges",
-        "stat": "quiver_bonus_pct",
-        "local": [
-          0,
-          0,
-          20,
-          30
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Miasma Fang",
-        "augment": "magic_resist_reduction",
-        "stat": "magic_resist_reduction",
-        "local": [
-          0,
-          0,
-          10,
-          15
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Miasma Fang",
-        "augment": "magic_resist_reduction",
-        "stat": "AbilityCooldown",
-        "local": [
-          0,
-          0,
-          20,
-          30
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Serpent Locket",
-        "augment": "burst_damage_pct",
-        "stat": "burst_damage_pct",
-        "local": [
-          0,
-          0,
-          15,
-          30
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Serpent Locket",
-        "augment": "burst_damage_pct",
-        "stat": "dispel_count",
-        "local": [
-          0,
-          0,
-          1,
-          2
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Nesting Urn",
-        "augment": "health_pct_damage_pct",
-        "stat": "health_pct",
-        "local": [
-          0,
-          0,
-          2,
-          4
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Nesting Urn",
-        "augment": "health_pct_damage_pct",
-        "stat": "damage_pct",
-        "local": [
-          0,
-          0,
-          2,
-          4
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Spiteblood Gland",
-        "augment": "plague_damage_pct",
-        "stat": "plague_damage_pct",
-        "local": [
-          0,
-          0,
-          4,
-          6
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Spiteblood Gland",
-        "augment": "health_loss_pct",
-        "stat": "health_loss_pct",
-        "local": [
-          0,
-          0,
-          -2,
-          -4
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Trick Hatchets",
-        "augment": "radius_bonus_pct_axe_count",
-        "stat": "radius_bonus_pct",
-        "local": [
-          0,
-          0,
-          25,
-          50
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Trick Hatchets",
-        "augment": "radius_bonus_pct_axe_count",
-        "stat": "axe_count",
-        "local": [
-          0,
-          0,
-          1,
-          2
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Trick Hatchets",
-        "augment": "radius_bonus_pct_axe_count",
-        "stat": "AbilityCooldown",
-        "local": [
-          0,
-          0,
-          25,
-          50
-        ],
-        "source": [],
-        "status": "unverified"
+        "status": "needs-review"
       },
       {
         "name": "Berserker's Kit",
@@ -3342,268 +407,15 @@
           30,
           45
         ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Rage Band",
-        "augment": "rage_attack_damage_pct",
-        "stat": "rage_attack_damage_pct",
-        "local": [
-          0,
-          0,
-          20,
-          30
+        "source": [
+          [
+            0,
+            0,
+            25,
+            50
+          ]
         ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Hypnotic Salts",
-        "augment": "duration_per_kill",
-        "stat": "duration_per_kill",
-        "local": [
-          0,
-          0,
-          0.05,
-          0.1
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Hypnotic Salts",
-        "augment": "duration_per_kill",
-        "stat": "duration_per_captain_kill",
-        "local": [
-          0,
-          0,
-          1.5,
-          2
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Raging Rotor",
-        "augment": "frenzy_duration",
-        "stat": "frenzy_duration",
-        "local": [
-          0,
-          0,
-          1,
-          1.5
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Bloody Banner",
-        "augment": "active_duration",
-        "stat": "active_duration",
-        "local": [
-          0,
-          0,
-          2,
-          3
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Bloody Banner",
-        "augment": "active_duration",
-        "stat": "armor_per_taunt",
-        "local": [
-          0,
-          0,
-          0.4,
-          0.5
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Executioner's Whetstone",
-        "augment": "damage_per_creep",
-        "stat": "damage_per_creep",
-        "local": [
-          0,
-          0,
-          10,
-          20
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Bloody Stew",
-        "augment": "ally_heal_pct",
-        "stat": "ally_heal_pct",
-        "local": [
-          0,
-          0,
-          20,
-          30
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Bloody Stew",
-        "augment": "ally_heal_pct",
-        "stat": "ally_heal_radius",
-        "local": [
-          0,
-          0,
-          100,
-          150
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Ultimyr Hellchains",
-        "augment": "share",
-        "stat": "damage_share_pct",
-        "local": [
-          0,
-          0,
-          11,
-          15
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Ultimyr Hellchains",
-        "augment": "duration",
-        "stat": "bond_duration",
-        "local": [
-          0,
-          0,
-          2,
-          3
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Ball of Light",
-        "augment": "count",
-        "stat": "spirit_count",
-        "local": [
-          0,
-          0,
-          2,
-          3
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Ball of Light",
-        "augment": "damage",
-        "stat": "explosion_damage",
-        "local": [
-          0,
-          0,
-          120,
-          150
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Ball of Light",
-        "augment": "damage",
-        "stat": "explosion_damage_attributes_pct",
-        "local": [
-          0,
-          0,
-          5,
-          10
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Azwraith's Spear",
-        "augment": "illusions",
-        "stat": "max_illusions",
-        "local": [
-          0,
-          0,
-          2,
-          3
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Azwraith's Spear",
-        "augment": "illusions",
-        "stat": "proc_chance_pct",
-        "local": [
-          0,
-          0,
-          7,
-          10
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Azwraith's Spear",
-        "augment": "damage",
-        "stat": "illusion_damage_out_pct",
-        "local": [
-          0,
-          0,
-          10,
-          15
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Azwraith's Spear",
-        "augment": "damage",
-        "stat": "tooltip_illusion_damage",
-        "local": [
-          0,
-          0,
-          10,
-          15
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Unicycle",
-        "augment": "damage",
-        "stat": "damage",
-        "local": [
-          0,
-          0,
-          400,
-          600
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Unicycle",
-        "augment": "damage",
-        "stat": "max_speed",
-        "local": [
-          0,
-          0,
-          50,
-          75
-        ],
-        "source": [],
-        "status": "unverified"
+        "status": "needs-review"
       },
       {
         "name": "Loomkeeper's Chausses",
@@ -3615,528 +427,15 @@
           100,
           150
         ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Loomkeeper's Chausses",
-        "augment": "duration",
-        "stat": "duration",
-        "local": [
-          0,
-          0,
-          1.5,
-          2
+        "source": [
+          [
+            0,
+            0,
+            150,
+            300
+          ]
         ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Rizzrak's Saw",
-        "augment": "damage",
-        "stat": "whirling_damage",
-        "local": [
-          0,
-          0,
-          75,
-          150
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Rizzrak's Saw",
-        "augment": "damage",
-        "stat": "tree_damage_scale",
-        "local": [
-          0,
-          0,
-          8,
-          12
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Rizzrak's Saw",
-        "augment": "attributes",
-        "stat": "armor_per_stack",
-        "local": [
-          0,
-          0,
-          0.5,
-          1
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Rizzrak's Saw",
-        "augment": "attributes",
-        "stat": "hp_regen_per_stack",
-        "local": [
-          0,
-          0,
-          0.5,
-          1
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Calming Mask",
-        "augment": "heal",
-        "stat": "heal_pct",
-        "local": [
-          0,
-          0,
-          1.5,
-          2
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Calming Mask",
-        "augment": "radius",
-        "stat": "aura_radius",
-        "local": [
-          0,
-          0,
-          100,
-          150
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Shadow Priest's Chasuble",
-        "augment": "damage",
-        "stat": "damage",
-        "local": [
-          0,
-          0,
-          100,
-          125
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Shadow Priest's Chasuble",
-        "augment": "armor",
-        "stat": "armor_change",
-        "local": [
-          0,
-          0,
-          2,
-          3
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Shadow Priest's Chasuble",
-        "augment": "armor",
-        "stat": "max_targets",
-        "local": [
-          0,
-          0,
-          2,
-          3
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Voodoo Staff",
-        "augment": "damage",
-        "stat": "damage",
-        "local": [
-          0,
-          0,
-          50,
-          75
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Voodoo Staff",
-        "augment": "damage",
-        "stat": "max_bounces",
-        "local": [
-          0,
-          0,
-          1,
-          2
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Voodoo Staff",
-        "augment": "duration",
-        "stat": "ward_duration",
-        "local": [
-          0,
-          0,
-          2,
-          3
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Frogling Bell",
-        "augment": "damage",
-        "stat": "burst_damage",
-        "local": [
-          0,
-          0,
-          45,
-          60
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Frogling Bell",
-        "augment": "support",
-        "stat": "movespeed_bonus_burst",
-        "local": [
-          0,
-          0,
-          6,
-          8
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Frogling Bell",
-        "augment": "support",
-        "stat": "heal_burst",
-        "local": [
-          0,
-          0,
-          30,
-          40
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Xin's Flame",
-        "augment": "damage",
-        "stat": "remnant_primary_pct",
-        "local": [
-          0,
-          0,
-          400,
-          500
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Xin's Flame",
-        "augment": "radius",
-        "stat": "immolation_primary_pct",
-        "local": [
-          0,
-          0,
-          40,
-          50
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Porter's Gauntlets",
-        "augment": "grab_radius_throw_range",
-        "stat": "grab_radius",
-        "local": [
-          0,
-          0,
-          100,
-          150
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Porter's Gauntlets",
-        "augment": "grab_radius_throw_range",
-        "stat": "bonus_throw_range",
-        "local": [
-          0,
-          0,
-          200,
-          300
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Porter's Gauntlets",
-        "augment": "grab_radius_throw_range",
-        "stat": "damage_per_thrown_enemy",
-        "local": [
-          0,
-          0,
-          10,
-          20
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Springstep Boots",
-        "augment": "fury_hits_duration",
-        "stat": "fury_effectiveness_pct",
-        "local": [
-          0,
-          0,
-          20,
-          30
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Springstep Boots",
-        "augment": "fury_hits_duration",
-        "stat": "unleash_extend_duration",
-        "local": [
-          0,
-          0,
-          1,
-          1.5
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Royal Escort Sash",
-        "augment": "barrier_multiplier",
-        "stat": "barrier_multiplier",
-        "local": [
-          0,
-          0,
-          25,
-          50
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Tempest Wraps",
-        "augment": "cooldown_reduction",
-        "stat": "pulse_cooldown_reduction",
-        "local": [
-          0,
-          0,
-          0.5,
-          0.75
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Flux Capacitor",
-        "augment": "push_damage_multiplier",
-        "stat": "push_damage_multiplier",
-        "local": [
-          0,
-          0.5,
-          1,
-          1.5
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Flux Capacitor",
-        "augment": "push_damage_multiplier",
-        "stat": "bonus_knockback_radius",
-        "local": [
-          0,
-          40,
-          80,
-          120
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Double Bubble",
-        "augment": "bonus_charges",
-        "stat": "bonus_damage",
-        "local": [
-          0,
-          15,
-          25,
-          35
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Double Bubble",
-        "augment": "bonus_charges",
-        "stat": "bonus_attack_range",
-        "local": [
-          0,
-          15,
-          25,
-          35
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Blastfire Wraith",
-        "augment": "num_attacks",
-        "stat": "spark_damage_pct",
-        "local": [
-          0,
-          25,
-          50,
-          75
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Attunement Core",
-        "augment": "duration_AbilityCooldown",
-        "stat": "additional_duration",
-        "local": [
-          0,
-          0,
-          4,
-          6
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Attunement Core",
-        "augment": "duration_AbilityCooldown",
-        "stat": "arc_warden_tempest_double_dc.AbilityCooldown",
-        "local": [
-          0,
-          0,
-          6,
-          9
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Dezun Charm",
-        "augment": "barrier",
-        "stat": "barrier_per_weave_stack",
-        "local": [
-          0,
-          0,
-          6,
-          8
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Gravedigger's Cloak",
-        "augment": "heal",
-        "stat": "max_health_heal_pct",
-        "local": [
-          0,
-          0,
-          0.5,
-          1
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Hexbloom Orchid",
-        "augment": "chance",
-        "stat": "trigger_chance",
-        "local": [
-          0,
-          0,
-          20,
-          25
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Nothl Sigil",
-        "augment": "attack_speed_lifesteal",
-        "stat": "soul_attack_speed",
-        "local": [
-          0,
-          0,
-          25,
-          30
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Nothl Sigil",
-        "augment": "attack_speed_lifesteal",
-        "stat": "soul_lifesteal_pct",
-        "local": [
-          0,
-          0,
-          9,
-          12
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Frenzied Whistle",
-        "augment": "charges",
-        "stat": "max_charges",
-        "local": [
-          0,
-          0,
-          1,
-          2
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Imperator's Regalia",
-        "augment": "effectiveness",
-        "stat": "bash_effectiveness_pct",
-        "local": [
-          0,
-          0,
-          18,
-          24
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Heavy Dice",
-        "augment": "chance",
-        "stat": "rebash_chance_pct",
-        "local": [
-          0,
-          0,
-          15,
-          20
-        ],
-        "source": [],
-        "status": "unverified"
+        "status": "needs-review"
       },
       {
         "name": "Planeshifting Gauntlets",
@@ -4148,47 +447,15 @@
           30,
           40
         ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Rampage Paws",
-        "augment": "interval",
-        "stat": "AbilityCooldown",
-        "local": [
-          0,
-          0,
-          16,
-          24
+        "source": [
+          [
+            0,
+            0,
+            50,
+            75
+          ]
         ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Bear Scout's Sash",
-        "augment": "cub_swipes_modifier",
-        "stat": "cub_swipes_modifier",
-        "local": [
-          0,
-          0,
-          20,
-          30
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Dirty Claws",
-        "augment": "stacks_applied",
-        "stat": "stacks_applied",
-        "local": [
-          0,
-          0,
-          1,
-          2
-        ],
-        "source": [],
-        "status": "unverified"
+        "status": "needs-review"
       },
       {
         "name": "Dirty Claws",
@@ -4200,372 +467,15 @@
           6,
           12
         ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Sharp Shredders",
-        "augment": "base_stacks",
-        "stat": "base_stacks",
-        "local": [
-          0,
-          0,
-          1,
-          2
+        "source": [
+          [
+            0,
+            0,
+            20,
+            30
+          ]
         ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Sadron's Fourfold Splinter",
-        "augment": "damage_distance",
-        "stat": "icicle_damage_pct",
-        "local": [
-          0,
-          0,
-          20,
-          30
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Sadron's Fourfold Splinter",
-        "augment": "damage_distance",
-        "stat": "icicle_distance",
-        "local": [
-          0,
-          0,
-          200,
-          300
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Sadron's Fourfold Splinter",
-        "augment": "damage_distance",
-        "stat": "ice_wall_damage_pct",
-        "local": [
-          0,
-          0,
-          20,
-          30
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Buluphont's Aureal Halo",
-        "augment": "duration_attack_speed_damage",
-        "stat": "confusion_duration_pct",
-        "local": [
-          0,
-          0,
-          25,
-          50
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Buluphont's Aureal Halo",
-        "augment": "duration_attack_speed_damage",
-        "stat": "confusion_attack_speed",
-        "local": [
-          0,
-          0,
-          30,
-          50
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Buluphont's Aureal Halo",
-        "augment": "duration_attack_speed_damage",
-        "stat": "confusion_damage_pct",
-        "local": [
-          0,
-          0,
-          10,
-          15
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Gaster's Focusing Lens",
-        "augment": "attack_damage_burn_duration",
-        "stat": "attack_damage_pct",
-        "local": [
-          0,
-          0,
-          20,
-          30
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Gaster's Focusing Lens",
-        "augment": "attack_damage_burn_duration",
-        "stat": "bonus_burn_duration",
-        "local": [
-          0,
-          0,
-          2,
-          3
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Gaster's Focusing Lens",
-        "augment": "attack_damage_burn_duration",
-        "stat": "bonus_alacrity_duration",
-        "local": [
-          0,
-          0,
-          2,
-          3
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Tarak's Triune Orb",
-        "augment": "bonus_meteors",
-        "stat": "bonus_meteors",
-        "local": [
-          0,
-          0,
-          1,
-          2
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Sol Apex Mirror",
-        "augment": "chill_damage_duration",
-        "stat": "sun_strike_bonus_radius",
-        "local": [
-          0,
-          0,
-          50,
-          75
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Sol Apex Mirror",
-        "augment": "chill_damage_duration",
-        "stat": "meteor_burn_pct",
-        "local": [
-          0,
-          0,
-          20,
-          30
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Wheel of Fortune",
-        "augment": "crit_multiplier",
-        "stat": "crit_multiplier",
-        "local": [
-          0,
-          100,
-          150,
-          200
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Fatespinner's Threads",
-        "augment": "reflect_damage_pct",
-        "stat": "reflect_damage_pct",
-        "local": [
-          0,
-          50,
-          100,
-          150
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Flameweaver's Spark",
-        "augment": "efficacy_pct",
-        "stat": "efficacy_pct",
-        "local": [
-          0,
-          20,
-          30,
-          40
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "False Prophet's Manuscripts",
-        "augment": "damage_amp",
-        "stat": "bonus_damage_amp_pct",
-        "local": [
-          0,
-          0,
-          5,
-          10
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Celestial Saddle",
-        "augment": "solar_bind_duration",
-        "stat": "solar_bind_duration",
-        "local": [
-          0,
-          0,
-          1.5,
-          2
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Celestial Saddle",
-        "augment": "solar_bind_duration",
-        "stat": "move_speed_duration",
-        "local": [
-          0,
-          0,
-          1.5,
-          2
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Sanctified Shroud",
-        "augment": "evasion_pct",
-        "stat": "barrier_pct",
-        "local": [
-          0,
-          0,
-          15,
-          20
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Prayer Beads",
-        "augment": "additional_heroes",
-        "stat": "additional_heroes",
-        "local": [
-          0,
-          0,
-          1,
-          2
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Wizard's Staff",
-        "augment": "empower_pct",
-        "stat": "empower_pct",
-        "local": [
-          0,
-          0,
-          40,
-          50
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Wizard's Staff",
-        "augment": "empower_duration",
-        "stat": "empower_duration",
-        "local": [
-          0,
-          0,
-          2,
-          3
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Sunbreeze Twine",
-        "augment": "buff_duration",
-        "stat": "buff_duration",
-        "local": [
-          0,
-          0,
-          2,
-          3
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Behemoth's Sinew",
-        "augment": "damage_per_marked_kill",
-        "stat": "damage_per_marked_kill",
-        "local": [
-          3,
-          5,
-          7,
-          9
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Bladed Fletchettes",
-        "augment": "attack_damage_pct",
-        "stat": "attack_damage_pct",
-        "local": [
-          15,
-          25,
-          35,
-          45
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Scattering Prism",
-        "augment": "attacks_per_second",
-        "stat": "attacks_per_second",
-        "local": [
-          0,
-          0,
-          3,
-          4
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Boomstick",
-        "augment": "explosion_damage_pct",
-        "stat": "explosion_damage_pct",
-        "local": [
-          0,
-          0,
-          75,
-          100
-        ],
-        "source": [],
-        "status": "unverified"
+        "status": "needs-review"
       },
       {
         "name": "Total Rebuke",
@@ -4577,47 +487,15 @@
           75,
           100
         ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Legion Standard",
-        "augment": "scepter_bonus_damage",
-        "stat": "scepter_bonus_damage",
-        "local": [
-          0,
-          0,
-          75,
-          100
+        "source": [
+          [
+            0,
+            0,
+            95,
+            125
+          ]
         ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Colosseum",
-        "augment": "ring_count",
-        "stat": "bonus_duration",
-        "local": [
-          0,
-          0,
-          1,
-          2
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Gleaming Hammer",
-        "augment": "solar_guardian_pct",
-        "stat": "solar_guardian_pct",
-        "local": [
-          0,
-          0,
-          20,
-          40
-        ],
-        "source": [],
-        "status": "unverified"
+        "status": "needs-review"
       },
       {
         "name": "Sunward Armor",
@@ -4629,148 +507,46 @@
           12,
           16
         ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Pulsar Explosion",
-        "augment": "break_of_dawn_duration",
-        "stat": "hammer_count",
-        "local": [
-          0,
-          0,
-          2,
-          4
+        "source": [
+          [
+            0,
+            0,
+            10,
+            20
+          ]
         ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Pulsar Explosion",
-        "augment": "break_of_dawn_duration",
-        "stat": "break_of_dawn_duration",
-        "local": [
-          0,
-          0,
-          4,
-          6
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Solar Battery",
-        "augment": "bonuses",
-        "stat": "duration",
-        "local": [
-          0,
-          0,
-          1,
-          2
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Solar Battery",
-        "augment": "bonuses",
-        "stat": "attack_speed",
-        "local": [
-          0,
-          0,
-          40,
-          60
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Bloated Bilesac",
-        "augment": "impact_pct",
-        "stat": "impact_pct",
-        "local": [
-          0,
-          0,
-          10,
-          20
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Bloated Bilesac",
-        "augment": "impact_pct",
-        "stat": "slow_duration",
-        "local": [
-          0,
-          0,
-          0.1,
-          0.2
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Fertile Wraps",
-        "augment": "spawn_chance",
-        "stat": "spawn_chance",
-        "local": [
-          0,
-          0,
-          10,
-          20
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Curse Whistle",
-        "augment": "lifesteal_pct",
-        "stat": "lifesteal_pct",
-        "local": [
-          0,
-          0,
-          5,
-          10
-        ],
-        "source": [],
-        "status": "unverified"
-      },
-      {
-        "name": "Engorger's Orb",
-        "augment": "aoe_per_kill",
-        "stat": "aoe_per_kill",
-        "local": [
-          0,
-          0,
-          1,
-          2
-        ],
-        "source": [],
-        "status": "unverified"
+        "status": "needs-review"
       }
     ]
   },
-  "checkedAt": "2026-12-14T21:01:57.012Z",
+  "checkedAt": "2026-12-21T11:56:22.865Z",
   "snapshot": "2026-12-13",
-  "sourceRevision": null,
-  "sourceError": "HTTP 403",
+  "sourceRevision": "a8e2e7c15dde7469cdb35a8440b36f402cc32590",
+  "sourceError": null,
   "sources": {
     "relics": {
-      "status": "unverified",
-      "url": "https://github.com/SteamTracking/GameTracking-Dota2/blob/master/game/dota_addons/dark_carnival/scripts/npc/npc_items_relics.txt"
+      "status": "fetched",
+      "url": "https://raw.githubusercontent.com/SteamTracking/GameTracking-Dota2/a8e2e7c15dde7469cdb35a8440b36f402cc32590/game/dota_addons/dark_carnival/scripts/npc/npc_items_relics.txt",
+      "bytes": 211717,
+      "sha256": "e9e4f3340619e6f00d6cd9a096214bac5e2bf60741e4243cd8071ed71065b128"
     },
     "augments": {
-      "status": "unverified",
-      "url": "https://github.com/SteamTracking/GameTracking-Dota2/blob/master/game/dota_addons/dark_carnival/scripts/npc/npc_items_souvenir_affixes.txt"
+      "status": "fetched",
+      "url": "https://raw.githubusercontent.com/SteamTracking/GameTracking-Dota2/a8e2e7c15dde7469cdb35a8440b36f402cc32590/game/dota_addons/dark_carnival/scripts/npc/npc_items_souvenir_affixes.txt",
+      "bytes": 293905,
+      "sha256": "1fcc0a2862626e0920402ac9af44e8573b2a5100e25209b7e0e860480772e308"
     },
     "localization": {
-      "status": "unverified",
-      "url": "https://github.com/SteamTracking/GameTracking-Dota2/blob/master/game/dota_addons/dark_carnival/resource/addon_english.txt"
+      "status": "fetched",
+      "url": "https://raw.githubusercontent.com/SteamTracking/GameTracking-Dota2/a8e2e7c15dde7469cdb35a8440b36f402cc32590/game/dota_addons/dark_carnival/resource/addon_english.txt",
+      "bytes": 403682,
+      "sha256": "53242300a930188f3591a84f47b804c4d32a8acd797ed0d2d355da92add68c9a"
     },
     "pools": {
-      "status": "unverified",
-      "url": "https://github.com/SteamTracking/GameTracking-Dota2/blob/master/game/dota/pak01_dir/scripts/dark_carnival_game_mode_item_pool.vdata"
+      "status": "fetched",
+      "url": "https://raw.githubusercontent.com/SteamTracking/GameTracking-Dota2/a8e2e7c15dde7469cdb35a8440b36f402cc32590/game/dota/pak01_dir/scripts/dark_carnival_game_mode_item_pool.vdata",
+      "bytes": 79060,
+      "sha256": "c3a7211f6191401093f06a28d3f9f5179b053ce9f5c7e48c7ff29e5094cdd0d9"
     }
   },
   "counts": {
@@ -6673,929 +2449,929 @@
     ]
   },
   "relics": {
-    "idFound": 0,
+    "idFound": 184,
     "needsReview": 0,
-    "unverified": 184,
+    "unverified": 0,
     "entries": [
       {
         "name": "Slyrak's Heart",
         "id": "eldwurms_heart",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Oyo Malt Draught",
         "id": "oyo_malt_draught",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Nightsilver Glaive",
         "id": "moon_glaive",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Strygwyr's Tooth",
         "id": "strygwyrs_tooth",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Fundamental Threads",
         "id": "tether",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Gummy Vitamin",
         "id": "gummy_vitamin",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Aggron's Lucky Tibia",
         "id": "aggrons_lucky_tibia",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Side Gunner",
         "id": "side_gunner",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Claszureme Cloak",
         "id": "clasureme_cloak",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Gorgon's Gem",
         "id": "gorgons_gem",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Spectral Prowlers",
         "id": "spectral_prowlers",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Stormcrafter's Armor",
         "id": "stormcrafters_armor",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Trample Claws",
         "id": "trample_hooves",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Gatling Core",
         "id": "gatling_core",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Chaotic Sacrifice",
         "id": "chaotic_sacrifice",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Razzil's Midas Tonic",
         "id": "goblins_greed",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Admiral's Cutlass",
         "id": "admirals_cutlass",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Slom Whistle",
         "id": "wild_raptors",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Aiushtha's Pendant",
         "id": "holy_persuasion",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Lightning General's Hat",
         "id": "overload",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Shodo Tanto",
         "id": "mark",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Paragon's Hammer",
         "id": "healing_hammer",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Zaru'Kina Cape",
         "id": "tailwind",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Flightless Tachi",
         "id": "kazurai_katana",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Frostburn Skull",
         "id": "frostbite_skull",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Veil of Avernus",
         "id": "veil_of_avernus",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Nishai Totem",
         "id": "nishai_totem",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Old Pebble",
         "id": "old_pebble",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Phoenix Ash",
         "id": "supernova",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Shopkeeper's Favor",
         "id": "shopkeepers_favor",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Aziyog Scythe",
         "id": "dark_rift_scythe",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Jaw of the Vile",
         "id": "jaw_of_the_vile",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Snowball from Cobalt",
         "id": "tag_team",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Circlet of the Omniscience",
         "id": "purification",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Staff of the Scion",
         "id": "arcane_bolt",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Olympian Gauntlets",
         "id": "lightning_hands",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Nothl Spear",
         "id": "berserkers_blood",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Yurnero's Katana",
         "id": "blade_dance",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Skeletal Grimoire",
         "id": "bone_guard",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Seed Repeater",
         "id": "seed_repeater",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Sea Legs",
         "id": "sea_legs",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Captain's Wheel",
         "id": "captains_wheel",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Claddish Cutlass",
         "id": "claddish_cutlass",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Tiny Boat",
         "id": "tiny_boat",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Bandit's Net",
         "id": "bandits_net",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Conifer Caltrops",
         "id": "conifer_caltrops",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Squirrel Scope",
         "id": "squirrel_scope",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Frosty Locket",
         "id": "frosty_locket",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Miniature Igloo",
         "id": "miniature_igloo",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Pyrebrand",
         "id": "pyrebrand",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Bronze Legion Emblem",
         "id": "bronze_legion_emblem",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Stonehall Gauntlet",
         "id": "stonehall_gauntlet",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Chilling Cane",
         "id": "chilling_cane",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Commander's Warhorn",
         "id": "commanders_warhorn",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Arctic Coat",
         "id": "arctic_coat",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Axe",
         "id": "counter_helix",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Bright Feather",
         "id": "sun_beam",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "King's Pincer",
         "id": "caustic_finale",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Rune Cache",
         "id": "runic_infusion",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Grand Magus Staff",
         "id": "curiosity",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Fishing Pole",
         "id": "kraken_shell",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Rigwarl's Backplate",
         "id": "bristleback",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Explosive Boots",
         "id": "proximity_mine",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Keen Beacon",
         "id": "deploy_turrets",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Damathryx' Belt",
         "id": "damathryx_belt",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Quantum Knuckles",
         "id": "quantum_knuckles",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Ishkafel's Kaleidoscope",
         "id": "ishkafels_kaleidoscope",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Pocket Mirror",
         "id": "pocket_mirror",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Rocket Rig",
         "id": "rocket_rig",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Aviator's Radio",
         "id": "aviators_radio",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Napalm Array",
         "id": "napalm_array",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Wingman's Badge",
         "id": "wingmans_badge",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Dragon Wings",
         "id": "dancing_dragon",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Brightest Core",
         "id": "brightest_core",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Smoldering Soul",
         "id": "smoldering_soul",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Splintered Bolt",
         "id": "splintered_bolt",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Adept's Talon",
         "id": "adepts_talon",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Lifeline Chain",
         "id": "lifeline_chain",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Kraw's Old Faithful",
         "id": "kraws_old_faithful",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Resonant Uchigatana",
         "id": "resonant_uchigatana",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Shadowhawk's Charm",
         "id": "shadowhawks_charm",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Warped Saw",
         "id": "warped_saw",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Barbed Plate",
         "id": "barbed_plate",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Whirlwind Rig",
         "id": "whirlwind_rig",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Revenant Charm",
         "id": "revenant_charm",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Deadeye Flintlocks",
         "id": "deadeye_flintlocks",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Restless Round",
         "id": "restless_round",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Veilwalker's Shroud",
         "id": "veilwalkers_shroud",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Medic Spring",
         "id": "medic_spring",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Spare Coil",
         "id": "spare_coil",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Cluster Charge",
         "id": "cluster_charge",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Bombastic Ordnance",
         "id": "bombastic_ordnance",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Drum Magazine",
         "id": "drum_magazine",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Sawed-off Barrel",
         "id": "sawed_off_barrel",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Training Scope",
         "id": "training_scope",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Flak Bombs",
         "id": "flak_bombs",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Spread Shooter",
         "id": "spread_shooter",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Sugarsnaps",
         "id": "sugarsnaps",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Autocannon",
         "id": "autocannon",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Dragon Shells",
         "id": "dragon_shells",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Dimensional Blade",
         "id": "dimensional_blade",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Rift Aid Kit",
         "id": "rift_aid_kit",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Reverberating Gloves",
         "id": "reverberating_gloves",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Aether Echoes",
         "id": "aether_echoes",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Bottomless Gullet",
         "id": "bottomless_gullet",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Frogling Flippers",
         "id": "frogling_flippers",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Swan Song Score",
         "id": "swan_song_score",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Stomping Metronome",
         "id": "stomping_metronome",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Starcaller's Sight",
         "id": "starcallers_sight",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Moonlit Fletching",
         "id": "moonlit_fletching",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Moonstrider Saddle",
         "id": "moonstrider_saddle",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Sunburst Quiver",
         "id": "sunburst_quiver",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Miasma Fang",
         "id": "miasma_fang",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Serpent Locket",
         "id": "serpent_locket",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Nesting Urn",
         "id": "nesting_urn",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Spiteblood Gland",
         "id": "spiteblood_gland",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Trick Hatchets",
         "id": "trick_hatchets",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Berserker's Kit",
         "id": "berserkers_kit",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Rage Band",
         "id": "rage_band",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Hypnotic Salts",
         "id": "hypnotic_salts",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Raging Rotor",
         "id": "raging_rotor",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Bloody Banner",
         "id": "red_mist_war_drum",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Executioner's Whetstone",
         "id": "executioners_whetstone",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Bloody Stew",
         "id": "bloody_stew",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Ultimyr Hellchains",
         "id": "fatal_bonds",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Ball of Light",
         "id": "wisp_spirits",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Azwraith's Spear",
         "id": "juxtapose",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Unicycle",
         "id": "unicycle",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Loomkeeper's Chausses",
         "id": "shukuchi",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Rizzrak's Saw",
         "id": "whirling_death",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Calming Mask",
         "id": "healing_ward",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Shadow Priest's Chasuble",
         "id": "shadow_wave",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Voodoo Staff",
         "id": "death_ward",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Frogling Bell",
         "id": "froglings",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Xin's Flame",
         "id": "fire_remnant",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Porter's Gauntlets",
         "id": "porters_gauntlets",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Springstep Boots",
         "id": "springstep_boots",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Royal Escort Sash",
         "id": "royal_escort_sash",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Tempest Wraps",
         "id": "tempest_wraps",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Flux Capacitor",
         "id": "flux_repulsor",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Double Bubble",
         "id": "double_bubble",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Blastfire Wraith",
         "id": "blastfire_wraith",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Attunement Core",
         "id": "attunement_core",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Dezun Charm",
         "id": "dezun_charm",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Gravedigger's Cloak",
         "id": "gravediggers_cloak",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Hexbloom Orchid",
         "id": "hexbloom_orchid",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Nothl Sigil",
         "id": "nothl_sigil",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Frenzied Whistle",
         "id": "frenzied_whistle",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Imperator's Regalia",
         "id": "imperators_regalia",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Heavy Dice",
         "id": "heavy_dice",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Planeshifting Gauntlets",
         "id": "planeshifting_gauntlets",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Rampage Paws",
         "id": "rampage_paws",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Bear Scout's Sash",
         "id": "bear_scouts_sash",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Dirty Claws",
         "id": "dirty_claws",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Sharp Shredders",
         "id": "sharp_shredders",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Sadron's Fourfold Splinter",
         "id": "frostbound_compass",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Buluphont's Aureal Halo",
         "id": "resounding_gong",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Gaster's Focusing Lens",
         "id": "emberfall_gauntlets",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Tarak's Triune Orb",
         "id": "meteoric_lodestone",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Sol Apex Mirror",
         "id": "solar_mirror",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Wheel of Fortune",
         "id": "wheel_of_fortune",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Fatespinner's Threads",
         "id": "fatespinners_threads",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Flameweaver's Spark",
         "id": "pyromancers_flint",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "False Prophet's Manuscripts",
         "id": "false_prophets_manuscripts",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Celestial Saddle",
         "id": "celestial_saddle",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Sanctified Shroud",
         "id": "sanctified_shroud",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Prayer Beads",
         "id": "prayer_beads",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Wizard's Staff",
         "id": "wizards_staff",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Sunbreeze Twine",
         "id": "sunbreeze_twine",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Behemoth's Sinew",
         "id": "behemoths_sinew",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Bladed Fletchettes",
         "id": "bladed_fletchettes",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Scattering Prism",
         "id": "scattering_prism",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Boomstick",
         "id": "boomstick",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Total Rebuke",
         "id": "total_rebuke",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Legion Standard",
         "id": "legion_standard",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Colosseum",
         "id": "colosseum",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Gleaming Hammer",
         "id": "gleaming_hammer",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Sunward Armor",
         "id": "sunward_armor",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Pulsar Explosion",
         "id": "pulsar_explosion",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Solar Battery",
         "id": "solar_battery",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Bloated Bilesac",
         "id": "bloated_bilesac",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Fertile Wraps",
         "id": "fertile_wraps",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Curse Whistle",
         "id": "curse_whistle",
-        "status": "unverified"
+        "status": "id-found"
       },
       {
         "name": "Engorger's Orb",
         "id": "engorgers_orb",
-        "status": "unverified"
+        "status": "id-found"
       }
     ]
   },
