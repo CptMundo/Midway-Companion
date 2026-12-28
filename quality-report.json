@@ -519,32 +519,32 @@
       }
     ]
   },
-  "checkedAt": "2026-12-21T11:56:22.865Z",
+  "checkedAt": "2026-12-28T13:17:33.526Z",
   "snapshot": "2026-12-13",
-  "sourceRevision": "a8e2e7c15dde7469cdb35a8440b36f402cc32590",
+  "sourceRevision": "e191b762894441f1742a056d0c7ea36ea74cc3f0",
   "sourceError": null,
   "sources": {
     "relics": {
       "status": "fetched",
-      "url": "https://raw.githubusercontent.com/SteamTracking/GameTracking-Dota2/a8e2e7c15dde7469cdb35a8440b36f402cc32590/game/dota_addons/dark_carnival/scripts/npc/npc_items_relics.txt",
+      "url": "https://raw.githubusercontent.com/SteamTracking/GameTracking-Dota2/e191b762894441f1742a056d0c7ea36ea74cc3f0/game/dota_addons/dark_carnival/scripts/npc/npc_items_relics.txt",
       "bytes": 211717,
       "sha256": "e9e4f3340619e6f00d6cd9a096214bac5e2bf60741e4243cd8071ed71065b128"
     },
     "augments": {
       "status": "fetched",
-      "url": "https://raw.githubusercontent.com/SteamTracking/GameTracking-Dota2/a8e2e7c15dde7469cdb35a8440b36f402cc32590/game/dota_addons/dark_carnival/scripts/npc/npc_items_souvenir_affixes.txt",
+      "url": "https://raw.githubusercontent.com/SteamTracking/GameTracking-Dota2/e191b762894441f1742a056d0c7ea36ea74cc3f0/game/dota_addons/dark_carnival/scripts/npc/npc_items_souvenir_affixes.txt",
       "bytes": 293905,
       "sha256": "1fcc0a2862626e0920402ac9af44e8573b2a5100e25209b7e0e860480772e308"
     },
     "localization": {
       "status": "fetched",
-      "url": "https://raw.githubusercontent.com/SteamTracking/GameTracking-Dota2/a8e2e7c15dde7469cdb35a8440b36f402cc32590/game/dota_addons/dark_carnival/resource/addon_english.txt",
+      "url": "https://raw.githubusercontent.com/SteamTracking/GameTracking-Dota2/e191b762894441f1742a056d0c7ea36ea74cc3f0/game/dota_addons/dark_carnival/resource/addon_english.txt",
       "bytes": 403682,
       "sha256": "53242300a930188f3591a84f47b804c4d32a8acd797ed0d2d355da92add68c9a"
     },
     "pools": {
       "status": "fetched",
-      "url": "https://raw.githubusercontent.com/SteamTracking/GameTracking-Dota2/a8e2e7c15dde7469cdb35a8440b36f402cc32590/game/dota/pak01_dir/scripts/dark_carnival_game_mode_item_pool.vdata",
+      "url": "https://raw.githubusercontent.com/SteamTracking/GameTracking-Dota2/e191b762894441f1742a056d0c7ea36ea74cc3f0/game/dota/pak01_dir/scripts/dark_carnival_game_mode_item_pool.vdata",
       "bytes": 79060,
       "sha256": "c3a7211f6191401093f06a28d3f9f5179b053ce9f5c7e48c7ff29e5094cdd0d9"
     }
